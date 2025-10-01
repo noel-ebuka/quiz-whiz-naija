@@ -1,6 +1,7 @@
 
 'use client';
 
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { allQuizzes, type Quiz } from '@/lib/placeholder-data';
@@ -10,14 +11,19 @@ import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 
 export default function AdminDraftQuizzesPage() {
-    const draftQuizzes = allQuizzes.filter(q => q.status === 'DRAFT');
+    const [draftQuizzes, setDraftQuizzes] = useState(() => allQuizzes.filter(q => q.status === 'DRAFT'));
     const { toast } = useToast();
 
-    const handlePublish = (quizTitle: string) => {
+    const handlePublish = (quizId: string) => {
+        const quiz = draftQuizzes.find(q => q.id === quizId);
+        if (!quiz) return;
+
         // In a real app, this would be an API call to change the quiz status
+        setDraftQuizzes(prevQuizzes => prevQuizzes.filter(q => q.id !== quizId));
+
         toast({
             title: "Quiz Published!",
-            description: `"${quizTitle}" is now open for registration.`
+            description: `"${quiz.title}" is now open for registration.`
         });
         // Here you might want to refetch the data or optimistically update the UI
     }
@@ -44,7 +50,7 @@ export default function AdminDraftQuizzesPage() {
                                 {icon}
                                 <span>{text}</span>
                             </div>
-                             <Button variant="ghost" size="sm" onClick={() => handlePublish(quiz.title)}>
+                             <Button variant="ghost" size="sm" onClick={() => handlePublish(quiz.id)}>
                                 <Send className="mr-2 h-4 w-4" />
                                 Publish
                             </Button>
@@ -124,13 +130,13 @@ export default function AdminDraftQuizzesPage() {
              <Card className="flex flex-col items-center justify-center py-20 text-center">
                 <CardHeader>
                     <CardTitle>No Drafts Found</CardTitle>
-                    <CardDescription>You haven't saved any quizzes as drafts yet.</CardDescription>
+                    <CardDescription>All your draft quizzes have been published.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Link href="/admin/quizzes/create">
                         <Button>
                             <PlusCircle className="mr-2 h-4 w-4" />
-                            Create Your First Quiz
+                            Create a New Quiz
                         </Button>
                     </Link>
                 </CardContent>
@@ -139,5 +145,3 @@ export default function AdminDraftQuizzesPage() {
     </div>
   );
 }
-
-    
