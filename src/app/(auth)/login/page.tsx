@@ -14,16 +14,16 @@ export default function LoginPage() {
       <CardContent className="grid gap-4">
         <div className="grid gap-2">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" placeholder="m@example.com" />
+          <Input id="email" type="email" placeholder="m@example.com" defaultValue="admin@quizwhiz.com" />
         </div>
         <div className="grid gap-2">
           <Label htmlFor="password">Password</Label>
-          <Input id="password" type="password" />
+          <Input id="password" type="password" defaultValue="password" />
         </div>
       </CardContent>
       <CardFooter className="flex flex-col gap-4">
-        <Link href="/dashboard" className="w-full">
-          <Button className="w-full">Login</Button>
+        <Link href="/admin" className="w-full">
+          <Button className="w-full">Login as Admin</Button>
         </Link>
         <div className="text-sm text-muted-foreground">
           Don&apos;t have an account?{' '}
