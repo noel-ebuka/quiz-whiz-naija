@@ -1,6 +1,6 @@
 
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -10,6 +10,9 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Check, X, Clock, Hourglass, Ban } from 'lucide-react';
 import { isAfter, differenceInSeconds } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
+import { PointsCalculator } from '@/lib/scoring';
+
+const QUESTION_TIME_SECONDS = 15;
 
 export default function QuizPlayPage({ params }: { params: { id: string } }) {
   const router = useRouter();
@@ -19,25 +22,32 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
   const [score, setScore] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(15);
+  const [streak, setStreak] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(QUESTION_TIME_SECONDS);
   const [quizStarted, setQuizStarted] = useState(false);
   const [timeUntilStart, setTimeUntilStart] = useState(0);
   const [isDisqualified, setIsDisqualified] = useState(false);
   const [isClient, setIsClient] = useState(false);
+
+  const pointsCalculator = useMemo(() => new PointsCalculator(), []);
 
   useEffect(() => {
     setIsClient(true);
   }, []);
 
   const handleNextQuestion = useCallback(() => {
-    if (isAnswered) return; // Prevent moving on if already handled by answer selection
+    if (isAnswered) return; // Prevent moving on if already handled
+    
+    // If time runs out, it's an incorrect answer, reset streak
+    setStreak(0);
+    
     setIsAnswered(false);
     setSelectedAnswer(null);
-    setTimeLeft(15);
+    setTimeLeft(QUESTION_TIME_SECONDS);
+
     if (currentQuestionIndex < quiz!.questionCount - 1) {
       setCurrentQuestionIndex((prev) => prev + 1);
     } else {
-      // End of quiz
       toast({
         title: 'Quiz Completed!',
         description: `You finished with ${score} points`,
@@ -152,20 +162,36 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     if (isAnswered) return;
     setIsAnswered(true);
     setSelectedAnswer(option);
-    if (option === currentQuestion.correctAnswer) {
-      setScore((prev) => prev + 1);
+    
+    const isCorrect = option === currentQuestion.correctAnswer;
+    const timeTaken = (QUESTION_TIME_SECONDS - timeLeft) * 1000;
+    
+    const scoreResult = pointsCalculator.calculateQuestionScore({
+        isCorrect,
+        timeTaken,
+        totalTime: QUESTION_TIME_SECONDS * 1000,
+        difficulty: 'MEDIUM', // This can be dynamic in the future
+        streakCount: streak
+    });
+
+    if (isCorrect) {
+        setScore((prev) => prev + scoreResult.points);
+        setStreak((prev) => prev + 1);
+    } else {
+        setStreak(0);
     }
+
     // Automatically move to the next question after a short delay
     setTimeout(() => {
         setIsAnswered(false);
         setSelectedAnswer(null);
-        setTimeLeft(15);
+        setTimeLeft(QUESTION_TIME_SECONDS);
          if (currentQuestionIndex < quiz.questionCount - 1) {
             setCurrentQuestionIndex((prev) => prev + 1);
         } else {
              toast({
                 title: 'Quiz Completed!',
-                description: `You finished with a score of ${score + (option === currentQuestion.correctAnswer ? 1 : 0)} points`,
+                description: `You finished with a score of ${score + scoreResult.points} points`,
             });
             setCurrentQuestionIndex((prev) => prev + 1);
         }
@@ -210,7 +236,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
           <CardContent className="space-y-4">
             <p className="text-lg">Your final score is:</p>
             <p className="text-4xl font-bold text-primary">
-              {score} / {quiz.questionCount}
+              {score} / {pointsCalculator.calculateMaxScore(quiz.questionCount)}
             </p>
             <Button onClick={() => router.push('/dashboard')}>Back to Dashboard</Button>
           </CardContent>
@@ -223,7 +249,10 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     <div className="mx-auto max-w-3xl space-y-6">
        <div className="flex justify-between items-center text-sm text-muted-foreground">
           <span>Question {currentQuestionIndex + 1} of {quiz.questionCount}</span>
-          <span>Score: {score}</span>
+          <div className='flex items-center gap-4'>
+             <span>Streak: {streak}x</span>
+             <span>Score: {score}</span>
+          </div>
         </div>
         <Progress value={progress} />
         <Card className='shadow-xl'>
@@ -261,3 +290,4 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
+
