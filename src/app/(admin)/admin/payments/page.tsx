@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { pendingTransactions, type Transaction } from '@/lib/placeholder-data';
+import { pendingTransactions, allUsers, userTransactions, type Transaction } from '@/lib/placeholder-data';
 import { CheckCircle, XCircle } from 'lucide-react';
 import {
   AlertDialog,
@@ -34,17 +34,29 @@ export default function AdminPaymentsPage() {
   }, []);
 
   const handleAction = (txId: string, action: 'approve' | 'reject') => {
-    // In a real app, you'd call an API here.
-    // For now, we'll just filter the item out of the local state.
-    const tx = transactions.find(t => t.id === txId);
-    if (!tx) return;
+    const txIndex = transactions.findIndex(t => t.id === txId);
+    if (txIndex === -1) return;
+    
+    const tx = transactions[txIndex];
 
-    setTransactions(transactions.filter(tx => tx.id !== txId));
+    if (action === 'approve') {
+      const userIndex = allUsers.findIndex(u => u.id === tx.userId);
+      if (userIndex > -1) {
+        allUsers[userIndex].balance += tx.amount;
+      }
+      
+      const newCompletedTx = { ...tx, status: 'COMPLETED' as const, processedAt: new Date().toISOString() };
+      userTransactions.unshift(newCompletedTx);
+    }
+    
+    // Remove from pending transactions
+    pendingTransactions.splice(txIndex, 1);
+    setTransactions([...pendingTransactions]);
     
     toast({
       title: `Payment ${action === 'approve' ? 'Approved' : 'Rejected'}`,
       description: action === 'approve'
-        ? `Your deposit of ₦${tx.amount.toLocaleString()} has been confirmed!`
+        ? `User ${tx.username}'s deposit of ₦${tx.amount.toLocaleString()} has been confirmed and their balance updated.`
         : `The transaction for ₦${tx.amount.toLocaleString()} has been rejected.`,
     });
   };

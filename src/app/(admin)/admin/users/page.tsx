@@ -1,6 +1,6 @@
 
 'use client';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -20,45 +20,40 @@ import { useToast } from '@/hooks/use-toast';
 import Papa from 'papaparse';
 
 export default function AdminUsersPage() {
-  const [users, setUsers] = useState<User[]>(() => [...allUsers]);
+  const [users, setUsers] = useState<User[]>([]);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    setUsers([...allUsers]);
+  }, []);
+
   const handleToggleAdmin = (userId: string) => {
-    setUsers(currentUsers => currentUsers.map(user => {
-      if (user.id === userId) {
-        toast({
-          title: 'User Role Updated',
-          description: `${user.username} has been ${user.isAdmin ? 'demoted to User' : 'promoted to Admin'}.`
-        });
-        // Also update the source array
-        const sourceUser = allUsers.find(u => u.id === userId);
-        if (sourceUser) sourceUser.isAdmin = !sourceUser.isAdmin;
-        return { ...user, isAdmin: !user.isAdmin };
-      }
-      return user;
-    }));
+    const userIndex = allUsers.findIndex(u => u.id === userId);
+    if (userIndex > -1) {
+      allUsers[userIndex].isAdmin = !allUsers[userIndex].isAdmin;
+      setUsers([...allUsers]);
+      toast({
+        title: 'User Role Updated',
+        description: `${allUsers[userIndex].username} has been ${allUsers[userIndex].isAdmin ? 'promoted to Admin' : 'demoted to User'}.`
+      });
+    }
   };
 
   const handleToggleStatus = (userId: string) => {
-    setUsers(currentUsers => currentUsers.map(user => {
-      if (user.id === userId) {
-        const newStatus = user.accountStatus === 'Active' ? 'Inactive' : 'Active';
+    const userIndex = allUsers.findIndex(u => u.id === userId);
+    if (userIndex > -1) {
+        allUsers[userIndex].accountStatus = allUsers[userIndex].accountStatus === 'Active' ? 'Inactive' : 'Active';
+        setUsers([...allUsers]);
         toast({
           title: 'User Status Updated',
-          description: `${user.username}'s account has been set to ${newStatus}.`
+          description: `${allUsers[userIndex].username}'s account has been set to ${allUsers[userIndex].accountStatus}.`
         });
-         // Also update the source array
-        const sourceUser = allUsers.find(u => u.id === userId);
-        if (sourceUser) sourceUser.accountStatus = newStatus;
-        return { ...user, accountStatus: newStatus };
-      }
-      return user;
-    }));
+    }
   };
 
   const handleExportCSV = () => {
-    const csv = Papa.unparse(users.map(user => ({
+    const csv = Papa.unparse(allUsers.map(user => ({
       id: user.id,
       username: user.username,
       email: user.email,
@@ -97,8 +92,6 @@ export default function AdminUsersPage() {
         let addedCount = 0;
         let skippedCount = 0;
 
-        const updatedUsers = [...allUsers];
-
         newUsers.forEach(newUser => {
           if (newUser.email && newUser.username && !allUsers.some(u => u.email === newUser.email)) {
             const user: User = {
@@ -113,15 +106,13 @@ export default function AdminUsersPage() {
               lastLogin: new Date().toISOString(),
               whatsappNumber: newUser.whatsappNumber,
             };
-            updatedUsers.push(user);
+            allUsers.push(user);
             addedCount++;
           } else {
             skippedCount++;
           }
         });
         
-        allUsers.length = 0;
-        Array.prototype.push.apply(allUsers, updatedUsers);
         setUsers([...allUsers]);
 
         toast({
