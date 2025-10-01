@@ -104,10 +104,12 @@ export default function AdminQuizzesPage() {
               <p className="text-muted-foreground">Create, view, and manage all quizzes on the platform.</p>
             </div>
              <div className="flex items-center gap-2">
-                <Button variant="outline">
-                    <FolderArchive className="mr-2 h-4 w-4" />
-                    Drafts
-                </Button>
+                <Link href="/admin/quizzes/drafts">
+                    <Button variant="outline">
+                        <FolderArchive className="mr-2 h-4 w-4" />
+                        Drafts
+                    </Button>
+                </Link>
                 <Link href="/admin/quizzes/create">
                 <Button>
                     <PlusCircle className="mr-2 h-4 w-4" />
