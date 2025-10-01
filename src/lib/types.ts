@@ -1,13 +1,14 @@
+
 export type User = {
   id: string;
   username: string;
   email: string;
   whatsappNumber?: string;
   balance: number;
-  totalWinnings: number;
-  accountStatus: 'Active' | 'Inactive';
+  totalWinnings: number; // This might be a derived field
+  accountStatus: 'Active' | 'Inactive'; // This might be a derived field
   createdAt: string;
-  lastLogin: string;
+  lastLogin: string; // This might be a derived field
   isAdmin: boolean;
 };
 
@@ -24,7 +25,7 @@ export type Quiz = {
   entryEnd: string;
   quizStart: string;
   status: 'DRAFT' | 'REGISTRATION_OPEN' | 'REGISTRATION_CLOSED' | 'LIVE' | 'COMPLETED';
-  createdBy: string;
+  createdBy: string; // foreign key to Users table
   participants: number;
 };
 
@@ -46,9 +47,9 @@ export type Transaction = {
   userId: string;
   username: string;
   amount: number;
-  type: 'Deposit' | 'Entry Fee' | 'Winnings';
+  type: 'Deposit' | 'Entry Fee' | 'Winnings'; // This helps categorize transactions
   transactionHash?: string;
-  status: 'PENDING' | 'USER_CONFIRMED' | 'COMPLETED' | 'FAILED' | 'TIMEOUT_EXPIRED';
+  status: 'PENDING' | 'USER_CONFIRMED' | 'COMPLETED' | 'FAILED' | 'TIMEOUT_EXPIRED' | 'REJECTED';
   createdAt: string;
   expiresAt?: string;
   processedAt?: string;
@@ -64,6 +65,16 @@ export type Participant = {
     status: 'Registered' | 'Playing' | 'Completed';
     score?: number;
     position?: number;
+}
+
+export type QuizSession = {
+    id: string;
+    userId: string;
+    quizId: string;
+    questionOrder: string; // JSON string of question IDs
+    score: number;
+    position: number;
+    completedAt: string;
 }
 
 export type Notification = {
