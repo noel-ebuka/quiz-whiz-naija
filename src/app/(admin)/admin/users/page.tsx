@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { allUsers as initialUsers, type User } from '@/lib/placeholder-data';
+import { allUsers, type User } from '@/lib/placeholder-data';
 import { MoreHorizontal, MessageSquare } from 'lucide-react';
 import {
   DropdownMenu,
@@ -19,16 +19,19 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 
 export default function AdminUsersPage() {
-  const [users, setUsers] = useState<User[]>(initialUsers);
+  const [users, setUsers] = useState<User[]>(allUsers);
   const { toast } = useToast();
 
   const handleToggleAdmin = (userId: string) => {
-    setUsers(users.map(user => {
+    setUsers(currentUsers => currentUsers.map(user => {
       if (user.id === userId) {
         toast({
           title: 'User Role Updated',
           description: `${user.username} has been ${user.isAdmin ? 'demoted to User' : 'promoted to Admin'}.`
         });
+        // Also update the source array
+        const sourceUser = allUsers.find(u => u.id === userId);
+        if (sourceUser) sourceUser.isAdmin = !sourceUser.isAdmin;
         return { ...user, isAdmin: !user.isAdmin };
       }
       return user;
@@ -36,13 +39,16 @@ export default function AdminUsersPage() {
   };
 
   const handleToggleStatus = (userId: string) => {
-    setUsers(users.map(user => {
+    setUsers(currentUsers => currentUsers.map(user => {
       if (user.id === userId) {
         const newStatus = user.accountStatus === 'Active' ? 'Inactive' : 'Active';
         toast({
           title: 'User Status Updated',
           description: `${user.username}'s account has been set to ${newStatus}.`
         });
+         // Also update the source array
+        const sourceUser = allUsers.find(u => u.id === userId);
+        if (sourceUser) sourceUser.accountStatus = newStatus;
         return { ...user, accountStatus: newStatus };
       }
       return user;
@@ -71,7 +77,7 @@ export default function AdminUsersPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {users.map((user) => (
+            {allUsers.map((user) => (
               <TableRow key={user.id}>
                 <TableCell className="font-medium">{user.username}</TableCell>
                 <TableCell>{user.email}</TableCell>
@@ -118,4 +124,5 @@ export default function AdminUsersPage() {
     </Card>
   );
 }
+
 
