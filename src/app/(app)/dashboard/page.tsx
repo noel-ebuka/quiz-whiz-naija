@@ -1,8 +1,13 @@
+
+'use client';
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { allQuizzes, mockUser } from '@/lib/placeholder-data';
 import { ArrowRight, Trophy, BarChart2 } from 'lucide-react';
 import Link from 'next/link';
+import { Countdown } from '@/components/countdown';
+import { DepositDialog } from './wallet/deposit-dialog';
 
 export default function DashboardPage() {
   const activeQuizzes = allQuizzes.filter((q) => q.status === 'REGISTRATION_OPEN' || q.status === 'LIVE');
@@ -18,6 +23,9 @@ export default function DashboardPage() {
           <CardContent>
             <div className="text-2xl font-bold">₦{mockUser.balance.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">Your current available balance</p>
+             <div className="mt-4">
+              <DepositDialog />
+            </div>
           </CardContent>
         </Card>
         <Card>
@@ -56,6 +64,13 @@ export default function DashboardPage() {
                   <p className="text-sm text-muted-foreground">
                     Prize: ₦{quiz.prizePool.toLocaleString()} | Entry: ₦{quiz.entryFee.toLocaleString()}
                   </p>
+                   {quiz.status === 'LIVE' ? (
+                     <p className="text-sm font-semibold text-green-600">Live Now!</p>
+                   ) : (
+                    <div className="text-sm text-muted-foreground">
+                        Starts in: <Countdown to={quiz.quizStart} />
+                    </div>
+                   )}
                 </div>
                 <Link href={`/dashboard/quizzes/${quiz.id}`}>
                   <Button variant="ghost" size="sm">

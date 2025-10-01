@@ -1,11 +1,11 @@
+
 'use client';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { pendingTransactions, type Transaction } from '@/lib/placeholder-data';
 import { CheckCircle, XCircle } from 'lucide-react';
-import { differenceInSeconds } from 'date-fns';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,34 +18,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
-
-function Countdown({ expiresAt }: { expiresAt: string }) {
-    const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
-
-    useEffect(() => {
-        const calculateSecondsLeft = () => {
-            const expiryDate = new Date(expiresAt);
-            const now = new Date();
-            return differenceInSeconds(expiryDate, now);
-        };
-
-        setSecondsLeft(calculateSecondsLeft());
-
-        const interval = setInterval(() => {
-            setSecondsLeft(prev => (prev ? prev - 1 : 0));
-        }, 1000);
-
-        return () => clearInterval(interval);
-    }, [expiresAt]);
-
-    if (secondsLeft === null) return null;
-    if (secondsLeft <= 0) return <span className="text-destructive">Expired</span>;
-
-    const minutes = Math.floor(secondsLeft / 60);
-    const seconds = secondsLeft % 60;
-
-    return <span>{`${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`}</span>;
-}
+import { Countdown } from '@/components/countdown';
 
 
 export default function AdminPaymentsPage() {
@@ -87,7 +60,7 @@ export default function AdminPaymentsPage() {
                 <TableCell>{tx.amount.toLocaleString()}</TableCell>
                 <TableCell className="font-mono text-xs">{tx.transactionHash}</TableCell>
                 <TableCell>
-                  {tx.expiresAt && <Countdown expiresAt={tx.expiresAt} />}
+                  {tx.expiresAt && <Countdown to={tx.expiresAt} />}
                 </TableCell>
                 <TableCell className="text-right">
                   <AlertDialog>

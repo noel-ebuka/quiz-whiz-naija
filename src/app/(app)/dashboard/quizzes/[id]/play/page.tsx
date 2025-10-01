@@ -1,3 +1,4 @@
+
 'use client';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
@@ -6,7 +7,7 @@ import { Progress } from '@/components/ui/progress';
 import { allQuizzes, quizQuestions } from '@/lib/placeholder-data';
 import { notFound, useRouter } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Check, X } from 'lucide-react';
+import { Check, X, Clock } from 'lucide-react';
 
 export default function QuizPlayPage({ params }: { params: { id: string } }) {
   const router = useRouter();
@@ -34,7 +35,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
   }
 
   const currentQuestion = quizQuestions[currentQuestionIndex];
-  const progress = ((currentQuestionIndex + 1) / quiz.questionCount) * 100;
+  const progress = ((currentQuestionIndex) / quiz.questionCount) * 100;
 
   const handleAnswer = (option: string) => {
     if (isAnswered) return;
@@ -43,6 +44,10 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     if (option === currentQuestion.correctAnswer) {
       setScore((prev) => prev + 1);
     }
+    // Automatically move to the next question after a short delay
+    setTimeout(() => {
+        handleNextQuestion();
+    }, 1500);
   };
 
   const handleNextQuestion = () => {
@@ -57,11 +62,11 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     }
   };
   
-  const getButtonVariant = (option: string) => {
-    if (!isAnswered) return 'outline';
-    if(option === currentQuestion.correctAnswer) return 'default';
-    if(option === selectedAnswer && option !== currentQuestion.correctAnswer) return 'destructive';
-    return 'outline';
+  const getButtonClass = (option: string) => {
+    if (!isAnswered) return 'bg-background hover:bg-accent';
+    if (option === currentQuestion.correctAnswer) return 'bg-green-500 text-white';
+    if (option === selectedAnswer && option !== currentQuestion.correctAnswer) return 'bg-red-500 text-white';
+    return 'bg-muted';
   }
 
   if (currentQuestionIndex >= quiz.questionCount) {
@@ -84,44 +89,44 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <Card>
-        <CardHeader>
-          <div className="flex justify-between items-center mb-4">
-            <CardTitle>Question {currentQuestionIndex + 1}/{quiz.questionCount}</CardTitle>
-            <div className="text-lg font-bold text-primary">{timeLeft}s</div>
-          </div>
-          <Progress value={progress} />
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <p className="text-xl font-semibold text-center min-h-[6rem] flex items-center justify-center">
-            {currentQuestion.questionText}
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {Object.entries(currentQuestion.options).map(([key, value]) => (
-              <Button
-                key={key}
-                variant={getButtonVariant(key)}
-                className="h-auto min-h-[4rem] whitespace-normal justify-start text-left py-3"
-                onClick={() => handleAnswer(key)}
-                disabled={isAnswered}
-              >
-                <div className='flex items-center w-full'>
-                    <div className="mr-4 font-bold">{key}</div>
-                    <div className='flex-1'>{value}</div>
-                    {isAnswered && key === selectedAnswer && key !== currentQuestion.correctAnswer && <X className="ml-4 h-5 w-5" />}
-                    {isAnswered && key === currentQuestion.correctAnswer && <Check className="ml-4 h-5 w-5" />}
+    <div className="mx-auto max-w-3xl space-y-6">
+       <div className="flex justify-between items-center text-sm text-muted-foreground">
+          <span>Question {currentQuestionIndex + 1} of {quiz.questionCount}</span>
+          <span>Score: {score}</span>
+        </div>
+        <Progress value={progress} />
+        <Card className='shadow-xl'>
+            <CardHeader className="text-center">
+                <div className='flex items-center justify-center gap-2 text-primary font-bold text-lg'>
+                    <Clock className='w-6 h-6'/>
+                    <span>{timeLeft}s</span>
                 </div>
-              </Button>
+            </CardHeader>
+            <CardContent>
+                <p className="text-2xl font-semibold text-center min-h-[8rem] flex items-center justify-center p-4">
+                    {currentQuestion.questionText}
+                </p>
+            </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {Object.entries(currentQuestion.options).map(([key, value]) => (
+                <Button
+                    key={key}
+                    variant="outline"
+                    className={`h-auto min-h-[4rem] whitespace-normal justify-start text-left py-4 text-base transition-all duration-300 transform hover:scale-105 ${getButtonClass(key)}`}
+                    onClick={() => handleAnswer(key)}
+                    disabled={isAnswered}
+                >
+                    <div className='flex items-center w-full'>
+                        <div className="mr-4 font-bold text-lg">{key}</div>
+                        <div className='flex-1'>{value}</div>
+                        {isAnswered && key === selectedAnswer && key !== currentQuestion.correctAnswer && <X className="ml-4 h-6 w-6" />}
+                        {isAnswered && key === currentQuestion.correctAnswer && <Check className="ml-4 h-6 w-6" />}
+                    </div>
+                </Button>
             ))}
-          </div>
-          {isAnswered && (
-            <div className="flex justify-end">
-              <Button onClick={handleNextQuestion}>Next Question</Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        </div>
     </div>
   );
 }

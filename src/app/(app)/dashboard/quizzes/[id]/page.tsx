@@ -1,3 +1,6 @@
+
+'use client'
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { allQuizzes } from '@/lib/placeholder-data';
@@ -6,6 +9,7 @@ import { Clock, Users, Trophy, Hash, HelpCircle, Calendar, ShieldCheck } from 'l
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { format } from 'date-fns';
+import { Countdown } from '@/components/countdown';
 
 export default function QuizLobbyPage({ params }: { params: { id: string } }) {
   const quiz = allQuizzes.find((q) => q.id === params.id);
@@ -38,7 +42,7 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
                 </div>
                  <div className="flex items-center gap-2">
                     <Users className="h-5 w-5 text-primary" />
-                    <div><span className="font-semibold">Participants</span><p>{quiz.participants} / {quiz.participantLimit}</p></div>
+                    <div><span className="font-semibold">Participants</span><p>{quiz.participants} / {quiz.participantLimit === 'Unlimited' ? 'Unlimited' : `${quiz.participantLimit} slots filled`}</p></div>
                 </div>
                  <div className="flex items-center gap-2">
                     <HelpCircle className="h-5 w-5 text-primary" />
@@ -53,11 +57,19 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
              <div className="grid grid-cols-2 gap-4 text-sm">
                 <div className="flex items-center gap-2">
                     <Calendar className="h-5 w-5 text-primary" />
-                    <div><span className="font-semibold">Registration Ends</span><p>{format(new Date(quiz.entryEnd), 'MMM d, yyyy h:mm a')}</p></div>
+                    <div>
+                        <span className="font-semibold">Registration Ends</span>
+                        <p>{format(new Date(quiz.entryEnd), 'MMM d, yyyy h:mm a')}</p>
+                         <div className="text-xs text-muted-foreground">(in <Countdown to={quiz.entryEnd} />)</div>
+                    </div>
                 </div>
                  <div className="flex items-center gap-2">
                     <Clock className="h-5 w-5 text-primary" />
-                    <div><span className="font-semibold">Quiz Starts</span><p>{format(new Date(quiz.quizStart), 'MMM d, yyyy h:mm a')}</p></div>
+                     <div>
+                        <span className="font-semibold">Quiz Starts</span>
+                        <p>{format(new Date(quiz.quizStart), 'MMM d, yyyy h:mm a')}</p>
+                         <div className="text-xs text-muted-foreground">(in <Countdown to={quiz.quizStart} />)</div>
+                    </div>
                 </div>
             </div>
           </div>

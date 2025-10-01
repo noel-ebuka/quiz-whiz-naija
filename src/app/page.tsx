@@ -1,3 +1,4 @@
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -119,8 +120,8 @@ export default function Home() {
                   <CardContent>
                     <p className="text-sm text-muted-foreground mb-4">{quiz.description}</p>
                     <div className="flex justify-between items-center text-sm font-medium">
-                      <span>Entry: ₦{(quiz.entryFee ?? 0).toLocaleString()}</span>
-                      <span className="text-primary">Prize: ₦{(quiz.prizePool ?? 0).toLocaleString()}</span>
+                      <span>Entry: ₦{(quiz.entryFee).toLocaleString()}</span>
+                      <span className="text-primary">Prize: ₦{(quiz.prizePool).toLocaleString()}</span>
                     </div>
                   </CardContent>
                 </Card>
@@ -144,21 +145,21 @@ export default function Home() {
                 Our platform is growing every day. See our impact at a glance.
               </p>
             </div>
-            <div className="mx-auto grid max-w-5xl items-start gap-12 py-12 lg:grid-cols-3 lg:gap-12">
-              <div className="grid gap-1 text-center">
-                <Users className="h-8 w-8 mx-auto text-primary" />
-                <h3 className="text-2xl font-bold">{(platformStats.totalUsers ?? 0).toLocaleString()}+</h3>
-                <p className="text-sm text-muted-foreground">Registered Users</p>
+            <div className="mx-auto w-full max-w-5xl grid grid-cols-1 md:grid-cols-3 gap-8 py-12">
+              <div className="flex flex-col items-center justify-center space-y-2">
+                <Users className="h-10 w-10 text-primary" />
+                <p className="text-4xl font-bold">{(platformStats.totalUsers).toLocaleString()}+</p>
+                <p className="text-muted-foreground">Registered Users</p>
               </div>
-              <div className="grid gap-1 text-center">
-                <Award className="h-8 w-8 mx-auto text-primary" />
-                <h3 className="text-2xl font-bold">₦{(platformStats.totalWinnings ?? 0).toLocaleString()}</h3>
-                <p className="text-sm text-muted-foreground">Total Winnings Paid Out</p>
+              <div className="flex flex-col items-center justify-center space-y-2">
+                <Award className="h-10 w-10 text-primary" />
+                <p className="text-4xl font-bold">₦{(platformStats.totalWinnings).toLocaleString()}</p>
+                <p className="text-muted-foreground">Total Winnings Paid Out</p>
               </div>
-              <div className="grid gap-1 text-center">
-                <BrainCircuit className="h-8 w-8 mx-auto text-primary" />
-                <h3 className="text-2xl font-bold">{(platformStats.quizzesPlayed ?? 0).toLocaleString()}+</h3>
-                <p className="text-sm text-muted-foreground">Quizzes Played</p>
+              <div className="flex flex-col items-center justify-center space-y-2">
+                <BrainCircuit className="h-10 w-10 text-primary" />
+                <p className="text-4xl font-bold">{(platformStats.quizzesPlayed).toLocaleString()}+</p>
+                <p className="text-muted-foreground">Quizzes Played</p>
               </div>
             </div>
           </div>
