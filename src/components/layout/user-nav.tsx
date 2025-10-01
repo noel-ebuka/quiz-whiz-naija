@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { CreditCard, LayoutGrid, LogOut, User as UserIcon } from 'lucide-react';
 import type { User } from '@/lib/types';
+import { ThemeToggle } from './theme-toggle';
 
 type UserNavProps = {
   user: User;
@@ -58,6 +59,10 @@ export function UserNav({ user }: UserNavProps) {
              </Link>
           )}
         </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+            <ThemeToggle />
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <Link href="/">
             <DropdownMenuItem>
