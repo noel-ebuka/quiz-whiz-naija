@@ -10,11 +10,12 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { allUsers } from '@/lib/placeholder-data';
+import { allUsers, userMessages, userNotifications } from '@/lib/placeholder-data';
 import { Send, ChevronsUpDown, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import type { User } from '@/lib/types';
 
 export default function NewMessagePage() {
   const searchParams = useSearchParams();
@@ -24,9 +25,9 @@ export default function NewMessagePage() {
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [sendToAll, setSendToAll] = useState(false);
-  const [selectedUsers, setSelectedUsers] = useState<string[]>(() => {
+  const [selectedUsers, setSelectedUsers] = useState<User[]>(() => {
     const user = allUsers.find(u => u.id === userId);
-    return user ? [user.username] : [];
+    return user ? [user] : [];
   });
   const [open, setOpen] = useState(false);
 
@@ -48,14 +49,40 @@ export default function NewMessagePage() {
       return;
     }
 
-    const recipients = sendToAll ? 'all users' : selectedUsers.join(', ');
-    console.log('Sending message to:', recipients);
-    console.log('Subject:', subject);
-    console.log('Message:', message);
+    const recipients = sendToAll ? allUsers.filter(u => !u.isAdmin) : selectedUsers;
+    const recipientNames = sendToAll ? 'all users' : recipients.map(u => u.username).join(', ');
+
+    recipients.forEach(user => {
+        const newMessage = {
+            id: `msg-${Date.now()}-${user.id}`,
+            userId: user.id,
+            username: user.username,
+            userAvatar: `https://avatar.vercel.sh/${user.username}.png`,
+            subject,
+            body: message,
+            isRead: false, // For the user receiving it
+            createdAt: new Date().toISOString(),
+            replies: [],
+        };
+        // For simplicity, we'll imagine a system where admin-sent messages
+        // create a new message thread for the user.
+        // A more complex system might differentiate between broadcast and direct messages.
+        userMessages.unshift(newMessage);
+
+        const newNotification = {
+            id: `notif-${Date.now()}-${user.id}`,
+            userId: user.id,
+            title: `New message from Admin: ${subject}`,
+            message: message.substring(0, 100) + (message.length > 100 ? '...' : ''),
+            read: false,
+            createdAt: new Date().toISOString(),
+        };
+        userNotifications.unshift(newNotification);
+    });
 
     toast({
       title: 'Message Sent!',
-      description: `Your message has been sent to ${recipients}.`,
+      description: `Your message has been sent to ${recipientNames}.`,
     });
 
     // Reset form
@@ -64,6 +91,8 @@ export default function NewMessagePage() {
     setSendToAll(false);
     setSelectedUsers([]);
   };
+
+  const selectedUsernames = selectedUsers.map(u => u.username);
 
   return (
     <Card>
@@ -89,7 +118,7 @@ export default function NewMessagePage() {
                   >
                     <div className="flex flex-wrap gap-1">
                       {selectedUsers.length > 0
-                        ? selectedUsers.map(u => <Badge key={u} variant="secondary">{u}</Badge>)
+                        ? selectedUsers.map(u => <Badge key={u.id} variant="secondary">{u.username}</Badge>)
                         : "Select user(s)..."}
                     </div>
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -101,24 +130,23 @@ export default function NewMessagePage() {
                     <CommandList>
                         <CommandEmpty>No user found.</CommandEmpty>
                         <CommandGroup>
-                        {allUsers.map((user) => (
+                        {allUsers.filter(u => !u.isAdmin).map((user) => (
                             <CommandItem
-                            key={user.id}
-                            value={user.username}
-                            onSelect={(currentValue) => {
-                                const username = allUsers.find(u => u.username.toLowerCase() === currentValue.toLowerCase())?.username;
-                                if (!username) return;
-                                setSelectedUsers(
-                                    selectedUsers.includes(username)
-                                    ? selectedUsers.filter((u) => u !== username)
-                                    : [...selectedUsers, username]
-                                );
-                            }}
+                                key={user.id}
+                                value={user.username}
+                                onSelect={() => {
+                                    const isSelected = selectedUsers.some(su => su.id === user.id);
+                                    if (isSelected) {
+                                        setSelectedUsers(selectedUsers.filter(su => su.id !== user.id));
+                                    } else {
+                                        setSelectedUsers([...selectedUsers, user]);
+                                    }
+                                }}
                             >
                             <Check
                                 className={cn(
                                 "mr-2 h-4 w-4",
-                                selectedUsers.includes(user.username) ? "opacity-100" : "opacity-0"
+                                selectedUsernames.includes(user.username) ? "opacity-100" : "opacity-0"
                                 )}
                             />
                             {user.username}
