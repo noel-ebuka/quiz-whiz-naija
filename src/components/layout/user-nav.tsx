@@ -1,4 +1,7 @@
+
+'use client';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { CreditCard, LayoutGrid, LogOut, User as UserIcon } from 'lucide-react';
+import { CreditCard, LayoutGrid, LogOut, User as UserIcon, Shield } from 'lucide-react';
 import type { User } from '@/lib/types';
 import { ThemeToggle } from './theme-toggle';
 
@@ -19,6 +22,9 @@ type UserNavProps = {
 };
 
 export function UserNav({ user }: UserNavProps) {
+  const pathname = usePathname();
+  const isAdminView = pathname.startsWith('/admin');
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -38,26 +44,39 @@ export function UserNav({ user }: UserNavProps) {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <Link href="/dashboard">
-            <DropdownMenuItem>
-              <LayoutGrid className="mr-2 h-4 w-4" />
-              <span>Dashboard</span>
-            </DropdownMenuItem>
-          </Link>
-          <Link href="/dashboard/wallet">
-             <DropdownMenuItem>
-              <CreditCard className="mr-2 h-4 w-4" />
-              <span>Wallet</span>
-            </DropdownMenuItem>
-          </Link>
-          {user.isAdmin && (
-             <Link href="/admin">
+          {isAdminView ? (
+            <Link href="/dashboard">
                 <DropdownMenuItem>
-                    <UserIcon className="mr-2 h-4 w-4" />
+                <LayoutGrid className="mr-2 h-4 w-4" />
+                <span>View User Dashboard</span>
+                </DropdownMenuItem>
+            </Link>
+          ) : (
+            <>
+                <Link href="/dashboard">
+                    <DropdownMenuItem>
+                    <LayoutGrid className="mr-2 h-4 w-4" />
+                    <span>Dashboard</span>
+                    </DropdownMenuItem>
+                </Link>
+                <Link href="/dashboard/wallet">
+                    <DropdownMenuItem>
+                    <CreditCard className="mr-2 h-4 w-4" />
+                    <span>Wallet</span>
+                    </DropdownMenuItem>
+                </Link>
+            </>
+          )}
+
+          {user.isAdmin && (
+            <Link href="/admin">
+                <DropdownMenuItem>
+                    <Shield className="mr-2 h-4 w-4" />
                     <span>Admin Panel</span>
                 </DropdownMenuItem>
-             </Link>
+            </Link>
           )}
+
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
