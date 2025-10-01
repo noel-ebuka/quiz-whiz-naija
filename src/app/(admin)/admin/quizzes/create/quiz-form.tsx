@@ -11,12 +11,28 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon, Sparkles, Upload, Loader2, Wand2 } from 'lucide-react';
+import { CalendarIcon, Sparkles, Upload, Loader2, Wand2, Lightbulb } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { useTransition, useState } from 'react';
+import { useTransition, useState, useEffect } from 'react';
 import { suggestQuestionAction } from './actions';
 import { useToast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
+
+const topicHierarchy = {
+  "History": ["Nigerian History", "World History", "Ancient Civilizations"],
+  "Entertainment": ["Nollywood", "Hollywood", "Music", "Afrobeats"],
+  "Sports": ["Nigerian Football", "International Football", "Basketball", "Athletics"],
+  "Current Affairs": ["Nigerian Politics", "World News", "Technology Trends"],
+  "Arts & Literature": ["Nigerian Authors", "Global Literature", "Visual Arts"],
+  "Maths": ["Algebra", "Calculus", "Geometry", "Statistics"],
+  "Sciences": ["Biology", "Chemistry", "Physics", "Computer Science"],
+  "Nature": ["Animals", "Plants", "Ecosystems", "Geography"],
+  "Automobiles and Engines": ["Car Brands", "F1 Racing", "Engine Mechanics"],
+  "General": [] as string[],
+};
+topicHierarchy.General = Object.values(topicHierarchy).flat();
+
 
 const quizFormSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters.'),
@@ -31,6 +47,8 @@ const quizFormSchema = z.object({
   entryEnd: z.date({ required_error: "Entry end date is required."}),
   quizStart: z.date({ required_error: "Quiz start time is required."}),
   suggestedQuestion: z.string().optional(),
+  timePerQuestion: z.coerce.number().min(5, 'Must be at least 5 seconds.'),
+  aiSubTopics: z.array(z.string()).optional(),
 }).refine(data => data.entryEnd > data.entryStart, {
     message: "Entry period end must be after the start date.",
     path: ["entryEnd"],
@@ -46,6 +64,7 @@ type QuizFormProps = {
 
 export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
   const [isPending, startTransition] = useTransition();
+  const [isGeneratingMeta, setIsGeneratingMeta] = useState(false);
   const { toast } = useToast();
   const [creationMethod, setCreationMethod] = useState<'AI' | 'MANUAL'>('AI');
 
@@ -59,11 +78,48 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
         prizePool: 1000,
         participantLimitType: 'limited',
         questionCount: 10,
+        timePerQuestion: 15,
+        aiSubTopics: [],
         entryStart: new Date(),
       }),
       participantLimit: defaultValues?.participantLimitType === 'limited' ? defaultValues.participantLimit : 100,
     },
   });
+
+  const selectedCategory = form.watch('category');
+  const selectedSubTopics = form.watch('aiSubTopics') || [];
+
+  const handleSubTopicSelect = (subTopic: string) => {
+    const currentSubTopics = form.getValues('aiSubTopics') || [];
+    const newSubTopics = currentSubTopics.includes(subTopic)
+      ? currentSubTopics.filter(st => st !== subTopic)
+      : [...currentSubTopics, subTopic];
+    form.setValue('aiSubTopics', newSubTopics, { shouldValidate: true });
+  }
+
+  const handleGenerateMeta = () => {
+        const subTopics = form.getValues('aiSubTopics');
+        if (!subTopics || subTopics.length === 0) {
+            toast({
+                variant: 'destructive',
+                title: 'Sub-topics Required',
+                description: 'Please select at least one sub-topic to generate a title and description.',
+            });
+            return;
+        }
+
+        setIsGeneratingMeta(true);
+        // In a real app, this would be an AI call.
+        setTimeout(() => {
+            form.setValue('title', `Awesome Quiz about ${subTopics.join(', ')}`);
+            form.setValue('description', `This is an amazing and comprehensive quiz that covers ${subTopics.join(', ')}. Test your knowledge and win big!`);
+            setIsGeneratingMeta(false);
+            toast({
+                title: 'Content Generated!',
+                description: 'AI has created a title and description for your quiz.',
+            });
+        }, 1000);
+    }
 
   const handleSuggestQuestion = () => {
     const category = form.getValues('category');
@@ -102,12 +158,68 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
     })
   }
 
+  const DateTimePicker = ({ field }: { field: any }) => {
+    const [date, setDate] = useState<Date | undefined>(field.value);
+  
+    const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const [hours, minutes] = e.target.value.split(':').map(Number);
+      const newDate = new Date(date || new Date());
+      newDate.setHours(hours);
+      newDate.setMinutes(minutes);
+      setDate(newDate);
+      field.onChange(newDate);
+    };
+  
+    const handleDateChange = (selectedDate: Date | undefined) => {
+      if (!selectedDate) return;
+      const newDate = new Date(date || new Date());
+      newDate.setFullYear(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
+      setDate(newDate);
+      field.onChange(newDate);
+    }
+  
+    return (
+      <Popover>
+        <PopoverTrigger asChild>
+          <FormControl>
+            <Button
+              variant={"outline"}
+              className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}
+            >
+              {field.value ? format(field.value, "PPP, h:mm a") : <span>Pick a date</span>}
+              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+            </Button>
+          </FormControl>
+        </PopoverTrigger>
+        <PopoverContent className="w-auto p-0" align="start">
+          <Calendar mode="single" selected={date} onSelect={handleDateChange} initialFocus />
+           <div className="p-3 border-t border-border">
+              <Input
+                type="time"
+                defaultValue={date ? format(date, 'HH:mm') : ''}
+                onChange={handleTimeChange}
+              />
+            </div>
+        </PopoverContent>
+      </Popover>
+    );
+  };
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         
         <div className="space-y-4 rounded-lg border p-4">
             <h3 className="text-lg font-medium">Core Details</h3>
+             {creationMethod === 'AI' && (
+                <div className='bg-muted/50 p-4 rounded-lg flex items-center gap-4'>
+                    <p className="text-sm flex-grow">Use AI to generate a compelling title and description based on your selected topics below.</p>
+                     <Button type="button" variant="ghost" size="sm" onClick={handleGenerateMeta} disabled={isGeneratingMeta}>
+                        {isGeneratingMeta ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Lightbulb className="mr-2 h-4 w-4" />}
+                        Generate
+                    </Button>
+                </div>
+            )}
             <div className="grid md:grid-cols-2 gap-8">
             <FormField
                 control={form.control}
@@ -128,23 +240,19 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                 render={({ field }) => (
                 <FormItem>
                     <FormLabel>Category</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={(value) => {
+                        field.onChange(value);
+                        form.setValue('aiSubTopics', []);
+                    }} defaultValue={field.value}>
                     <FormControl>
                         <SelectTrigger>
                         <SelectValue placeholder="Select a quiz category" />
                         </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                        <SelectItem value="History">History</SelectItem>
-                        <SelectItem value="Entertainment">Entertainment</SelectItem>
-                        <SelectItem value="Sports">Sports</SelectItem>
-                        <SelectItem value="Current Affairs">Current Affairs</SelectItem>
-                        <SelectItem value="Arts & Literature">Arts & Literature</SelectItem>
-                        <SelectItem value="Maths">Maths</SelectItem>
-                        <SelectItem value="Sciences">Sciences</SelectItem>
-                        <SelectItem value="Nature">Nature</SelectItem>
-                        <SelectItem value="Automobiles and Engines">Automobiles and Engines</SelectItem>
-                        <SelectItem value="General">General</SelectItem>
+                        {Object.keys(topicHierarchy).map(cat => (
+                           <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                        ))}
                     </SelectContent>
                     </Select>
                     <FormMessage />
@@ -171,7 +279,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
 
         <div className="space-y-4 rounded-lg border p-4">
             <h3 className="text-lg font-medium">Configuration</h3>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
                 <FormField
                     control={form.control}
                     name="entryFee"
@@ -203,13 +311,23 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                     name="questionCount"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Question Count</FormLabel>
+                        <FormLabel>Total Questions</FormLabel>
                         <FormControl>
-                            <Input type="number" {...field} readOnly={creationMethod === 'AI'} />
+                            <Input type="number" {...field} />
                         </FormControl>
-                         {creationMethod === 'AI' && (
-                            <FormDescription>AI generation is set to 150 questions.</FormDescription>
-                        )}
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                 <FormField
+                    control={form.control}
+                    name="timePerQuestion"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Time Per Question (s)</FormLabel>
+                        <FormControl>
+                            <Input type="number" {...field} />
+                        </FormControl>
                         <FormMessage />
                         </FormItem>
                     )}
@@ -267,91 +385,37 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
             <h3 className="text-lg font-medium">Schedule</h3>
             <div className="grid md:grid-cols-3 gap-8">
                 <FormField
-                control={form.control}
-                name="entryStart"
-                render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                        <FormLabel>Entry Period Start</FormLabel>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                            <FormControl>
-                                <Button
-                                variant={"outline"}
-                                className={cn(
-                                    "pl-3 text-left font-normal",
-                                    !field.value && "text-muted-foreground"
-                                )}
-                                >
-                                {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
-                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                </Button>
-                            </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
-                            </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                    </FormItem>
-                )}
+                    control={form.control}
+                    name="entryStart"
+                    render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                            <FormLabel>Entry Period Start</FormLabel>
+                            <DateTimePicker field={field} />
+                            <FormMessage />
+                        </FormItem>
+                    )}
                 />
                 <FormField
-                control={form.control}
-                name="entryEnd"
-                render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                        <FormLabel>Entry Period End</FormLabel>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                            <FormControl>
-                                <Button
-                                variant={"outline"}
-                                className={cn(
-                                    "pl-3 text-left font-normal",
-                                    !field.value && "text-muted-foreground"
-                                )}
-                                >
-                                {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
-                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                </Button>
-                            </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
-                            </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                    </FormItem>
-                )}
+                    control={form.control}
+                    name="entryEnd"
+                    render={({ field }) => (
+                        <FormItem className="flex flex-col">
+                            <FormLabel>Entry Period End</FormLabel>
+                            <DateTimePicker field={field} />
+                            <FormMessage />
+                        </FormItem>
+                    )}
                 />
                 <FormField
-                control={form.control}
-                name="quizStart"
-                render={({ field }) => (
-                    <FormItem className="flex flex-col">
-                        <FormLabel>Quiz Start Time</FormLabel>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                            <FormControl>
-                                <Button
-                                variant={"outline"}
-                                className={cn(
-                                    "pl-3 text-left font-normal",
-                                    !field.value && "text-muted-foreground"
-                                )}
-                                >
-                                {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
-                                <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                </Button>
-                            </FormControl>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} initialFocus />
-                            </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                    </FormItem>
-                )}
+                    control={form.control}
+                    name="quizStart"
+                    render={({ field }) => (
+                         <FormItem className="flex flex-col">
+                            <FormLabel>Quiz Start Time</FormLabel>
+                            <DateTimePicker field={field} />
+                            <FormMessage />
+                        </FormItem>
+                    )}
                 />
             </div>
         </div>
@@ -373,19 +437,46 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                 <div className="bg-muted/50 p-4 rounded-lg space-y-6">
                     <h4 className="font-semibold">AI Generation Parameters</h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <FormItem>
-                            <FormLabel>Specific Topic</FormLabel>
-                            <Select defaultValue="Movie Mania">
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select a topic" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="Movie Mania">Movie Mania</SelectItem>
-                                    <SelectItem value="Music Masters">Music Masters</SelectItem>
-                                    <SelectItem value="Television Titans">Television Titans</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </FormItem>
+                         <FormField
+                            control={form.control}
+                            name="aiSubTopics"
+                            render={() => (
+                                <FormItem>
+                                    <FormLabel>Specific AI Topics</FormLabel>
+                                    <Popover>
+                                        <PopoverTrigger asChild>
+                                            <FormControl>
+                                                <Button variant="outline" className="w-full justify-start font-normal h-auto min-h-10">
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {selectedSubTopics.length > 0
+                                                          ? selectedSubTopics.map(st => <Badge key={st}>{st}</Badge>)
+                                                          : "Select sub-topics"}
+                                                    </div>
+                                                </Button>
+                                            </FormControl>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-[--radix-popover-trigger-width] max-h-60 overflow-auto p-0">
+                                            <div className="p-2">
+                                                {(topicHierarchy[selectedCategory as keyof typeof topicHierarchy] || []).map(subTopic => (
+                                                    <Button 
+                                                        key={subTopic} 
+                                                        variant="ghost" 
+                                                        className={cn(
+                                                            "w-full justify-start",
+                                                            selectedSubTopics.includes(subTopic) && "bg-accent text-accent-foreground"
+                                                        )}
+                                                        onClick={() => handleSubTopicSelect(subTopic)}
+                                                    >
+                                                        {subTopic}
+                                                    </Button>
+                                                ))}
+                                            </div>
+                                        </PopoverContent>
+                                    </Popover>
+                                    <FormDescription>Select one or more sub-topics for the AI to focus on.</FormDescription>
+                                </FormItem>
+                            )}
+                        />
                         <FormItem>
                             <FormLabel>Difficulty Level</FormLabel>
                             <Select defaultValue="MEDIUM">
@@ -441,7 +532,5 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
     </Form>
   );
 }
-
-    
 
     
