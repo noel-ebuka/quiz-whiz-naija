@@ -1,3 +1,4 @@
+
 'use client';
 import {
   SidebarProvider,
@@ -25,6 +26,7 @@ type AppShellProps = {
     href: string;
     title: string;
     icon: React.ReactNode;
+    badge?: React.ReactNode;
   }[];
 };
 
@@ -49,6 +51,7 @@ export function AppShell({ children, user, navItems }: AppShellProps) {
                     <SidebarMenuButton isActive={pathname.startsWith(item.href)} tooltip={item.title}>
                       {item.icon}
                       <span>{item.title}</span>
+                       {item.badge}
                     </SidebarMenuButton>
                   </Link>
                 </SidebarMenuItem>

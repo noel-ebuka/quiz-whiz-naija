@@ -1,5 +1,5 @@
 
-import type { User, Quiz, Transaction, Notification } from './types';
+import type { User, Quiz, Transaction, Notification, Message } from './types';
 
 export const platformStats = {
   totalUsers: 0,
@@ -85,3 +85,56 @@ export const pendingTransactions: Transaction[] = [];
 export const quizQuestions = [];
 
 export const userNotifications: Notification[] = [];
+
+export const userMessages: Message[] = [
+  {
+    id: 'msg-1',
+    userId: 'user-2',
+    username: 'jane_smith',
+    userAvatar: `https://avatar.vercel.sh/jane_smith.png`,
+    subject: 'Deposit Issue',
+    body: 'I made a deposit of ₦2,000 about an hour ago but it has not reflected in my wallet. Please check.',
+    isRead: false,
+    createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    replies: [],
+  },
+  {
+    id: 'msg-2',
+    userId: 'user-3',
+    username: 'chinedu_okoro',
+    userAvatar: `https://avatar.vercel.sh/chinedu_okoro.png`,
+    subject: 'Question about Quiz Rules',
+    body: 'What happens if my internet disconnects during a live quiz? Am I automatically disqualified?',
+    isRead: false,
+    createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
+    replies: [
+        {
+            from: 'admin',
+            body: 'Hi Chinedu, thanks for reaching out. Our system has a 60-second grace period for network interruptions. If you reconnect within that time, you can continue the quiz from where you left off. If not, you will unfortunately be disqualified.',
+            createdAt: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
+        }
+    ]
+  },
+    {
+    id: 'msg-3',
+    userId: 'user-1',
+    username: 'john_doe',
+    userAvatar: `https://avatar.vercel.sh/john_doe.png`,
+    subject: 'Withdrawal Request',
+    body: 'Hello, I would like to process a withdrawal of my winnings. Please advise on the procedure.',
+    isRead: true,
+    createdAt: new Date(Date.now() - 28 * 60 * 60 * 1000).toISOString(),
+    replies: [
+         {
+            from: 'admin',
+            body: 'Hi John, congratulations on your winnings! Please reply with your bank account details and we will process your withdrawal within 24 hours.',
+            createdAt: new Date(Date.now() - 27 * 60 * 60 * 1000).toISOString(),
+        },
+        {
+            from: 'user',
+            body: 'Thank you! My details are: Bank: GTBank, Account Number: 0123456789, Name: John Doe.',
+            createdAt: new Date(Date.now() - 26 * 60 * 60 * 1000).toISOString(),
+        }
+    ]
+  }
+];

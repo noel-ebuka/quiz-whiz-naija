@@ -1,16 +1,19 @@
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { allUsers } from '@/lib/placeholder-data';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, MessageSquare } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
+  DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu';
+import Link from 'next/link';
 
 export default function AdminUsersPage() {
   return (
@@ -61,6 +64,13 @@ export default function AdminUsersPage() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                       <Link href={`/admin/messages/new?userId=${user.id}`}>
+                        <DropdownMenuItem>
+                            <MessageSquare className="mr-2 h-4 w-4" />
+                            Message User
+                        </DropdownMenuItem>
+                       </Link>
+                       <DropdownMenuSeparator />
                       <DropdownMenuItem>{user.isAdmin ? 'Demote to User' : 'Promote to Admin'}</DropdownMenuItem>
                       <DropdownMenuItem>{user.accountStatus === 'Active' ? 'Deactivate' : 'Activate'} User</DropdownMenuItem>
                     </DropdownMenuContent>

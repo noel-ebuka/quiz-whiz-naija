@@ -86,3 +86,19 @@ export type Notification = {
     read: boolean;
     createdAt: string;
 }
+
+export type Message = {
+    id: string;
+    userId: string;
+    username: string;
+    userAvatar: string;
+    subject: string;
+    body: string;
+    isRead: boolean;
+    createdAt: string;
+    replies: {
+        from: 'admin' | 'user';
+        body: string;
+        createdAt: string;
+    }[];
+};
