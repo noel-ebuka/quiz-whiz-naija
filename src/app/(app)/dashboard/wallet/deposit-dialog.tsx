@@ -14,11 +14,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Terminal, AlertCircle } from 'lucide-react';
+import { Terminal, AlertCircle, Copy, Check } from 'lucide-react';
 import { Countdown } from '@/components/countdown';
 import { isAfter } from 'date-fns';
 import type { User } from '@/lib/types';
 import { pendingTransactions } from '@/lib/placeholder-data';
+import { useToast } from '@/hooks/use-toast';
 
 
 type DepositDialogProps = {
@@ -34,6 +35,8 @@ export function DepositDialog({ user, onDepositSuccess }: DepositDialogProps) {
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [isClient, setIsClient] = useState(false);
+  const [isCopied, setIsCopied] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     setIsClient(true);
@@ -84,6 +87,15 @@ export function DepositDialog({ user, onDepositSuccess }: DepositDialogProps) {
     // For now, this just goes to admin for approval.
     setStep(3);
   };
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(hash);
+    setIsCopied(true);
+    toast({ title: 'Copied!', description: 'Transaction hash copied to clipboard.'});
+    setTimeout(() => {
+      setIsCopied(false);
+    }, 2000);
+  }
   
   const resetFlow = () => {
     setStep(1);
@@ -153,8 +165,16 @@ export function DepositDialog({ user, onDepositSuccess }: DepositDialogProps) {
                 <AlertTitle>Crucial Step!</AlertTitle>
                 <AlertDescription>
                   You MUST include the following unique code in your bank transfer narration/description:
-                  <div className="mt-2 p-2 rounded-md bg-muted font-mono text-sm break-all cursor-pointer" onClick={() => navigator.clipboard.writeText(hash)}>
+                  <div className="mt-2 p-2 rounded-md bg-muted font-mono text-sm break-all relative pr-10">
                     {hash}
+                    <Button
+                        size="icon"
+                        variant="ghost"
+                        className="absolute top-1/2 right-1 -translate-y-1/2 h-8 w-8"
+                        onClick={handleCopy}
+                    >
+                        {isCopied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                    </Button>
                   </div>
                 </AlertDescription>
               </Alert>
