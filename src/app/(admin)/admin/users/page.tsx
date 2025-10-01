@@ -1,9 +1,11 @@
 
+'use client';
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { allUsers } from '@/lib/placeholder-data';
+import { allUsers as initialUsers, type User } from '@/lib/placeholder-data';
 import { MoreHorizontal, MessageSquare } from 'lucide-react';
 import {
   DropdownMenu,
@@ -14,8 +16,40 @@ import {
   DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu';
 import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AdminUsersPage() {
+  const [users, setUsers] = useState<User[]>(initialUsers);
+  const { toast } = useToast();
+
+  const handleToggleAdmin = (userId: string) => {
+    setUsers(users.map(user => {
+      if (user.id === userId) {
+        toast({
+          title: 'User Role Updated',
+          description: `${user.username} has been ${user.isAdmin ? 'demoted to User' : 'promoted to Admin'}.`
+        });
+        return { ...user, isAdmin: !user.isAdmin };
+      }
+      return user;
+    }));
+  };
+
+  const handleToggleStatus = (userId: string) => {
+    setUsers(users.map(user => {
+      if (user.id === userId) {
+        const newStatus = user.accountStatus === 'Active' ? 'Inactive' : 'Active';
+        toast({
+          title: 'User Status Updated',
+          description: `${user.username}'s account has been set to ${newStatus}.`
+        });
+        return { ...user, accountStatus: newStatus };
+      }
+      return user;
+    }));
+  };
+
+
   return (
     <Card>
       <CardHeader>
@@ -37,7 +71,7 @@ export default function AdminUsersPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {allUsers.map((user) => (
+            {users.map((user) => (
               <TableRow key={user.id}>
                 <TableCell className="font-medium">{user.username}</TableCell>
                 <TableCell>{user.email}</TableCell>
@@ -71,8 +105,8 @@ export default function AdminUsersPage() {
                         </DropdownMenuItem>
                        </Link>
                        <DropdownMenuSeparator />
-                      <DropdownMenuItem>{user.isAdmin ? 'Demote to User' : 'Promote to Admin'}</DropdownMenuItem>
-                      <DropdownMenuItem>{user.accountStatus === 'Active' ? 'Deactivate' : 'Activate'} User</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleToggleAdmin(user.id)}>{user.isAdmin ? 'Demote to User' : 'Promote to Admin'}</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleToggleStatus(user.id)}>{user.accountStatus === 'Active' ? 'Deactivate' : 'Activate'} User</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
@@ -84,3 +118,4 @@ export default function AdminUsersPage() {
     </Card>
   );
 }
+

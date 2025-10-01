@@ -22,11 +22,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Mail, MessageCircle, Send } from 'lucide-react';
+import { userMessages, mockUser } from '@/lib/placeholder-data';
 
 export default function SupportPage() {
   const { toast } = useToast();
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
 
@@ -56,7 +55,7 @@ export default function SupportPage() {
 
   const handleSubmit = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
-    if (!name || !email || !subject || !message) {
+    if (!subject || !message) {
       toast({
         variant: 'destructive',
         title: 'Missing Fields',
@@ -66,7 +65,19 @@ export default function SupportPage() {
     }
     
     // In a real app, you'd send this to your backend
-    console.log({ name, email, subject, message });
+    // For this demo, we'll add it to the mock data.
+    const newMessage = {
+      id: `msg-${Date.now()}`,
+      userId: mockUser.id,
+      username: mockUser.username,
+      userAvatar: `https://avatar.vercel.sh/${mockUser.username}.png`,
+      subject: subject,
+      body: message,
+      isRead: false,
+      createdAt: new Date().toISOString(),
+      replies: [],
+    };
+    userMessages.unshift(newMessage); // Add to the beginning of the array
 
     toast({
       title: 'Message Sent!',
@@ -74,8 +85,6 @@ export default function SupportPage() {
     });
 
     // Clear form
-    setName('');
-    setEmail('');
     setSubject('');
     setMessage('');
   };
@@ -110,16 +119,6 @@ export default function SupportPage() {
                 </CardDescription>
             </CardHeader>
             <CardContent className='space-y-4'>
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="name">Name</Label>
-                        <Input id="name" placeholder="Your Name" value={name} onChange={(e) => setName(e.target.value)} />
-                    </div>
-                     <div className="space-y-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input id="email" type="email" placeholder="your@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-                    </div>
-                </div>
                  <div className="space-y-2">
                     <Label htmlFor="subject">Subject</Label>
                     <Input id="subject" placeholder="e.g., Deposit Issue" value={subject} onChange={(e) => setSubject(e.target.value)} />
