@@ -70,11 +70,23 @@ export default function RegisterPage() {
     allUsers.push(newUser);
     localStorage.setItem('loggedInUserId', newUser.id);
 
+    // Welcome notification for the new user
+    const welcomeNotification = {
+        id: `notif-welcome-${newUser.id}`,
+        userId: newUser.id,
+        title: 'Welcome to QuizWhiz Naija!',
+        message: 'Your account has been created successfully. Fund your wallet and start playing to win!',
+        read: false,
+        createdAt: new Date().toISOString(),
+    };
+    userNotifications.unshift(welcomeNotification);
+
+
     // Notify all admins about the new user
     const adminUsers = allUsers.filter(u => u.isAdmin);
     adminUsers.forEach(admin => {
         const newAdminNotification = {
-            id: `notif-${Date.now()}-admin-${admin.id}`,
+            id: `notif-new-user-${Date.now()}-admin-${admin.id}`,
             userId: admin.id,
             title: 'New User Registered',
             message: `A new user, ${username}, has just signed up.`,
