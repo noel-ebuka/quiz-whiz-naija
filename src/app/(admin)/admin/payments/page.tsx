@@ -5,21 +5,22 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { pendingTransactions } from '@/lib/placeholder-data';
 import { CheckCircle, XCircle } from 'lucide-react';
-import { differenceInSeconds, formatDistanceToNow } from 'date-fns';
+import { differenceInSeconds } from 'date-fns';
 
 function Countdown({ expiresAt }: { expiresAt: string }) {
-    const [secondsLeft, setSecondsLeft] = useState(differenceInSeconds(new Date(expiresAt), new Date()));
+    const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
 
     useEffect(() => {
-        if (secondsLeft <= 0) return;
+        setSecondsLeft(differenceInSeconds(new Date(expiresAt), new Date()));
 
         const interval = setInterval(() => {
-            setSecondsLeft(prev => prev - 1);
+            setSecondsLeft(prev => (prev ? prev - 1 : 0));
         }, 1000);
 
         return () => clearInterval(interval);
-    }, [secondsLeft]);
+    }, [expiresAt]);
 
+    if (secondsLeft === null) return null;
     if (secondsLeft <= 0) return <span className="text-red-500">Expired</span>;
 
     const minutes = Math.floor(secondsLeft / 60);

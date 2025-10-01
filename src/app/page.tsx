@@ -119,8 +119,8 @@ export default function Home() {
                   <CardContent>
                     <p className="text-sm text-muted-foreground mb-4">{quiz.description}</p>
                     <div className="flex justify-between items-center text-sm font-medium">
-                      <span>Entry: ₦{(quiz.entry_fee ?? 0).toLocaleString()}</span>
-                      <span className="text-primary">Prize: ₦{(quiz.prize_pool ?? 0).toLocaleString()}</span>
+                      <span>Entry: ₦{(quiz.entryFee ?? 0).toLocaleString()}</span>
+                      <span className="text-primary">Prize: ₦{(quiz.prizePool ?? 0).toLocaleString()}</span>
                     </div>
                   </CardContent>
                 </Card>
