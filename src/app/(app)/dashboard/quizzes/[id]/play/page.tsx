@@ -191,7 +191,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
         } else {
              toast({
                 title: 'Quiz Completed!',
-                description: `You finished with a score of ${score + scoreResult.points} points`,
+                description: `You finished with a score of ${(score + scoreResult.points).toFixed(2)} points`,
             });
             setCurrentQuestionIndex((prev) => prev + 1);
         }
@@ -236,7 +236,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
           <CardContent className="space-y-4">
             <p className="text-lg">Your final score is:</p>
             <p className="text-4xl font-bold text-primary">
-              {score} / {pointsCalculator.calculateMaxScore(quiz.questionCount)}
+              {score.toFixed(2)} / {pointsCalculator.calculateMaxScore(quiz.questionCount).toFixed(2)}
             </p>
             <Button onClick={() => router.push('/dashboard')}>Back to Dashboard</Button>
           </CardContent>
@@ -251,7 +251,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
           <span>Question {currentQuestionIndex + 1} of {quiz.questionCount}</span>
           <div className='flex items-center gap-4'>
              <span>Streak: {streak}x</span>
-             <span>Score: {score}</span>
+             <span>Score: {score.toFixed(2)}</span>
           </div>
         </div>
         <Progress value={progress} />
@@ -290,4 +290,5 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
+
 

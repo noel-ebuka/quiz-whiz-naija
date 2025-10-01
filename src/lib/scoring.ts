@@ -1,4 +1,5 @@
 
+
 export class PointsCalculator {
     private settings: {
         BASE_POINTS: number;
@@ -72,13 +73,15 @@ export class PointsCalculator {
         // Total Calculation
         const totalPoints = breakdown.base + breakdown.bonus - breakdown.penalty + breakdown.streak;
         
+        const roundedPoints = Math.max(0, Math.round(totalPoints * 100) / 100);
+
         return {
-            points: Math.max(0, Math.round(totalPoints)),
+            points: roundedPoints,
             breakdown: {
-                base: Math.round(breakdown.base),
-                bonus: Math.round(breakdown.bonus), 
-                penalty: Math.round(breakdown.penalty),
-                streak: Math.round(breakdown.streak)
+                base: Math.round(breakdown.base * 100) / 100,
+                bonus: Math.round(breakdown.bonus * 100) / 100, 
+                penalty: Math.round(breakdown.penalty * 100) / 100,
+                streak: Math.round(breakdown.streak * 100) / 100
             }
         };
     }
@@ -90,6 +93,7 @@ export class PointsCalculator {
         const streakBonus = basePoints * 0.1;
         
         // Max score is base + bonus (assuming no penalty and max streak)
-        return Math.round((basePoints + speedBonus + streakBonus) * questionCount);
+        const maxScorePerQuestion = basePoints + speedBonus + streakBonus;
+        return Math.round(maxScorePerQuestion * questionCount * 100) / 100;
     }
 }
