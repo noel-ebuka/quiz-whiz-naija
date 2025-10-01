@@ -26,9 +26,14 @@ export function DepositDialog() {
   const [error, setError] = useState('');
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    if (!expiresAt) return;
+    setIsClient(true);
+  }, []);
+
+  useEffect(() => {
+    if (!expiresAt || !isClient) return;
     const interval = setInterval(() => {
         if(isAfter(new Date(), new Date(expiresAt))) {
             setSessionExpired(true);
@@ -36,7 +41,7 @@ export function DepositDialog() {
         }
     }, 1000);
     return () => clearInterval(interval);
-  }, [expiresAt]);
+  }, [expiresAt, isClient]);
 
 
   const handleInitiateDeposit = () => {
@@ -67,6 +72,10 @@ export function DepositDialog() {
     setError('');
     setExpiresAt(null);
     setSessionExpired(false);
+  }
+
+  if (!isClient) {
+    return <Button>Deposit Funds</Button>;
   }
 
   return (

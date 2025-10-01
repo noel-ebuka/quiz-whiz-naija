@@ -1,6 +1,6 @@
 
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -24,6 +24,11 @@ import { Countdown } from '@/components/countdown';
 export default function AdminPaymentsPage() {
   const [transactions, setTransactions] = useState(pendingTransactions);
   const { toast } = useToast();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const handleAction = (txId: string, action: 'approve' | 'reject') => {
     // In a real app, you'd call an API here.
@@ -59,7 +64,7 @@ export default function AdminPaymentsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {transactions.map((tx) => (
+            {isClient && transactions.map((tx) => (
               <TableRow key={tx.id}>
                 <TableCell className="font-medium">{tx.username}</TableCell>
                 <TableCell>{tx.amount.toLocaleString()}</TableCell>
@@ -113,10 +118,17 @@ export default function AdminPaymentsPage() {
                 </TableCell>
               </TableRow>
             ))}
-             {transactions.length === 0 && (
+             {isClient && transactions.length === 0 && (
                 <TableRow>
                     <TableCell colSpan={5} className="text-center py-10">
                         No pending transactions.
+                    </TableCell>
+                </TableRow>
+            )}
+             {!isClient && (
+                <TableRow>
+                    <TableCell colSpan={5} className="text-center py-10">
+                        Loading...
                     </TableCell>
                 </TableRow>
             )}
