@@ -1,3 +1,4 @@
+
 import type { User, Quiz, Transaction } from './types';
 
 export const platformStats = {
@@ -190,6 +191,17 @@ export const allUsers: User[] = [
     createdAt: new Date('2023-05-10T14:00:00Z').toISOString(),
     lastLogin: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
     isAdmin: false,
+  },
+  {
+    id: 'user-4',
+    username: 'cnoel',
+    email: 'cnoel7177@gmail.com',
+    balance: 5000,
+    totalWinnings: 20000,
+    accountStatus: 'Active',
+    createdAt: new Date('2023-08-01T10:00:00Z').toISOString(),
+    lastLogin: new Date().toISOString(),
+    isAdmin: true,
   },
 ];
 
