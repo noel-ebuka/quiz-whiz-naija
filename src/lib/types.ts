@@ -2,6 +2,7 @@ export type User = {
   id: string;
   username: string;
   email: string;
+  whatsappNumber?: string;
   balance: number;
   totalWinnings: number;
   accountStatus: 'Active' | 'Inactive';
