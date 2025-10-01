@@ -1,0 +1,131 @@
+'use client';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { mockUser } from '@/lib/placeholder-data';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Terminal } from 'lucide-react';
+
+export function DepositDialog() {
+  const [step, setStep] = useState(1);
+  const [amount, setAmount] = useState(500);
+  const [hash, setHash] = useState('');
+  const [error, setError] = useState('');
+
+  const handleInitiateDeposit = () => {
+    if (amount < 500) {
+      setError('Minimum deposit amount is ₦500.');
+      return;
+    }
+    setError('');
+    const newHash = `${mockUser.username}_${Date.now()}_${amount}_${Math.random().toString(36).substring(2, 10)}`;
+    setHash(newHash);
+    setStep(2);
+  };
+  
+  const handleConfirmTransfer = () => {
+    setStep(3);
+  };
+  
+  const resetFlow = () => {
+    setStep(1);
+    setAmount(500);
+    setHash('');
+    setError('');
+  }
+
+  return (
+    <Dialog onOpenChange={(open) => !open && resetFlow()}>
+      <DialogTrigger asChild>
+        <Button>Deposit Funds</Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        {step === 1 && (
+          <>
+            <DialogHeader>
+              <DialogTitle>Initiate Deposit</DialogTitle>
+              <DialogDescription>Enter the amount you wish to deposit. Minimum is ₦500.</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="amount" className="text-right">
+                  Amount (₦)
+                </Label>
+                <Input
+                  id="amount"
+                  type="number"
+                  value={amount}
+                  onChange={(e) => setAmount(Number(e.target.value))}
+                  className="col-span-3"
+                  min="500"
+                />
+              </div>
+              {error && <p className="text-sm text-destructive px-1">{error}</p>}
+            </div>
+            <DialogFooter>
+              <Button type="button" onClick={handleInitiateDeposit}>
+                Generate Payment Details
+              </Button>
+            </DialogFooter>
+          </>
+        )}
+        {step === 2 && (
+          <>
+            <DialogHeader>
+              <DialogTitle>Complete Your Transfer</DialogTitle>
+              <DialogDescription>
+                Transfer ₦{amount.toLocaleString()} to the account below. Your session expires in 30 minutes.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+                <div className='p-4 rounded-lg border bg-card'>
+                    <p className="font-semibold">Bank Name: <span className='font-normal'>WEMA Bank</span></p>
+                    <p className="font-semibold">Account Number: <span className='font-normal'>1234567890</span></p>
+                    <p className="font-semibold">Account Name: <span className='font-normal'>QuizWhiz Naija Ltd.</span></p>
+                </div>
+              <Alert>
+                <Terminal className="h-4 w-4" />
+                <AlertTitle>Crucial Step!</AlertTitle>
+                <AlertDescription>
+                  You MUST include the following unique code in your bank transfer narration/description:
+                  <div className="mt-2 p-2 rounded-md bg-muted font-mono text-sm break-all cursor-pointer" onClick={() => navigator.clipboard.writeText(hash)}>
+                    {hash}
+                  </div>
+                </AlertDescription>
+              </Alert>
+            </div>
+            <DialogFooter>
+              <Button type="button" onClick={handleConfirmTransfer}>
+                I Have Made The Transfer
+              </Button>
+            </DialogFooter>
+          </>
+        )}
+        {step === 3 && (
+            <>
+            <DialogHeader>
+              <DialogTitle>Awaiting Confirmation</DialogTitle>
+              <DialogDescription>
+                We have received your confirmation. An admin will verify your payment shortly.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-4 text-center">
+                <p>Your wallet will be credited automatically upon approval.</p>
+                <p className="text-muted-foreground text-sm">You can now close this window.</p>
+            </div>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

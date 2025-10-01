@@ -1,0 +1,72 @@
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { allQuizzes, mockUser } from '@/lib/placeholder-data';
+import { ArrowRight, Trophy, BarChart2 } from 'lucide-react';
+import Link from 'next/link';
+
+export default function DashboardPage() {
+  const activeQuizzes = allQuizzes.filter((q) => q.status === 'REGISTRATION_OPEN' || q.status === 'LIVE');
+  
+  return (
+    <div className="grid gap-6">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Wallet Balance</CardTitle>
+            <div className="text-primary">₦</div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">₦{mockUser.balance.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">Your current available balance</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Winnings</CardTitle>
+            <Trophy className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">₦{mockUser.totalWinnings.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">Lifetime earnings from quizzes</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Win Rate</CardTitle>
+            <BarChart2 className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">75%</div>
+            <p className="text-xs text-muted-foreground">Based on your last 10 quizzes</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Active & Upcoming Quizzes</CardTitle>
+          <CardDescription>Join a quiz now and start winning!</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {activeQuizzes.slice(0, 4).map((quiz) => (
+              <div key={quiz.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50">
+                <div>
+                  <h3 className="font-semibold">{quiz.title}</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Prize: ₦{quiz.prizePool.toLocaleString()} | Entry: ₦{quiz.entryFee.toLocaleString()}
+                  </p>
+                </div>
+                <Link href={`/dashboard/quizzes/${quiz.id}`}>
+                  <Button variant="ghost" size="sm">
+                    View <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                </Link>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

@@ -1,3 +1,28 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-1",
+      "description": "A group of engaged students in a modern classroom setting, participating in a quiz.",
+      "imageUrl": "https://images.unsplash.com/photo-1721468184185-214871ec4411?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxzdHVkZW50cyUyMGxlYXJuaW5nfGVufDB8fHx8MTc1OTIyOTI0OHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "students learning"
+    },
+    {
+      "id": "quiz-history",
+      "description": "Placeholder for Nigerian History quiz category.",
+      "imageUrl": "https://images.unsplash.com/photo-1658434903022-fa09861f3141?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxoaXN0b3J5JTIwYm9va3N8ZW58MHx8fHwxNzU5MjUyMzE4fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "history books"
+    },
+    {
+      "id": "quiz-sports",
+      "description": "Placeholder for Sports quiz category.",
+      "imageUrl": "https://images.unsplash.com/photo-1690752794900-ba657f19887f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxzdGFkaXVtJTIwc3BvcnR8ZW58MHx8fHwxNzU5MjEzMzAzfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "stadium sport"
+    },
+    {
+      "id": "quiz-entertainment",
+      "description": "Placeholder for Entertainment quiz category.",
+      "imageUrl": "https://images.unsplash.com/photo-1631702825172-a9a848c473ad?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxjaW5lbWElMjBtb3ZpZXxlbnwwfHx8fDE3NTkyMTU2MTN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "cinema movie"
+    }
+  ]
 }

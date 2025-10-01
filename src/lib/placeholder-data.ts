@@ -1,0 +1,232 @@
+import type { User, Quiz, Transaction } from './types';
+
+export const platformStats = {
+  totalUsers: 12500,
+  totalWinnings: 5300000,
+  quizzesPlayed: 870,
+};
+
+export const mockUser: User = {
+  id: 'user-1',
+  username: 'john_doe',
+  email: 'john.doe@example.com',
+  balance: 15000,
+  totalWinnings: 75000,
+  accountStatus: 'Active',
+  createdAt: new Date('2023-01-15T09:30:00Z').toISOString(),
+  lastLogin: new Date().toISOString(),
+  isAdmin: false,
+};
+
+export const mockAdminUser: User = {
+  id: 'admin-1',
+  username: 'admin_user',
+  email: 'admin@quizwhiz.com',
+  balance: 0,
+  totalWinnings: 0,
+  accountStatus: 'Active',
+  createdAt: new Date('2023-01-10T09:30:00Z').toISOString(),
+  lastLogin: new Date().toISOString(),
+  isAdmin: true,
+};
+
+export const featuredQuizzes: Omit<Quiz, 'participants' | 'createdBy' | 'status'>[] = [
+  {
+    id: 'quiz-1',
+    title: 'Nigerian History Challenge',
+    description: 'Test your knowledge of Nigerian history from pre-colonial times to the present day.',
+    category: 'History',
+    entryFee: 1000,
+    prizePool: 50000,
+    participantLimit: 100,
+    questionCount: 20,
+    entryStart: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    entryEnd: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
+    quizStart: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000 + 60 * 60 * 1000).toISOString(),
+  },
+  {
+    id: 'quiz-2',
+    title: 'Naija Music & Afrobeats',
+    description: 'How well do you know the icons and hits of the Nigerian music scene?',
+    category: 'Entertainment',
+    entryFee: 500,
+    prizePool: 25000,
+    participantLimit: 'Unlimited',
+    questionCount: 15,
+    entryStart: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
+    entryEnd: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000).toISOString(),
+    quizStart: new Date(Date.now() + 6 * 24 * 60 * 60 * 1000 + 60 * 60 * 1000).toISOString(),
+  },
+  {
+    id: 'quiz-3',
+    title: 'Super Eagles Trivia',
+    description: 'From the Green Eagles to the Super Eagles, a quiz for true football fans.',
+    category: 'Sports',
+    entryFee: 750,
+    prizePool: 30000,
+    participantLimit: 50,
+    questionCount: 20,
+    entryStart: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000).toISOString(),
+    entryEnd: new Date(Date.now() + 8 * 24 * 60 * 60 * 1000).toISOString(),
+    quizStart: new Date(Date.now() + 8 * 24 * 60 * 60 * 1000 + 60 * 60 * 1000).toISOString(),
+  },
+];
+
+export const allQuizzes: Quiz[] = [
+    ...featuredQuizzes.map(q => ({...q, participants: Math.floor(Math.random() * (typeof q.participantLimit === 'number' ? q.participantLimit : 200)), status: 'REGISTRATION_OPEN' as const, createdBy: 'admin-1' })),
+    {
+    id: 'quiz-4',
+    title: 'Nigerian Politics 101',
+    description: 'A deep dive into the political landscape of Nigeria.',
+    category: 'Current Affairs',
+    entryFee: 1000,
+    prizePool: 75000,
+    participantLimit: 150,
+    questionCount: 25,
+    participants: 112,
+    entryStart: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
+    entryEnd: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString(),
+    quizStart: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000 + 60 * 60 * 1000).toISOString(),
+    status: 'REGISTRATION_OPEN',
+    createdBy: 'admin-1',
+  },
+  {
+    id: 'quiz-5',
+    title: 'General Knowledge Giants',
+    description: 'A mix of everything for the true polymath.',
+    category: 'General',
+    entryFee: 200,
+    prizePool: 10000,
+    participantLimit: 'Unlimited',
+    participants: 432,
+    entryStart: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+    entryEnd: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(),
+    quizStart: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
+    status: 'LIVE',
+    createdBy: 'admin-1',
+  },
+   {
+    id: 'quiz-6',
+    title: 'Literary Legends of Nigeria',
+    description: 'Explore the works of Soyinka, Achebe, and other giants.',
+    category: 'Arts & Literature',
+    entryFee: 500,
+    prizePool: 20000,
+    participantLimit: 100,
+    participants: 88,
+    entryStart: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
+    entryEnd: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+    quizStart: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000 + 60 * 60 * 1000).toISOString(),
+    status: 'COMPLETED',
+    createdBy: 'admin-1',
+  },
+];
+
+export const userTransactions: Transaction[] = [
+  {
+    id: 'txn-1',
+    userId: 'user-1',
+    username: 'john_doe',
+    amount: 20000,
+    type: 'Winnings',
+    status: 'COMPLETED',
+    createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
+    processedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
+  },
+  {
+    id: 'txn-2',
+    userId: 'user-1',
+    username: 'john_doe',
+    amount: -1000,
+    type: 'Entry Fee',
+    status: 'COMPLETED',
+    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    processedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+  },
+  {
+    id: 'txn-3',
+    userId: 'user-1',
+    username: 'john_doe',
+    amount: 5000,
+    type: 'Deposit',
+    status: 'COMPLETED',
+    transactionHash: 'john_doe_1738609123_5000_Xy8kLm2P',
+    createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
+    processedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000 + 15 * 60 * 1000).toISOString(),
+  },
+  {
+    id: 'txn-4',
+    userId: 'user-1',
+    username: 'john_doe',
+    amount: -500,
+    type: 'Entry Fee',
+    status: 'COMPLETED',
+    createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),
+    processedAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),
+  },
+];
+
+export const allUsers: User[] = [
+  mockUser,
+  mockAdminUser,
+  {
+    id: 'user-2',
+    username: 'jane_smith',
+    email: 'jane.smith@example.com',
+    balance: 500,
+    totalWinnings: 10000,
+    accountStatus: 'Active',
+    createdAt: new Date('2023-03-20T11:00:00Z').toISOString(),
+    lastLogin: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    isAdmin: false,
+  },
+  {
+    id: 'user-3',
+    username: 'chinedu_okoro',
+    email: 'chinedu.okoro@example.com',
+    balance: 2500,
+    totalWinnings: 5000,
+    accountStatus: 'Inactive',
+    createdAt: new Date('2023-05-10T14:00:00Z').toISOString(),
+    lastLogin: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
+    isAdmin: false,
+  },
+];
+
+export const pendingTransactions: Transaction[] = [
+  {
+    id: 'txn-pending-1',
+    userId: 'user-2',
+    username: 'jane_smith',
+    amount: 1000,
+    type: 'Deposit',
+    status: 'USER_CONFIRMED',
+    transactionHash: 'jane_smith_1739812345_1000_A1b2C3d4',
+    createdAt: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
+    expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+  },
+  {
+    id: 'txn-pending-2',
+    userId: 'user-3',
+    username: 'chinedu_okoro',
+    amount: 5000,
+    type: 'Deposit',
+    status: 'USER_CONFIRMED',
+    transactionHash: 'chinedu_okoro_1739813456_5000_E5f6G7h8',
+    createdAt: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
+    expiresAt: new Date(Date.now() + 25 * 60 * 1000).toISOString(),
+  },
+];
+
+export const quizQuestions = Array.from({ length: 20 }, (_, i) => ({
+    id: `q-${i+1}`,
+    quizId: 'quiz-1',
+    questionText: `This is question number ${i+1}. What is the correct answer?`,
+    options: {
+        A: 'Option A',
+        B: 'Option B',
+        C: 'Option C',
+        D: 'Option D'
+    },
+    correctAnswer: (['A', 'B', 'C', 'D'] as const)[i % 4]
+}));
