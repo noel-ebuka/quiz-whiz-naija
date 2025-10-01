@@ -11,20 +11,18 @@ export const mockUser: User = {
   id: 'user-1',
   username: 'john_doe',
   email: 'john.doe@example.com',
-  whatsappNumber: '+2348012345678',
-  balance: 0,
-  totalWinnings: 0,
+  balance: 10000,
+  totalWinnings: 25000,
   accountStatus: 'Active',
   createdAt: new Date('2023-01-15T09:30:00Z').toISOString(),
   lastLogin: new Date().toISOString(),
-  isAdmin: true,
+  isAdmin: false,
 };
 
 export const mockAdminUser: User = {
   id: 'admin-1',
   username: 'admin_user',
   email: 'admin@quizwhiz.com',
-  whatsappNumber: '+2348012345679',
   balance: 0,
   totalWinnings: 0,
   accountStatus: 'Active',
@@ -37,18 +35,18 @@ export const featuredQuizzes: Omit<Quiz, 'participants' | 'createdBy' | 'status'
 
 export const allQuizzes: Quiz[] = [];
 
-export const userTransactions: Transaction[] = [];
+export let userTransactions: Transaction[] = [];
 
-export const allUsers: User[] = [
-  { ...mockUser, balance: 0, totalWinnings: 0 },
+export let allUsers: User[] = [
+  { ...mockUser, balance: 10000, totalWinnings: 25000 },
   { ...mockAdminUser, balance: 0, totalWinnings: 0 },
   {
     id: 'user-2',
     username: 'jane_smith',
     email: 'jane.smith@example.com',
     whatsappNumber: '+2348012345670',
-    balance: 0,
-    totalWinnings: 0,
+    balance: 5000,
+    totalWinnings: 12000,
     accountStatus: 'Active',
     createdAt: new Date('2023-03-20T11:00:00Z').toISOString(),
     lastLogin: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
@@ -59,7 +57,7 @@ export const allUsers: User[] = [
     username: 'chinedu_okoro',
     email: 'chinedu.okoro@example.com',
     whatsappNumber: '+2348012345671',
-    balance: 0,
+    balance: 2500,
     totalWinnings: 0,
     accountStatus: 'Inactive',
     createdAt: new Date('2023-05-10T14:00:00Z').toISOString(),
@@ -71,8 +69,8 @@ export const allUsers: User[] = [
     username: 'cnoel',
     email: 'cnoel7177@gmail.com',
     whatsappNumber: '+2348012345672',
-    balance: 0,
-    totalWinnings: 0,
+    balance: 50000,
+    totalWinnings: 150000,
     accountStatus: 'Active',
     createdAt: new Date('2023-08-01T10:00:00Z').toISOString(),
     lastLogin: new Date().toISOString(),
@@ -80,10 +78,10 @@ export const allUsers: User[] = [
   },
 ];
 
-export const pendingTransactions: Transaction[] = [];
+export let pendingTransactions: Transaction[] = [];
 
 export const quizQuestions = [];
 
-export const userNotifications: Notification[] = [];
+export let userNotifications: Notification[] = [];
 
-export const userMessages: Message[] = [];
+export let userMessages: Message[] = [];

@@ -3,14 +3,14 @@ export type User = {
   id: string;
   username: string;
   email: string;
-  password_hash: string;
+  password_hash?: string; // Made optional for prototype
   balance: number;
-  is_admin: boolean;
-  created_at: string;
+  isAdmin: boolean;
+  createdAt: string;
   whatsappNumber?: string;
-  totalWinnings: number; // This might be a derived field
-  accountStatus: 'Active' | 'Inactive'; // This might be a derived field
-  lastLogin: string; // This might be a derived field
+  totalWinnings: number; 
+  accountStatus: 'Active' | 'Inactive';
+  lastLogin: string;
 };
 
 export type Quiz = {
@@ -18,51 +18,47 @@ export type Quiz = {
   title: string;
   description:string;
   category: string;
-  entry_fee: number;
-  prize_pool: number;
-  participant_limit: number | 'Unlimited';
-  question_count: number;
-  entry_start: string;
-  entry_end: string;
-  quiz_start: string;
+  entryFee: number; // Corrected from entry_fee
+  prizePool: number; // Corrected from prize_pool
+  participantLimit: number | 'Unlimited'; // Corrected from participant_limit
+  questionCount: number; // Corrected from question_count
+  entryStart: string; // Corrected from entry_start
+  entryEnd: string; // Corrected from entry_end
+  quizStart: string; // Corrected from quiz_start
   status: 'DRAFT' | 'REGISTRATION_OPEN' | 'REGISTRATION_CLOSED' | 'LIVE' | 'COMPLETED';
-  created_by: string; // foreign key to Users table
-  participants?: number; // Optional, can be derived
+  createdBy: string; // foreign key to Users table
+  participants: number; // No longer optional
 };
+
 
 export type Question = {
   id: string;
-  quiz_id: string;
-  question_text: string;
-  option_a: string;
-  option_b: string;
-  option_c: string;
-  option_d: string;
-  correct_answer: 'option_a' | 'option_b' | 'option_c' | 'option_d';
-  created_at: string;
+  quizId: string; // Corrected from quiz_id
+  questionText: string; // Corrected from question_text
+  options: { [key: string]: string }; // e.g. { A: 'Option A', B: 'Option B' }
+  correctAnswer: string; // Corrected from correct_answer, e.g. 'A'
+  createdAt: string; // Corrected from created_at
 };
 
 export type Transaction = {
   id: string;
-  user_id: string;
+  userId: string; // Corrected from user_id
   amount: number;
-  transaction_hash?: string;
+  transactionHash?: string;
   status: 'PENDING' | 'USER_CONFIRMED' | 'COMPLETED' | 'FAILED' | 'TIMEOUT_EXPIRED' | 'REJECTED';
-  admin_notes?: string;
-  created_at: string;
-  expires_at?: string;
-  processed_at?: string;
-  // Fields from old types to keep compatibility
-  type?: 'Deposit' | 'Entry Fee' | 'Winnings';
+  adminNotes?: string;
+  createdAt: string; // Corrected from created_at
+  expiresAt?: string; // Corrected from expires_at
+  processedAt?: string; // Corrected from processed_at
+  type: 'Deposit' | 'Entry Fee' | 'Winnings'; // No longer optional
   username?: string;
-  expiresAt?: string;
 };
 
 export type Participant = {
     id: string;
-    user_id: string;
-    quiz_id: string;
-    joined_at: string;
+    userId: string; // Corrected from user_id
+    quizId: string; // Corrected from quiz_id
+    joinedAt: string; // Corrected from joined_at
     status: 'Registered' | 'Playing' | 'Completed';
     // score?: number;
     // position?: number;
@@ -70,12 +66,12 @@ export type Participant = {
 
 export type QuizSession = {
     id: string;
-    user_id: string;
-    quiz_id: string;
-    question_order: string; // JSON string of question IDs
+    userId: string; // Corrected from user_id
+    quizId: string; // Corrected from quiz_id
+    questionOrder: string; // JSON string of question IDs
     score: number;
     position: number;
-    completed_at: string;
+    completedAt: string; // Corrected from completed_at
 }
 
 export type Notification = {

@@ -1,10 +1,28 @@
+
+'use client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { userNotifications } from '@/lib/placeholder-data';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
 import { Bell } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 export default function NotificationsPage() {
+  const [userId, setUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setUserId(localStorage.getItem('loggedInUserId'));
+  }, []);
+
+  if (userId === null) {
+      return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>
+  }
+
+  const notificationsForUser = userNotifications
+    .filter(n => n.userId === userId)
+    .sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
   return (
     <Card>
       <CardHeader>
@@ -15,7 +33,7 @@ export default function NotificationsPage() {
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          {userNotifications.sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((notification) => (
+          {notificationsForUser.length > 0 ? notificationsForUser.map((notification) => (
             <div
               key={notification.id}
               className={cn(
@@ -36,7 +54,9 @@ export default function NotificationsPage() {
                 </p>
               </div>
             </div>
-          ))}
+          )) : (
+            <div className="text-center text-muted-foreground py-10">You have no notifications.</div>
+          )}
         </div>
       </CardContent>
     </Card>

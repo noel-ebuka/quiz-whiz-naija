@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Accordion,
   AccordionContent,
@@ -22,12 +22,21 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Mail, MessageCircle, Send } from 'lucide-react';
-import { userMessages, mockUser } from '@/lib/placeholder-data';
+import { userMessages, allUsers } from '@/lib/placeholder-data';
+import type { User } from '@/lib/types';
 
 export default function SupportPage() {
   const { toast } = useToast();
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    const userId = localStorage.getItem('loggedInUserId');
+    if (userId) {
+      setUser(allUsers.find(u => u.id === userId) || null);
+    }
+  }, []);
 
 
   const faqs = [
@@ -55,6 +64,10 @@ export default function SupportPage() {
 
   const handleSubmit = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
+    if (!user) {
+       toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in to send a message.' });
+       return;
+    }
     if (!subject || !message) {
       toast({
         variant: 'destructive',
@@ -64,27 +77,24 @@ export default function SupportPage() {
       return;
     }
     
-    // In a real app, you'd send this to your backend
-    // For this demo, we'll add it to the mock data.
     const newMessage = {
       id: `msg-${Date.now()}`,
-      userId: mockUser.id,
-      username: mockUser.username,
-      userAvatar: `https://avatar.vercel.sh/${mockUser.username}.png`,
+      userId: user.id,
+      username: user.username,
+      userAvatar: `https://avatar.vercel.sh/${user.username}.png`,
       subject: subject,
       body: message,
       isRead: false,
       createdAt: new Date().toISOString(),
       replies: [],
     };
-    userMessages.unshift(newMessage); // Add to the beginning of the array
+    userMessages.unshift(newMessage);
 
     toast({
       title: 'Message Sent!',
       description: "Thanks for reaching out. We'll get back to you shortly.",
     });
 
-    // Clear form
     setSubject('');
     setMessage('');
   };

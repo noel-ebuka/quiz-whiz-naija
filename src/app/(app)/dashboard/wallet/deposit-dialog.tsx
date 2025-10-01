@@ -13,13 +13,20 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { mockUser } from '@/lib/placeholder-data';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Terminal, AlertCircle } from 'lucide-react';
 import { Countdown } from '@/components/countdown';
 import { isAfter } from 'date-fns';
+import type { User } from '@/lib/types';
+import { pendingTransactions } from '@/lib/placeholder-data';
 
-export function DepositDialog() {
+
+type DepositDialogProps = {
+  user: User;
+  onDepositSuccess: (amount: number) => void;
+};
+
+export function DepositDialog({ user, onDepositSuccess }: DepositDialogProps) {
   const [step, setStep] = useState(1);
   const [amount, setAmount] = useState(500);
   const [hash, setHash] = useState('');
@@ -50,11 +57,10 @@ export function DepositDialog() {
       return;
     }
     setError('');
-    // A more robust way to generate a random string than Math.random()
     const randomPart = Array.from(crypto.getRandomValues(new Uint8Array(8)))
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
-    const newHash = `${mockUser.username}_${Date.now()}_${amount}_${randomPart}`;
+    const newHash = `${user.username}_${Date.now()}_${amount}_${randomPart}`;
     setHash(newHash);
     const expiryDate = new Date(Date.now() + 30 * 60 * 1000);
     setExpiresAt(expiryDate.toISOString());
@@ -62,6 +68,20 @@ export function DepositDialog() {
   };
   
   const handleConfirmTransfer = () => {
+     const newTransaction = {
+      id: `tx-${Date.now()}`,
+      userId: user.id,
+      username: user.username,
+      amount: amount,
+      transactionHash: hash,
+      status: 'USER_CONFIRMED' as const,
+      type: 'Deposit' as const,
+      createdAt: new Date().toISOString(),
+      expiresAt: expiresAt!,
+    };
+    pendingTransactions.push(newTransaction);
+    // In a real app, you'd also update the main transactions list
+    // For now, this just goes to admin for approval.
     setStep(3);
   };
   

@@ -1,12 +1,38 @@
+
+'use client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { mockUser, userTransactions } from '@/lib/placeholder-data';
+import { allUsers, userTransactions } from '@/lib/placeholder-data';
 import { format } from 'date-fns';
 import { DepositDialog } from './deposit-dialog';
+import { useEffect, useState } from 'react';
+import type { User } from '@/lib/types';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 export default function WalletPage() {
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    const userId = localStorage.getItem('loggedInUserId');
+    if (userId) {
+      setUser(allUsers.find(u => u.id === userId) || null);
+    }
+  }, []);
+
+  const handleDepositSuccess = (amount: number) => {
+    if (user) {
+      setUser({ ...user, balance: user.balance + amount });
+    }
+  };
+
+  if (!user) {
+    return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>;
+  }
+
+  const transactionsForUser = userTransactions.filter(tx => tx.userId === user.id);
+
   return (
     <div className="space-y-6">
       <Card>
@@ -15,10 +41,10 @@ export default function WalletPage() {
             <CardTitle>My Wallet</CardTitle>
             <CardDescription>Manage your funds and view your transaction history.</CardDescription>
           </div>
-          <DepositDialog />
+          <DepositDialog user={user} onDepositSuccess={handleDepositSuccess} />
         </CardHeader>
         <CardContent>
-          <div className="text-4xl font-bold text-primary">₦{mockUser.balance.toLocaleString('en-NG')}</div>
+          <div className="text-4xl font-bold text-primary">₦{user.balance.toLocaleString('en-NG')}</div>
           <p className="text-sm text-muted-foreground">Available Balance</p>
         </CardContent>
       </Card>
@@ -39,7 +65,7 @@ export default function WalletPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {userTransactions.map((tx) => (
+              {transactionsForUser.map((tx) => (
                 <TableRow key={tx.id}>
                   <TableCell>{format(new Date(tx.createdAt), 'MMM d, yyyy')}</TableCell>
                   <TableCell>{tx.type}</TableCell>
@@ -57,6 +83,11 @@ export default function WalletPage() {
                   </TableCell>
                 </TableRow>
               ))}
+              {transactionsForUser.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center py-10">No transactions yet.</TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>

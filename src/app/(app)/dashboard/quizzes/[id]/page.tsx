@@ -1,10 +1,10 @@
 
 'use client'
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { allQuizzes, mockUser } from '@/lib/placeholder-data';
+import { allQuizzes, allUsers, userTransactions } from '@/lib/placeholder-data';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Clock, Users, Trophy, Hash, HelpCircle, Calendar, ShieldCheck, Wallet, Loader2 } from 'lucide-react';
 import { notFound } from 'next/navigation';
@@ -12,20 +12,35 @@ import Link from 'next/link';
 import { format } from 'date-fns';
 import { Countdown } from '@/components/countdown';
 import { useToast } from '@/hooks/use-toast';
+import type { User } from '@/lib/types';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 export default function QuizLobbyPage({ params }: { params: { id: string } }) {
   const quiz = allQuizzes.find((q) => q.id === params.id);
   const { toast } = useToast();
   const [isJoining, setIsJoining] = useState(false);
   const [hasJoined, setHasJoined] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    const userId = localStorage.getItem('loggedInUserId');
+    if (userId) {
+      const currentUser = allUsers.find(u => u.id === userId);
+      setUser(currentUser || null);
+    }
+  }, []);
 
   if (!quiz) {
     notFound();
   }
+  
+  if (!user) {
+    return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>
+  }
 
   const isFull = quiz.participantLimit !== 'Unlimited' && quiz.participants >= quiz.participantLimit;
   const canJoin = quiz.status === 'REGISTRATION_OPEN' && !isFull && !hasJoined;
-  const hasSufficientBalance = mockUser.balance >= quiz.entryFee;
+  const hasSufficientBalance = user.balance >= quiz.entryFee;
 
   const handleJoinQuiz = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -35,21 +50,45 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
         toast({
             variant: 'destructive',
             title: 'Insufficient Balance',
-            description: `Insufficient balance. Please deposit ₦${(quiz.entryFee - mockUser.balance).toLocaleString()} to join this quiz.`,
+            description: `Insufficient balance. Please deposit ₦${(quiz.entryFee - user.balance).toLocaleString()} to join this quiz.`,
         });
         return;
     }
     
     setIsJoining(true);
     
-    // Simulate API call
+    // Simulate API call and data update
     setTimeout(() => {
-        setHasJoined(true);
-        setIsJoining(false);
-        toast({
-            title: 'Successfully Joined!',
-            description: `Quiz starts on ${format(new Date(quiz.quizStart), 'MMM d, yyyy h:mm a')}`,
-        });
+      // Deduct entry fee
+      const userIndex = allUsers.findIndex(u => u.id === user.id);
+      if (userIndex > -1) {
+        allUsers[userIndex].balance -= quiz.entryFee;
+        setUser(allUsers[userIndex]);
+      }
+      
+      // Add transaction record
+      userTransactions.unshift({
+        id: `tx-join-${Date.now()}`,
+        userId: user.id,
+        amount: -quiz.entryFee,
+        type: 'Entry Fee',
+        status: 'COMPLETED',
+        createdAt: new Date().toISOString(),
+        username: user.username,
+      });
+
+      // Increment participant count
+      const quizIndex = allQuizzes.findIndex(q => q.id === quiz.id);
+      if(quizIndex > -1) {
+          allQuizzes[quizIndex].participants++;
+      }
+
+      setHasJoined(true);
+      setIsJoining(false);
+      toast({
+          title: 'Successfully Joined!',
+          description: `Quiz starts on ${format(new Date(quiz.quizStart), 'MMM d, yyyy h:mm a')}`,
+      });
     }, 1000);
   }
 
@@ -86,7 +125,7 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
                 </div>
                 <div className="flex items-center gap-2">
                     <Wallet className="h-5 w-5 text-primary" />
-                    <div><span className="font-semibold">Your Balance</span><p>₦{mockUser.balance.toLocaleString()}</p></div>
+                    <div><span className="font-semibold">Your Balance</span><p>₦{user.balance.toLocaleString()}</p></div>
                 </div>
             </div>
              <h3 className="font-semibold text-lg pt-4">Schedule</h3>

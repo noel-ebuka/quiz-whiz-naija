@@ -3,15 +3,30 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { allQuizzes, mockUser } from '@/lib/placeholder-data';
+import { allQuizzes, allUsers } from '@/lib/placeholder-data';
 import { ArrowRight, Trophy, BarChart2 } from 'lucide-react';
 import Link from 'next/link';
 import { Countdown } from '@/components/countdown';
 import { DepositDialog } from './wallet/deposit-dialog';
+import { useEffect, useState } from 'react';
+import { User } from '@/lib/types';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 export default function DashboardPage() {
+  const [user, setUser] = useState<User | null>(null);
   const activeQuizzes = allQuizzes.filter((q) => q.status === 'REGISTRATION_OPEN' || q.status === 'LIVE');
   
+  useEffect(() => {
+    const userId = localStorage.getItem('loggedInUserId');
+    if (userId) {
+      setUser(allUsers.find(u => u.id === userId) || null);
+    }
+  }, []);
+
+  if (!user) {
+    return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>
+  }
+
   return (
     <div className="grid gap-6">
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -21,10 +36,10 @@ export default function DashboardPage() {
             <div className="text-primary">₦</div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₦{mockUser.balance.toLocaleString()}</div>
+            <div className="text-2xl font-bold">₦{user.balance.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">Your current available balance</p>
              <div className="mt-4">
-              <DepositDialog />
+              <DepositDialog user={user} onDepositSuccess={(amount) => setUser({...user, balance: user.balance + amount })} />
             </div>
           </CardContent>
         </Card>
@@ -34,7 +49,7 @@ export default function DashboardPage() {
             <Trophy className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₦{mockUser.totalWinnings.toLocaleString()}</div>
+            <div className="text-2xl font-bold">₦{user.totalWinnings.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">Lifetime earnings from quizzes</p>
           </CardContent>
         </Card>
