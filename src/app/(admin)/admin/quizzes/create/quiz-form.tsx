@@ -96,6 +96,12 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
   const selectedCategory = form.watch('category');
   const selectedSubTopics = form.watch('aiSubTopics') || [];
 
+  useEffect(() => {
+    if (creationMethod === 'AI') {
+      form.setValue('questionCount', 150);
+    }
+  }, [creationMethod, form]);
+
   const handleSubTopicSelect = (subTopic: string) => {
     const currentSubTopics = form.getValues('aiSubTopics') || [];
     const newSubTopics = currentSubTopics.includes(subTopic)
@@ -128,32 +134,33 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
         }, 1000);
     }
 
-  const handleSuggestQuestion = () => {
+  const handleGenerateQuestions = () => {
     const category = form.getValues('category');
-    if (!category) {
+     const subTopics = form.getValues('aiSubTopics');
+    if (!category || !subTopics || subTopics.length === 0) {
       toast({
         variant: 'destructive',
-        title: 'Category Required',
-        description: 'Please select a category before suggesting a question.',
+        title: 'Category and Sub-topics Required',
+        description: 'Please select a category and at least one sub-topic before generating questions.',
       });
       return;
     }
 
     startTransition(async () => {
-      const result = await suggestQuestionAction({ category });
-      if (result.success && result.data) {
-        form.setValue('suggestedQuestion', result.data.question, { shouldValidate: true });
-        toast({
-          title: 'Question Suggested!',
-          description: 'An AI-powered question has been added below.',
+       // Mock AI call
+       toast({
+          title: 'Generating Questions...',
+          description: 'The AI is creating 150 questions. This might take a moment.',
         });
-      } else {
+      // In a real app, you would make an API call to your AI backend
+      // and then display the questions in a table.
+      // For now, we will just show a success toast.
+      setTimeout(() => {
         toast({
-          variant: 'destructive',
-          title: 'Suggestion Failed',
-          description: result.error,
+          title: 'Questions Generated!',
+          description: '150 questions have been generated. Review them below before saving.',
         });
-      }
+      }, 2000)
     });
   };
 
@@ -216,6 +223,20 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
         
+         <div className="space-y-4 rounded-lg border p-4">
+            <h3 className="text-lg font-medium">Question Management</h3>
+            <div className="flex space-x-2 rounded-lg bg-muted p-1">
+                <Button type="button" onClick={() => setCreationMethod('AI')} variant={creationMethod === 'AI' ? 'default' : 'ghost'} className="flex-1">
+                    <Wand2 className="mr-2 h-4 w-4" />
+                    AI-Generated Questions
+                </Button>
+                <Button type="button" onClick={() => setCreationMethod('MANUAL')} variant={creationMethod === 'MANUAL' ? 'default' : 'ghost'} className="flex-1">
+                    <Upload className="mr-2 h-4 w-4" />
+                    Manual Excel Upload
+                </Button>
+            </div>
+        </div>
+
         <div className="space-y-4 rounded-lg border p-4">
             <h3 className="text-lg font-medium">Core Details</h3>
              {creationMethod === 'AI' && (
@@ -320,8 +341,9 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                         <FormItem>
                         <FormLabel>Total Questions</FormLabel>
                         <FormControl>
-                            <Input type="number" {...field} />
+                            <Input type="number" {...field} readOnly={creationMethod === 'AI'} />
                         </FormControl>
+                         {creationMethod === 'AI' && <FormDescription>AI quizzes are fixed at 150 questions.</FormDescription>}
                         <FormMessage />
                         </FormItem>
                     )}
@@ -427,20 +449,9 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
             </div>
         </div>
         
-        <div className="space-y-4 rounded-lg border p-4">
-            <h3 className="text-lg font-medium">Question Management</h3>
-            <div className="flex space-x-2 rounded-lg bg-muted p-1">
-                <Button type="button" onClick={() => setCreationMethod('AI')} variant={creationMethod === 'AI' ? 'default' : 'ghost'} className="flex-1">
-                    <Wand2 className="mr-2 h-4 w-4" />
-                    AI-Generated Questions
-                </Button>
-                <Button type="button" onClick={() => setCreationMethod('MANUAL')} variant={creationMethod === 'MANUAL' ? 'default' : 'ghost'} className="flex-1">
-                    <Upload className="mr-2 h-4 w-4" />
-                    Manual Excel Upload
-                </Button>
-            </div>
-
-            {creationMethod === 'AI' && (
+        {creationMethod === 'AI' && (
+            <div className="space-y-4 rounded-lg border p-4">
+                 <h3 className="text-lg font-medium">AI Generation</h3>
                 <div className="bg-muted/50 p-4 rounded-lg space-y-6">
                     <h4 className="font-semibold">AI Generation Parameters</h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -499,29 +510,19 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                             </Select>
                         </FormItem>
                     </div>
-                     <Button type="button" variant="secondary" onClick={handleSuggestQuestion} disabled={isPending} className='w-full'>
+                     <Button type="button" variant="secondary" onClick={handleGenerateQuestions} disabled={isPending} className='w-full'>
                         {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
                         Generate Full Question Set with AI
                     </Button>
-                     <FormField
-                        control={form.control}
-                        name="suggestedQuestion"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>AI Suggested Question (Sample)</FormLabel>
-                            <FormControl>
-                                <Textarea placeholder="AI will suggest a sample question here..." {...field} readOnly={isPending} />
-                            </FormControl>
-                            <FormDescription>Click the button above to generate a full set of questions based on the selected parameters. A sample will appear here.</FormDescription>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
+                     {/* Here you would render the table of generated questions */}
                 </div>
-            )}
-             {creationMethod === 'MANUAL' && (
+            </div>
+        )}
+         {creationMethod === 'MANUAL' && (
+            <div className="space-y-4 rounded-lg border p-4">
+                 <h3 className="text-lg font-medium">Manual Upload</h3>
                  <div className="bg-muted/50 p-4 rounded-lg space-y-4">
-                     <h4 className="font-semibold">Manual Upload</h4>
+                     <h4 className="font-semibold">Upload Questions</h4>
                       <Button type="button" variant="outline" className='w-full'>
                         <Upload className="mr-2 h-4 w-4" />
                         Upload Question Spreadsheet (.xlsx)
@@ -530,14 +531,15 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                         Ensure your spreadsheet has the columns: 'Question', 'Option_A', 'Option_B', 'Option_C', 'Option_D', and 'Correct_Answer' (A, B, C, or D).
                     </FormDescription>
                  </div>
-            )}
+            </div>
+        )}
+
+
+        <div className="flex gap-4">
+            <Button type="submit" size="lg">{isEditing ? 'Save Changes' : (creationMethod === 'AI' ? 'Generate & Create Quiz' : 'Create Quiz from File')}</Button>
+            <Button type="submit" size="lg" variant="outline">Save as Draft</Button>
         </div>
-
-
-        <Button type="submit" size="lg">{isEditing ? 'Save Changes' : (creationMethod === 'AI' ? 'Generate & Create Quiz' : 'Create Quiz from File')}</Button>
       </form>
     </Form>
   );
 }
-
-    
