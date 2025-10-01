@@ -21,7 +21,7 @@ function Countdown({ expiresAt }: { expiresAt: string }) {
     }, [expiresAt]);
 
     if (secondsLeft === null) return null;
-    if (secondsLeft <= 0) return <span className="text-red-500">Expired</span>;
+    if (secondsLeft <= 0) return <span className="text-destructive">Expired</span>;
 
     const minutes = Math.floor(secondsLeft / 60);
     const seconds = secondsLeft % 60;
