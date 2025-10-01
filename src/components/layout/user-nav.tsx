@@ -10,11 +10,11 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { CreditCard, LayoutGrid, LogOut, User } from 'lucide-react';
-import type { User as UserType } from '@/lib/types';
+import { CreditCard, LayoutGrid, LogOut, User as UserIcon } from 'lucide-react';
+import type { User } from '@/lib/types';
 
 type UserNavProps = {
-  user: UserType;
+  user: User;
 };
 
 export function UserNav({ user }: UserNavProps) {
@@ -52,7 +52,7 @@ export function UserNav({ user }: UserNavProps) {
           {user.isAdmin && (
              <Link href="/admin">
                 <DropdownMenuItem>
-                    <User className="mr-2 h-4 w-4" />
+                    <UserIcon className="mr-2 h-4 w-4" />
                     <span>Admin Panel</span>
                 </DropdownMenuItem>
              </Link>

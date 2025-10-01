@@ -1,5 +1,5 @@
 
-import type { User, Quiz, Transaction } from './types';
+import type { User, Quiz, Transaction, Notification } from './types';
 
 export const platformStats = {
   totalUsers: 12500,
@@ -247,3 +247,30 @@ export const quizQuestions = Array.from({ length: 20 }, (_, i) => ({
     },
     correctAnswer: (['A', 'B', 'C', 'D'] as const)[i % 4]
 }));
+
+export const userNotifications: Notification[] = [
+    {
+        id: 'notif-1',
+        userId: 'user-1',
+        title: 'Welcome to QuizWhiz Naija!',
+        message: 'Your account has been created successfully. Fund your wallet to start playing.',
+        read: false,
+        createdAt: new Date().toISOString(),
+    },
+    {
+        id: 'notif-2',
+        userId: 'user-1',
+        title: 'Quiz Result: Nigerian History Challenge',
+        message: 'Congratulations! You won ₦2,500. Your wallet has been credited.',
+        read: true,
+        createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+        id: 'notif-3',
+        userId: 'user-1',
+        title: 'Deposit Rejected',
+        message: 'Your deposit of ₦1,000 has been rejected. Please contact support if you think this is a mistake.',
+        read: false,
+        createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    }
+]
