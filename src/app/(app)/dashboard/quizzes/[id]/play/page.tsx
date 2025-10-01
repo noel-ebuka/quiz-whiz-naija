@@ -23,7 +23,11 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
   const [quizStarted, setQuizStarted] = useState(false);
   const [timeUntilStart, setTimeUntilStart] = useState(0);
   const [isDisqualified, setIsDisqualified] = useState(false);
+  const [isClient, setIsClient] = useState(false);
 
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const handleNextQuestion = useCallback(() => {
     if (isAnswered) return; // Prevent moving on if already handled by answer selection
@@ -44,7 +48,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
 
 
   useEffect(() => {
-    if (!quiz) return;
+    if (!quiz || !isClient) return;
     const now = new Date();
     const quizStartTime = new Date(quiz.quizStart);
 
@@ -68,7 +72,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
         setQuizStarted(true);
       }
     }
-  }, [quiz]);
+  }, [quiz, isClient]);
 
 
   useEffect(() => {
@@ -111,14 +115,15 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     return (
         <div className="flex items-center justify-center min-h-[60vh]">
             <Alert variant="destructive" className="max-w-lg">
-                <AlertTitle>Error</AlertTitle>
-                <AlertDescription>This quiz needs more questions. Please contact admin.</AlertDescription>
+                <AlertTitle>Error: Insufficient Questions</AlertTitle>
+                <AlertDescription>This quiz needs more questions before it can be played. Please contact an administrator.</AlertDescription>
+                 <Button onClick={() => router.push('/dashboard')} className="mt-4">Back to Dashboard</Button>
             </Alert>
         </div>
     )
   }
   
-  if (!quizStarted) {
+  if (!isClient || !quizStarted) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <Card className="w-full max-w-lg text-center p-8">
@@ -160,7 +165,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
         } else {
              toast({
                 title: 'Quiz Completed!',
-                description: `You finished with ${score} points`,
+                description: `You finished with a score of ${score + (option === currentQuestion.correctAnswer ? 1 : 0)} points`,
             });
             setCurrentQuestionIndex((prev) => prev + 1);
         }

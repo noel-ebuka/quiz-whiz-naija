@@ -1,11 +1,12 @@
 
 'use client'
 
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { allQuizzes, mockUser } from '@/lib/placeholder-data';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Clock, Users, Trophy, Hash, HelpCircle, Calendar, ShieldCheck, Wallet } from 'lucide-react';
+import { Clock, Users, Trophy, Hash, HelpCircle, Calendar, ShieldCheck, Wallet, Loader2 } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { format } from 'date-fns';
@@ -15,29 +16,41 @@ import { useToast } from '@/hooks/use-toast';
 export default function QuizLobbyPage({ params }: { params: { id: string } }) {
   const quiz = allQuizzes.find((q) => q.id === params.id);
   const { toast } = useToast();
+  const [isJoining, setIsJoining] = useState(false);
+  const [hasJoined, setHasJoined] = useState(false);
 
   if (!quiz) {
     notFound();
   }
 
   const isFull = quiz.participantLimit !== 'Unlimited' && quiz.participants >= quiz.participantLimit;
-  const canJoin = quiz.status === 'REGISTRATION_OPEN' && !isFull;
+  const canJoin = quiz.status === 'REGISTRATION_OPEN' && !isFull && !hasJoined;
   const hasSufficientBalance = mockUser.balance >= quiz.entryFee;
 
   const handleJoinQuiz = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (isJoining || hasJoined) return;
+
     if (!hasSufficientBalance) {
-        e.preventDefault();
         toast({
             variant: 'destructive',
             title: 'Insufficient Balance',
             description: `Insufficient balance. Please deposit ₦${(quiz.entryFee - mockUser.balance).toLocaleString()} to join this quiz.`,
         });
-    } else {
+        return;
+    }
+    
+    setIsJoining(true);
+    
+    // Simulate API call
+    setTimeout(() => {
+        setHasJoined(true);
+        setIsJoining(false);
         toast({
             title: 'Successfully Joined!',
             description: `Quiz starts on ${format(new Date(quiz.quizStart), 'MMM d, yyyy h:mm a')}`,
         });
-    }
+    }, 1000);
   }
 
   return (
@@ -61,7 +74,7 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
                 </div>
                  <div className="flex items-center gap-2">
                     <Users className="h-5 w-5 text-primary" />
-                    <div><span className="font-semibold">Participants</span><p>{quiz.participants} / {quiz.participantLimit === 'Unlimited' ? 'Unlimited' : `${quiz.participantLimit} slots filled`}</p></div>
+                    <div><span className="font-semibold">Participants</span><p>{quiz.participants} / {quiz.participantLimit === 'Unlimited' ? 'Unlimited' : `${quiz.participantLimit} slots`}</p></div>
                 </div>
                  <div className="flex items-center gap-2">
                     <HelpCircle className="h-5 w-5 text-primary" />
@@ -103,21 +116,31 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
                     <AlertDescription>This quiz has reached the maximum number of participants.</AlertDescription>
                 </Alert>
             )}
-            {quiz.status !== 'REGISTRATION_OPEN' && (
+            {quiz.status !== 'REGISTRATION_OPEN' && !hasJoined && (
                 <Alert>
                     <AlertTitle>Registration Closed</AlertTitle>
                     <AlertDescription>Registration for this quiz has ended. Check back for future quizzes!</AlertDescription>
+                </Alert>
+            )}
+            {hasJoined && (
+                <Alert variant="default" className="border-green-500 bg-green-50 text-green-800">
+                    <AlertTitle>Successfully Joined! ✓</AlertTitle>
+                    <AlertDescription>
+                        You are registered for this quiz. You can proceed to the play area once the quiz starts.
+                        <Link href={`/dashboard/quizzes/${quiz.id}/play`} className="w-full mt-4">
+                            <Button className="w-full">Go to Quiz</Button>
+                        </Link>
+                    </AlertDescription>
                 </Alert>
             )}
 
             {canJoin && (
               <>
                 <h3 className="text-xl font-bold">Ready to Play?</h3>
-                <Link href={`/dashboard/quizzes/${quiz.id}/play`} className="w-full" onClick={handleJoinQuiz}>
-                  <Button size="lg" className="w-full" disabled={!hasSufficientBalance}>
-                    Join Quiz for ₦{quiz.entryFee.toLocaleString()}
+                  <Button size="lg" className="w-full" disabled={!hasSufficientBalance || isJoining} onClick={handleJoinQuiz}>
+                    {isJoining && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {isJoining ? 'Joining...' : `Join Quiz for ₦${quiz.entryFee.toLocaleString()}`}
                   </Button>
-                </Link>
                  {!hasSufficientBalance ? (
                     <p className="text-xs text-destructive text-center">
                         Insufficient balance. <Link href="/dashboard/wallet" className='underline'>Deposit funds</Link> to join.
