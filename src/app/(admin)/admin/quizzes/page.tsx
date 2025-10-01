@@ -4,7 +4,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { allQuizzes, type Quiz } from '@/lib/placeholder-data';
-import { PlusCircle, CheckCircle, Clock, Users, XCircle, BarChart2, Pencil, AreaChart } from 'lucide-react';
+import { PlusCircle, CheckCircle, Clock, Users, XCircle, BarChart2, Pencil, AreaChart, FolderArchive } from 'lucide-react';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 
@@ -103,12 +103,18 @@ export default function AdminQuizzesPage() {
               <h2 className="text-2xl font-bold tracking-tight font-headline">Quiz Management</h2>
               <p className="text-muted-foreground">Create, view, and manage all quizzes on the platform.</p>
             </div>
-            <Link href="/admin/quizzes/create">
-              <Button>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Create Quiz
-              </Button>
-            </Link>
+             <div className="flex items-center gap-2">
+                <Button variant="outline">
+                    <FolderArchive className="mr-2 h-4 w-4" />
+                    Drafts
+                </Button>
+                <Link href="/admin/quizzes/create">
+                <Button>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Create Quiz
+                </Button>
+                </Link>
+            </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
