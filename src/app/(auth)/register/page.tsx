@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { allUsers } from '@/lib/placeholder-data';
+import { allUsers, userNotifications } from '@/lib/placeholder-data';
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 
@@ -69,6 +69,20 @@ export default function RegisterPage() {
 
     allUsers.push(newUser);
     localStorage.setItem('loggedInUserId', newUser.id);
+
+    // Notify all admins about the new user
+    const adminUsers = allUsers.filter(u => u.isAdmin);
+    adminUsers.forEach(admin => {
+        const newAdminNotification = {
+            id: `notif-${Date.now()}-admin-${admin.id}`,
+            userId: admin.id,
+            title: 'New User Registered',
+            message: `A new user, ${username}, has just signed up.`,
+            read: false,
+            createdAt: new Date().toISOString(),
+        };
+        userNotifications.unshift(newAdminNotification);
+    });
 
     toast({
       title: 'Registration Successful!',
