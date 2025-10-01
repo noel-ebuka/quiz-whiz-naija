@@ -21,16 +21,23 @@ const quizFormSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters.'),
   description: z.string().min(10, 'Description must be at least 10 characters.'),
   category: z.string().min(1, 'Please select a category.'),
-  entryFee: z.coerce.number().min(100, 'Entry fee must be at least ₦100.'),
+  entryFee: z.coerce.number().min(0, 'Entry fee cannot be negative.'),
   prizePool: z.coerce.number().min(0),
   participantLimitType: z.enum(['limited', 'unlimited']),
   participantLimit: z.coerce.number().optional(),
   questionCount: z.coerce.number().min(5, 'Must have at least 5 questions.'),
-  entryPeriodStart: z.date(),
-  entryPeriodEnd: z.date(),
-  quizStartTime: z.date(),
+  entryStart: z.date({ required_error: "Entry start date is required."}),
+  entryEnd: z.date({ required_error: "Entry end date is required."}),
+  quizStart: z.date({ required_error: "Quiz start time is required."}),
   suggestedQuestion: z.string().optional(),
+}).refine(data => data.entryEnd > data.entryStart, {
+    message: "Entry period end must be after the start date.",
+    path: ["entryEnd"],
+}).refine(data => data.quizStart > data.entryEnd, {
+    message: "Quiz start time must be after the entry period ends.",
+    path: ["quizStart"],
 });
+
 
 export function QuizForm() {
   const [isPending, startTransition] = useTransition();
@@ -46,7 +53,7 @@ export function QuizForm() {
       participantLimitType: 'limited',
       participantLimit: 100,
       questionCount: 10,
-      entryPeriodStart: new Date(),
+      entryStart: new Date(),
     },
   });
 
@@ -121,6 +128,8 @@ export function QuizForm() {
                     <SelectItem value="Entertainment">Entertainment</SelectItem>
                     <SelectItem value="Sports">Sports</SelectItem>
                     <SelectItem value="Current Affairs">Current Affairs</SelectItem>
+                    <SelectItem value="Arts & Literature">Arts & Literature</SelectItem>
+                    <SelectItem value="General">General</SelectItem>
                   </SelectContent>
                 </Select>
                 <FormMessage />
@@ -234,7 +243,7 @@ export function QuizForm() {
         <div className="grid md:grid-cols-3 gap-8">
             <FormField
             control={form.control}
-            name="entryPeriodStart"
+            name="entryStart"
             render={({ field }) => (
                 <FormItem className="flex flex-col">
                     <FormLabel>Entry Period Start</FormLabel>
@@ -263,7 +272,7 @@ export function QuizForm() {
             />
              <FormField
             control={form.control}
-            name="entryPeriodEnd"
+            name="entryEnd"
             render={({ field }) => (
                 <FormItem className="flex flex-col">
                     <FormLabel>Entry Period End</FormLabel>
@@ -292,7 +301,7 @@ export function QuizForm() {
             />
              <FormField
             control={form.control}
-            name="quizStartTime"
+            name="quizStart"
             render={({ field }) => (
                 <FormItem className="flex flex-col">
                     <FormLabel>Quiz Start Time</FormLabel>

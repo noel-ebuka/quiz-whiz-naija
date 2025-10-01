@@ -7,7 +7,8 @@ import { Progress } from '@/components/ui/progress';
 import { allQuizzes, quizQuestions } from '@/lib/placeholder-data';
 import { notFound, useRouter } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Check, X, Clock } from 'lucide-react';
+import { Check, X, Clock, Hourglass } from 'lucide-react';
+import { isBefore, isAfter, differenceInSeconds } from 'date-fns';
 
 export default function QuizPlayPage({ params }: { params: { id: string } }) {
   const router = useRouter();
@@ -17,9 +18,35 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
   const [isAnswered, setIsAnswered] = useState(false);
   const [score, setScore] = useState(0);
   const [timeLeft, setTimeLeft] = useState(15);
+  const [quizStarted, setQuizStarted] = useState(false);
+  const [timeUntilStart, setTimeUntilStart] = useState(0);
+
 
   useEffect(() => {
-    if (isAnswered) return;
+    if (!quiz) return;
+    const now = new Date();
+    const quizStartTime = new Date(quiz.quizStart);
+
+    if (isAfter(now, quizStartTime)) {
+      setQuizStarted(true);
+    } else {
+      setTimeUntilStart(differenceInSeconds(quizStartTime, now));
+      const interval = setInterval(() => {
+        const secondsLeft = differenceInSeconds(quizStartTime, new Date());
+        if (secondsLeft <= 0) {
+          setQuizStarted(true);
+          clearInterval(interval);
+        } else {
+          setTimeUntilStart(secondsLeft);
+        }
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [quiz]);
+
+
+  useEffect(() => {
+    if (!quizStarted || isAnswered) return;
     if (timeLeft === 0) {
       handleNextQuestion();
       return;
@@ -28,10 +55,32 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
       setTimeLeft((prev) => prev - 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, [timeLeft, isAnswered]);
+  }, [timeLeft, isAnswered, quizStarted]);
 
   if (!quiz) {
     notFound();
+  }
+  
+  if (!quizStarted) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Card className="w-full max-w-lg text-center p-8">
+          <CardHeader>
+            <CardTitle className='flex justify-center'>
+                 <Hourglass className='w-12 h-12 text-primary animate-spin' />
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <p className="text-2xl font-bold">Quiz starting soon!</p>
+            <p className="text-muted-foreground">The quiz will begin in</p>
+             <p className="text-4xl font-bold text-primary">
+              {Math.floor(timeUntilStart / 60)}m {timeUntilStart % 60}s
+            </p>
+            <p className="text-sm text-muted-foreground pt-4">Get ready to test your knowledge.</p>
+          </CardContent>
+        </Card>
+      </div>
+    )
   }
 
   const currentQuestion = quizQuestions[currentQuestionIndex];

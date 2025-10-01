@@ -15,12 +15,14 @@ import { Label } from '@/components/ui/label';
 import { mockUser } from '@/lib/placeholder-data';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Terminal } from 'lucide-react';
+import { Countdown } from '@/components/countdown';
 
 export function DepositDialog() {
   const [step, setStep] = useState(1);
   const [amount, setAmount] = useState(500);
   const [hash, setHash] = useState('');
   const [error, setError] = useState('');
+  const [expiresAt, setExpiresAt] = useState<string | null>(null);
 
   const handleInitiateDeposit = () => {
     if (amount < 500) {
@@ -30,6 +32,8 @@ export function DepositDialog() {
     setError('');
     const newHash = `${mockUser.username}_${Date.now()}_${amount}_${Math.random().toString(36).substring(2, 10)}`;
     setHash(newHash);
+    const expiryDate = new Date(Date.now() + 30 * 60 * 1000);
+    setExpiresAt(expiryDate.toISOString());
     setStep(2);
   };
   
@@ -42,6 +46,7 @@ export function DepositDialog() {
     setAmount(500);
     setHash('');
     setError('');
+    setExpiresAt(null);
   }
 
   return (
@@ -84,7 +89,8 @@ export function DepositDialog() {
             <DialogHeader>
               <DialogTitle>Complete Your Transfer</DialogTitle>
               <DialogDescription>
-                Transfer ₦{amount.toLocaleString()} to the account below. Your session expires in 30 minutes.
+                Transfer ₦{amount.toLocaleString()} to the account below. Your session expires in{' '}
+                {expiresAt && <Countdown to={expiresAt} />}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
