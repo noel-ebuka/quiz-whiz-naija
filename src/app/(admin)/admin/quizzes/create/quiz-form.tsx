@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon, Sparkles, Upload, Loader2, Wand2, Lightbulb } from 'lucide-react';
+import { CalendarIcon, Sparkles, Upload, Loader2, Wand2, Lightbulb, Send } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { useTransition, useState, useEffect } from 'react';
@@ -161,8 +161,16 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
   function onSubmit(values: z.infer<typeof quizFormSchema>) {
     console.log(values);
     toast({
-        title: isEditing ? 'Quiz Updated!' : 'Quiz Created!',
-        description: isEditing ? 'Your quiz has been successfully updated.' : 'Your new quiz has been created as a draft.'
+        title: isEditing ? 'Quiz Updated!' : 'Quiz Saved as Draft!',
+        description: isEditing ? 'Your quiz has been successfully updated.' : 'Your new quiz has been saved as a draft.'
+    })
+  }
+
+  function onPublish(values: z.infer<typeof quizFormSchema>) {
+    console.log("Publishing: ", values);
+    toast({
+        title: isEditing ? 'Quiz Changes Published!' : 'Quiz Published!',
+        description: isEditing ? 'Your quiz updates are now live.' : 'Your new quiz is live for registration.'
     })
   }
 
@@ -215,7 +223,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <form className="space-y-8">
         
          <div className="space-y-4 rounded-lg border p-4">
             <h3 className="text-lg font-medium">Question Management</h3>
@@ -530,10 +538,15 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
 
 
         <div className="flex gap-4">
-            <Button type="submit" size="lg">{isEditing ? 'Save Changes' : (creationMethod === 'AI' ? 'Generate & Create Quiz' : 'Create Quiz from File')}</Button>
-            <Button type="submit" size="lg" variant="outline">Save as Draft</Button>
+            <Button type="button" size="lg" variant="outline" onClick={form.handleSubmit(onSubmit)}>Save as Draft</Button>
+            <Button type="button" size="lg" onClick={form.handleSubmit(onPublish)}>
+                <Send className="mr-2 h-4 w-4" />
+                {isEditing ? 'Save & Publish Changes' : 'Publish Quiz'}
+            </Button>
         </div>
       </form>
     </Form>
   );
 }
+
+    

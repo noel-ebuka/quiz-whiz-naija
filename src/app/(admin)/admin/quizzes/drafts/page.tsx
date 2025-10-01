@@ -4,12 +4,23 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { allQuizzes, type Quiz } from '@/lib/placeholder-data';
-import { PlusCircle, CheckCircle, Clock, Users, XCircle, BarChart2, Pencil, AreaChart, FolderArchive } from 'lucide-react';
+import { PlusCircle, CheckCircle, Clock, Users, XCircle, BarChart2, Pencil, AreaChart, FolderArchive, Send } from 'lucide-react';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AdminDraftQuizzesPage() {
     const draftQuizzes = allQuizzes.filter(q => q.status === 'DRAFT');
+    const { toast } = useToast();
+
+    const handlePublish = (quizTitle: string) => {
+        // In a real app, this would be an API call to change the quiz status
+        toast({
+            title: "Quiz Published!",
+            description: `"${quizTitle}" is now open for registration.`
+        });
+        // Here you might want to refetch the data or optimistically update the UI
+    }
 
     const statusInfo: { [key: string]: { icon: React.ReactNode; text: string; className: string; } } = {
         DRAFT: {
@@ -33,6 +44,10 @@ export default function AdminDraftQuizzesPage() {
                                 {icon}
                                 <span>{text}</span>
                             </div>
+                             <Button variant="ghost" size="sm" onClick={() => handlePublish(quiz.title)}>
+                                <Send className="mr-2 h-4 w-4" />
+                                Publish
+                            </Button>
                         </div>
                         <CardTitle className="font-headline text-xl">{quiz.title}</CardTitle>
                         <CardDescription className='text-xs'>Category: {quiz.category}</CardDescription>
@@ -124,3 +139,5 @@ export default function AdminDraftQuizzesPage() {
     </div>
   );
 }
+
+    
