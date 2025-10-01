@@ -3,16 +3,18 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { allQuizzes } from '@/lib/placeholder-data';
+import { allQuizzes, mockUser } from '@/lib/placeholder-data';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Clock, Users, Trophy, Hash, HelpCircle, Calendar, ShieldCheck } from 'lucide-react';
+import { Clock, Users, Trophy, Hash, HelpCircle, Calendar, ShieldCheck, Wallet } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { format } from 'date-fns';
 import { Countdown } from '@/components/countdown';
+import { useToast } from '@/hooks/use-toast';
 
 export default function QuizLobbyPage({ params }: { params: { id: string } }) {
   const quiz = allQuizzes.find((q) => q.id === params.id);
+  const { toast } = useToast();
 
   if (!quiz) {
     notFound();
@@ -20,6 +22,23 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
 
   const isFull = quiz.participantLimit !== 'Unlimited' && quiz.participants >= quiz.participantLimit;
   const canJoin = quiz.status === 'REGISTRATION_OPEN' && !isFull;
+  const hasSufficientBalance = mockUser.balance >= quiz.entryFee;
+
+  const handleJoinQuiz = (e: React.MouseEvent) => {
+    if (!hasSufficientBalance) {
+        e.preventDefault();
+        toast({
+            variant: 'destructive',
+            title: 'Insufficient Balance',
+            description: `Insufficient balance. Please deposit ₦${(quiz.entryFee - mockUser.balance).toLocaleString()} to join this quiz.`,
+        });
+    } else {
+        toast({
+            title: 'Successfully Joined!',
+            description: `Quiz starts on ${format(new Date(quiz.quizStart), 'MMM d, yyyy h:mm a')}`,
+        });
+    }
+  }
 
   return (
     <div className="container mx-auto max-w-4xl">
@@ -51,6 +70,10 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
                  <div className="flex items-center gap-2">
                     <Hash className="h-5 w-5 text-primary" />
                     <div><span className="font-semibold">Category</span><p>{quiz.category}</p></div>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Wallet className="h-5 w-5 text-primary" />
+                    <div><span className="font-semibold">Your Balance</span><p>₦{mockUser.balance.toLocaleString()}</p></div>
                 </div>
             </div>
              <h3 className="font-semibold text-lg pt-4">Schedule</h3>
@@ -90,12 +113,18 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
             {canJoin && (
               <>
                 <h3 className="text-xl font-bold">Ready to Play?</h3>
-                <Link href={`/dashboard/quizzes/${quiz.id}/play`} className="w-full">
-                  <Button size="lg" className="w-full">
+                <Link href={`/dashboard/quizzes/${quiz.id}/play`} className="w-full" onClick={handleJoinQuiz}>
+                  <Button size="lg" className="w-full" disabled={!hasSufficientBalance}>
                     Join Quiz for ₦{quiz.entryFee.toLocaleString()}
                   </Button>
                 </Link>
-                <p className="text-xs text-muted-foreground text-center">Your wallet balance will be checked and the fee will be deducted.</p>
+                 {!hasSufficientBalance ? (
+                    <p className="text-xs text-destructive text-center">
+                        Insufficient balance. <Link href="/dashboard/wallet" className='underline'>Deposit funds</Link> to join.
+                    </p>
+                 ) : (
+                    <p className="text-xs text-muted-foreground text-center">Your wallet balance will be checked and the fee will be deducted.</p>
+                 )}
               </>
             )}
           </div>

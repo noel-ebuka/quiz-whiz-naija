@@ -28,11 +28,16 @@ export default function AdminPaymentsPage() {
   const handleAction = (txId: string, action: 'approve' | 'reject') => {
     // In a real app, you'd call an API here.
     // For now, we'll just filter the item out of the local state.
+    const tx = transactions.find(t => t.id === txId);
+    if (!tx) return;
+
     setTransactions(transactions.filter(tx => tx.id !== txId));
     
     toast({
       title: `Payment ${action === 'approve' ? 'Approved' : 'Rejected'}`,
-      description: `The transaction has been successfully ${action === 'approve' ? 'approved' : 'rejected'}.`,
+      description: action === 'approve'
+        ? `Your deposit of ₦${tx.amount.toLocaleString()} has been confirmed!`
+        : `The transaction for ₦${tx.amount.toLocaleString()} has been rejected.`,
     });
   };
 

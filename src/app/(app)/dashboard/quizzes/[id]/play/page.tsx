@@ -8,11 +8,13 @@ import { allQuizzes, quizQuestions } from '@/lib/placeholder-data';
 import { notFound, useRouter } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Check, X, Clock, Hourglass } from 'lucide-react';
-import { isBefore, isAfter, differenceInSeconds } from 'date-fns';
+import { isAfter, differenceInSeconds } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
 
 export default function QuizPlayPage({ params }: { params: { id: string } }) {
   const router = useRouter();
   const quiz = allQuizzes.find((q) => q.id === params.id);
+  const { toast } = useToast();
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
@@ -59,6 +61,18 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
 
   if (!quiz) {
     notFound();
+  }
+
+  // Check for sufficient questions
+  if (quizQuestions.length < quiz.questionCount) {
+    return (
+        <div className="flex items-center justify-center min-h-[60vh]">
+            <Alert variant="destructive" className="max-w-lg">
+                <AlertTitle>Error</AlertTitle>
+                <AlertDescription>This quiz needs more questions. Please contact admin.</AlertDescription>
+            </Alert>
+        </div>
+    )
   }
   
   if (!quizStarted) {
@@ -107,6 +121,10 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
       setCurrentQuestionIndex((prev) => prev + 1);
     } else {
       // End of quiz
+      toast({
+        title: 'Quiz Completed!',
+        description: `You finished with ${score} points`,
+      });
       setCurrentQuestionIndex((prev) => prev + 1); // To show completion screen
     }
   };

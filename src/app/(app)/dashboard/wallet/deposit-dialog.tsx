@@ -1,5 +1,6 @@
+
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -14,8 +15,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { mockUser } from '@/lib/placeholder-data';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Terminal } from 'lucide-react';
+import { Terminal, AlertCircle } from 'lucide-react';
 import { Countdown } from '@/components/countdown';
+import { isAfter } from 'date-fns';
 
 export function DepositDialog() {
   const [step, setStep] = useState(1);
@@ -23,6 +25,19 @@ export function DepositDialog() {
   const [hash, setHash] = useState('');
   const [error, setError] = useState('');
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  useEffect(() => {
+    if (!expiresAt) return;
+    const interval = setInterval(() => {
+        if(isAfter(new Date(), new Date(expiresAt))) {
+            setSessionExpired(true);
+            clearInterval(interval);
+        }
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [expiresAt]);
+
 
   const handleInitiateDeposit = () => {
     if (amount < 500) {
@@ -47,6 +62,7 @@ export function DepositDialog() {
     setHash('');
     setError('');
     setExpiresAt(null);
+    setSessionExpired(false);
   }
 
   return (
@@ -84,7 +100,7 @@ export function DepositDialog() {
             </DialogFooter>
           </>
         )}
-        {step === 2 && (
+        {step === 2 && !sessionExpired &&(
           <>
             <DialogHeader>
               <DialogTitle>Complete Your Transfer</DialogTitle>
@@ -114,6 +130,17 @@ export function DepositDialog() {
               <Button type="button" onClick={handleConfirmTransfer}>
                 I Have Made The Transfer
               </Button>
+            </DialogFooter>
+          </>
+        )}
+         {step === 2 && sessionExpired &&(
+          <>
+            <DialogHeader>
+                <DialogTitle className="flex items-center gap-2"><AlertCircle className="text-destructive" /> Session Expired</DialogTitle>
+                <DialogDescription>Your payment session has expired. Please initiate a new deposit.</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+                <Button type="button" onClick={resetFlow}>Initiate New Deposit</Button>
             </DialogFooter>
           </>
         )}
