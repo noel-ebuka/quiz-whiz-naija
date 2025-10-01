@@ -23,7 +23,13 @@ function Countdown({ expiresAt }: { expiresAt: string }) {
     const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
 
     useEffect(() => {
-        setSecondsLeft(differenceInSeconds(new Date(expiresAt), new Date()));
+        const calculateSecondsLeft = () => {
+            const expiryDate = new Date(expiresAt);
+            const now = new Date();
+            return differenceInSeconds(expiryDate, now);
+        };
+
+        setSecondsLeft(calculateSecondsLeft());
 
         const interval = setInterval(() => {
             setSecondsLeft(prev => (prev ? prev - 1 : 0));
