@@ -1,6 +1,6 @@
 import { AppShell } from '@/components/layout/app-shell';
 import { mockUser } from '@/lib/placeholder-data';
-import { LayoutDashboard, LifeBuoy, Swab, Wallet } from 'lucide-react';
+import { LayoutDashboard, LifeBuoy, BrainCircuit, Wallet } from 'lucide-react';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const navItems = [
@@ -12,7 +12,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     {
       href: '/dashboard/quizzes',
       title: 'Quizzes',
-      icon: <Swab className="h-4 w-4" />,
+      icon: <BrainCircuit className="h-4 w-4" />,
     },
     {
       href: '/dashboard/wallet',
