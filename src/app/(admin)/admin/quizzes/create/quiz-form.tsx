@@ -140,6 +140,10 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                         <SelectItem value="Sports">Sports</SelectItem>
                         <SelectItem value="Current Affairs">Current Affairs</SelectItem>
                         <SelectItem value="Arts & Literature">Arts & Literature</SelectItem>
+                        <SelectItem value="Maths">Maths</SelectItem>
+                        <SelectItem value="Sciences">Sciences</SelectItem>
+                        <SelectItem value="Nature">Nature</SelectItem>
+                        <SelectItem value="Automobiles and Engines">Automobiles and Engines</SelectItem>
                         <SelectItem value="General">General</SelectItem>
                     </SelectContent>
                     </Select>
@@ -437,5 +441,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
     </Form>
   );
 }
+
+    
 
     
