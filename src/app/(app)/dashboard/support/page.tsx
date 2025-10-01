@@ -1,4 +1,7 @@
 
+'use client';
+
+import { useState } from 'react';
 import {
   Accordion,
   AccordionContent,
@@ -17,9 +20,17 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
 import { Mail, MessageCircle, Send } from 'lucide-react';
 
 export default function SupportPage() {
+  const { toast } = useToast();
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+
+
   const faqs = [
     {
       question: 'How do I deposit funds into my wallet?',
@@ -42,6 +53,33 @@ export default function SupportPage() {
         'Currently, withdrawals are processed manually. Please contact our support team with your username and desired withdrawal amount, and we will process your request.',
     },
   ];
+
+  const handleSubmit = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    if (!name || !email || !subject || !message) {
+      toast({
+        variant: 'destructive',
+        title: 'Missing Fields',
+        description: 'Please fill out all fields before submitting.',
+      });
+      return;
+    }
+    
+    // In a real app, you'd send this to your backend
+    console.log({ name, email, subject, message });
+
+    toast({
+      title: 'Message Sent!',
+      description: "Thanks for reaching out. We'll get back to you shortly.",
+    });
+
+    // Clear form
+    setName('');
+    setEmail('');
+    setSubject('');
+    setMessage('');
+  };
+
 
   return (
     <div className="grid gap-8 md:grid-cols-3">
@@ -75,24 +113,24 @@ export default function SupportPage() {
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="name">Name</Label>
-                        <Input id="name" placeholder="Your Name" />
+                        <Input id="name" placeholder="Your Name" value={name} onChange={(e) => setName(e.target.value)} />
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="email">Email</Label>
-                        <Input id="email" type="email" placeholder="your@email.com" />
+                        <Input id="email" type="email" placeholder="your@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
                     </div>
                 </div>
                  <div className="space-y-2">
                     <Label htmlFor="subject">Subject</Label>
-                    <Input id="subject" placeholder="e.g., Deposit Issue" />
+                    <Input id="subject" placeholder="e.g., Deposit Issue" value={subject} onChange={(e) => setSubject(e.target.value)} />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="message">Message</Label>
-                    <Textarea id="message" rows={5} placeholder="Describe your issue in detail..." />
+                    <Textarea id="message" rows={5} placeholder="Describe your issue in detail..." value={message} onChange={(e) => setMessage(e.target.value)} />
                 </div>
             </CardContent>
             <CardFooter>
-                 <Button>
+                 <Button onClick={handleSubmit}>
                     <Send className="mr-2 h-4 w-4" />
                     Send Message
                 </Button>
