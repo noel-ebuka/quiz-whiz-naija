@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { Countdown } from '@/components/countdown';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 
 export default function AdminPaymentsPage() {
@@ -128,7 +129,7 @@ export default function AdminPaymentsPage() {
              {!isClient && (
                 <TableRow>
                     <TableCell colSpan={5} className="text-center py-10">
-                        Loading...
+                        <LoadingSpinner />
                     </TableCell>
                 </TableRow>
             )}
