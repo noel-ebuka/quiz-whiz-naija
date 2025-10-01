@@ -5,10 +5,22 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { allQuizzes, type Quiz } from '@/lib/placeholder-data';
-import { PlusCircle, CheckCircle, Clock, Users, XCircle, BarChart2, Pencil, AreaChart, FolderArchive, Send } from 'lucide-react';
+import { PlusCircle, Pencil, AreaChart, FolderArchive, Send, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+
 
 export default function AdminDraftQuizzesPage() {
     const [draftQuizzes, setDraftQuizzes] = useState(() => allQuizzes.filter(q => q.status === 'DRAFT'));
@@ -26,6 +38,19 @@ export default function AdminDraftQuizzesPage() {
             description: `"${quiz.title}" is now open for registration.`
         });
         // Here you might want to refetch the data or optimistically update the UI
+    }
+    
+    const handleDelete = (quizId: string) => {
+        const quiz = draftQuizzes.find(q => q.id === quizId);
+        if (!quiz) return;
+
+        setDraftQuizzes(prevQuizzes => prevQuizzes.filter(q => q.id !== quizId));
+
+        toast({
+            variant: 'destructive',
+            title: "Quiz Deleted",
+            description: `The draft quiz "${quiz.title}" has been permanently deleted.`
+        });
     }
 
     const statusInfo: { [key: string]: { icon: React.ReactNode; text: string; className: string; } } = {
@@ -50,10 +75,31 @@ export default function AdminDraftQuizzesPage() {
                                 {icon}
                                 <span>{text}</span>
                             </div>
-                             <Button variant="ghost" size="sm" onClick={() => handlePublish(quiz.id)}>
-                                <Send className="mr-2 h-4 w-4" />
-                                Publish
-                            </Button>
+                             <div className="flex items-center">
+                                <Button variant="ghost" size="sm" onClick={() => handlePublish(quiz.id)}>
+                                    <Send className="mr-2 h-4 w-4" />
+                                    Publish
+                                </Button>
+                                 <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="text-destructive h-8 w-8">
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Are you sure you want to delete this draft?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                This will permanently delete the quiz "{quiz.title}". This action cannot be undone.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => handleDelete(quiz.id)} className='bg-destructive hover:bg-destructive/90'>Delete</AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            </div>
                         </div>
                         <CardTitle className="font-headline text-xl">{quiz.title}</CardTitle>
                         <CardDescription className='text-xs'>Category: {quiz.category}</CardDescription>
@@ -130,7 +176,7 @@ export default function AdminDraftQuizzesPage() {
              <Card className="flex flex-col items-center justify-center py-20 text-center">
                 <CardHeader>
                     <CardTitle>No Drafts Found</CardTitle>
-                    <CardDescription>All your draft quizzes have been published.</CardDescription>
+                    <CardDescription>All your draft quizzes have been published or deleted.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Link href="/admin/quizzes/create">
