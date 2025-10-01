@@ -45,7 +45,11 @@ export function DepositDialog() {
       return;
     }
     setError('');
-    const newHash = `${mockUser.username}_${Date.now()}_${amount}_${Math.random().toString(36).substring(2, 10)}`;
+    // A more robust way to generate a random string than Math.random()
+    const randomPart = Array.from(crypto.getRandomValues(new Uint8Array(8)))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    const newHash = `${mockUser.username}_${Date.now()}_${amount}_${randomPart}`;
     setHash(newHash);
     const expiryDate = new Date(Date.now() + 30 * 60 * 1000);
     setExpiresAt(expiryDate.toISOString());

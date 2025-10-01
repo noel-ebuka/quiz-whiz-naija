@@ -1,13 +1,13 @@
 
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { allQuizzes, quizQuestions } from '@/lib/placeholder-data';
 import { notFound, useRouter } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Check, X, Clock, Hourglass } from 'lucide-react';
+import { Check, X, Clock, Hourglass, Ban } from 'lucide-react';
 import { isAfter, differenceInSeconds } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 
@@ -22,6 +22,25 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
   const [timeLeft, setTimeLeft] = useState(15);
   const [quizStarted, setQuizStarted] = useState(false);
   const [timeUntilStart, setTimeUntilStart] = useState(0);
+  const [isDisqualified, setIsDisqualified] = useState(false);
+
+
+  const handleNextQuestion = useCallback(() => {
+    if (isAnswered) return; // Prevent moving on if already handled by answer selection
+    setIsAnswered(false);
+    setSelectedAnswer(null);
+    setTimeLeft(15);
+    if (currentQuestionIndex < quiz!.questionCount - 1) {
+      setCurrentQuestionIndex((prev) => prev + 1);
+    } else {
+      // End of quiz
+      toast({
+        title: 'Quiz Completed!',
+        description: `You finished with ${score} points`,
+      });
+      setCurrentQuestionIndex((prev) => prev + 1); // To show completion screen
+    }
+  }, [currentQuestionIndex, isAnswered, quiz, score, toast]);
 
 
   useEffect(() => {
@@ -32,23 +51,28 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     if (isAfter(now, quizStartTime)) {
       setQuizStarted(true);
     } else {
-      setTimeUntilStart(differenceInSeconds(quizStartTime, now));
-      const interval = setInterval(() => {
-        const secondsLeft = differenceInSeconds(quizStartTime, new Date());
-        if (secondsLeft <= 0) {
-          setQuizStarted(true);
-          clearInterval(interval);
-        } else {
-          setTimeUntilStart(secondsLeft);
-        }
-      }, 1000);
-      return () => clearInterval(interval);
+      const secondsToStart = differenceInSeconds(quizStartTime, now);
+      if (secondsToStart > 0) {
+        setTimeUntilStart(secondsToStart);
+        const interval = setInterval(() => {
+          const secondsLeft = differenceInSeconds(quizStartTime, new Date());
+          if (secondsLeft <= 0) {
+            setQuizStarted(true);
+            clearInterval(interval);
+          } else {
+            setTimeUntilStart(secondsLeft);
+          }
+        }, 1000);
+        return () => clearInterval(interval);
+      } else {
+        setQuizStarted(true);
+      }
     }
   }, [quiz]);
 
 
   useEffect(() => {
-    if (!quizStarted || isAnswered) return;
+    if (!quizStarted || isAnswered || isDisqualified) return;
     if (timeLeft === 0) {
       handleNextQuestion();
       return;
@@ -57,7 +81,26 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
       setTimeLeft((prev) => prev - 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, [timeLeft, isAnswered, quizStarted]);
+  }, [timeLeft, isAnswered, quizStarted, handleNextQuestion, isDisqualified]);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.hidden && quizStarted && currentQuestionIndex < quiz!.questionCount && !isDisqualified) {
+        setIsDisqualified(true);
+        toast({
+          variant: 'destructive',
+          title: 'Quiz Disqualification',
+          description: 'You have been disqualified for switching tabs during the quiz.',
+        });
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [quizStarted, currentQuestionIndex, quiz, toast, isDisqualified]);
 
   if (!quiz) {
     notFound();
@@ -102,38 +145,54 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
 
   const handleAnswer = (option: string) => {
     if (isAnswered) return;
-    setSelectedAnswer(option);
     setIsAnswered(true);
+    setSelectedAnswer(option);
     if (option === currentQuestion.correctAnswer) {
       setScore((prev) => prev + 1);
     }
     // Automatically move to the next question after a short delay
     setTimeout(() => {
-        handleNextQuestion();
+        setIsAnswered(false);
+        setSelectedAnswer(null);
+        setTimeLeft(15);
+         if (currentQuestionIndex < quiz.questionCount - 1) {
+            setCurrentQuestionIndex((prev) => prev + 1);
+        } else {
+             toast({
+                title: 'Quiz Completed!',
+                description: `You finished with ${score} points`,
+            });
+            setCurrentQuestionIndex((prev) => prev + 1);
+        }
     }, 1500);
   };
 
-  const handleNextQuestion = () => {
-    setIsAnswered(false);
-    setSelectedAnswer(null);
-    setTimeLeft(15);
-    if (currentQuestionIndex < quiz.questionCount - 1) {
-      setCurrentQuestionIndex((prev) => prev + 1);
-    } else {
-      // End of quiz
-      toast({
-        title: 'Quiz Completed!',
-        description: `You finished with ${score} points`,
-      });
-      setCurrentQuestionIndex((prev) => prev + 1); // To show completion screen
-    }
-  };
   
   const getButtonClass = (option: string) => {
     if (!isAnswered) return 'bg-background hover:bg-accent';
     if (option === currentQuestion.correctAnswer) return 'bg-green-500 text-white';
     if (option === selectedAnswer && option !== currentQuestion.correctAnswer) return 'bg-red-500 text-white';
     return 'bg-muted';
+  }
+
+  if (isDisqualified) {
+     return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Card className="w-full max-w-lg text-center">
+          <CardHeader>
+            <CardTitle className="flex justify-center items-center gap-2 text-destructive">
+              <Ban className="w-12 h-12" />
+              Disqualified
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-lg">You switched tabs during the quiz and have been disqualified.</p>
+            <p className="text-muted-foreground">Please maintain focus on the quiz window to ensure fair play.</p>
+            <Button onClick={() => router.push('/dashboard')}>Back to Dashboard</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   if (currentQuestionIndex >= quiz.questionCount) {
