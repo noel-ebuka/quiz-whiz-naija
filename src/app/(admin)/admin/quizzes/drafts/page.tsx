@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { allQuizzes, type Quiz } from '@/lib/placeholder-data';
-import { PlusCircle, Pencil, AreaChart, FolderArchive, Send, Trash2 } from 'lucide-react';
+import { PlusCircle, Pencil, AreaChart, FolderArchive, Send, Trash2, Users } from 'lucide-react';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
