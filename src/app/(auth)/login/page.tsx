@@ -9,17 +9,19 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { allUsers } from '@/lib/placeholder-data';
 import { useToast } from '@/hooks/use-toast';
+import { Eye, EyeOff } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [email, setEmail] = useState('admin@quizwhiz.com');
   const [password, setPassword] = useState('password');
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleLogin = (isAdminLogin: boolean) => {
     const user = allUsers.find(u => u.email === email);
 
-    if (user) {
+    if (user && user.password_hash === password) {
       if (isAdminLogin && !user.isAdmin) {
         toast({
           variant: 'destructive',
@@ -28,8 +30,7 @@ export default function LoginPage() {
         });
         return;
       }
-      // In a real app, you'd verify the password here.
-      // For this prototype, we'll just simulate a successful login.
+      
       localStorage.setItem('loggedInUserId', user.id);
       
       toast({
@@ -43,7 +44,7 @@ export default function LoginPage() {
       toast({
         variant: 'destructive',
         title: 'Login Failed',
-        description: 'No user found with that email.',
+        description: 'Invalid email or password.',
       });
     }
   };
@@ -61,7 +62,18 @@ export default function LoginPage() {
         </div>
         <div className="grid gap-2">
           <Label htmlFor="password">Password</Label>
-          <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <div className="relative">
+            <Input id="password" type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-muted-foreground"
+              onClick={() => setShowPassword(prev => !prev)}
+            >
+              {showPassword ? <EyeOff /> : <Eye />}
+            </Button>
+          </div>
         </div>
       </CardContent>
       <CardFooter className="flex flex-col gap-4">

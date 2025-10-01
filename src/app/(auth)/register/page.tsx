@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { allUsers, userNotifications } from '@/lib/placeholder-data';
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
+import { Eye, EyeOff } from 'lucide-react';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -19,6 +20,9 @@ export default function RegisterPage() {
   const [whatsapp, setWhatsapp] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
 
   const handleRegister = () => {
     if (!username || !email || !password || !confirmPassword) {
@@ -58,8 +62,9 @@ export default function RegisterPage() {
       id: `user-${Date.now()}`,
       username,
       email,
+      password_hash: password, // Storing password
       whatsappNumber: whatsapp,
-      balance: 0, // New users start with 0 balance
+      balance: 0, 
       totalWinnings: 0,
       accountStatus: 'Active',
       createdAt: new Date().toISOString(),
@@ -70,7 +75,6 @@ export default function RegisterPage() {
     allUsers.push(newUser);
     localStorage.setItem('loggedInUserId', newUser.id);
 
-    // Welcome notification for the new user
     const welcomeNotification = {
         id: `notif-welcome-${newUser.id}`,
         userId: newUser.id,
@@ -82,7 +86,6 @@ export default function RegisterPage() {
     userNotifications.unshift(welcomeNotification);
 
 
-    // Notify all admins about the new user
     const adminUsers = allUsers.filter(u => u.isAdmin);
     adminUsers.forEach(admin => {
         const newAdminNotification = {
@@ -125,11 +128,33 @@ export default function RegisterPage() {
         </div>
         <div className="grid gap-2">
           <Label htmlFor="password">Password</Label>
-          <Input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} />
+           <div className="relative">
+            <Input id="password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} />
+            <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-muted-foreground"
+                onClick={() => setShowPassword(prev => !prev)}
+            >
+                {showPassword ? <EyeOff /> : <Eye />}
+            </Button>
+          </div>
         </div>
         <div className="grid gap-2">
           <Label htmlFor="confirm-password">Confirm Password</Label>
-          <Input id="confirm-password" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />
+           <div className="relative">
+                <Input id="confirm-password" type={showConfirmPassword ? 'text' : 'password'} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-muted-foreground"
+                    onClick={() => setShowConfirmPassword(prev => !prev)}
+                >
+                    {showConfirmPassword ? <EyeOff /> : <Eye />}
+                </Button>
+            </div>
         </div>
       </CardContent>
       <CardFooter className="flex flex-col gap-4">
