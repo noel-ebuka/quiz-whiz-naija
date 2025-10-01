@@ -16,7 +16,7 @@ export const mockUser: User = {
   accountStatus: 'Active',
   createdAt: new Date('2023-01-15T09:30:00Z').toISOString(),
   lastLogin: new Date().toISOString(),
-  isAdmin: false,
+  isAdmin: true,
 };
 
 export const mockAdminUser: User = {
