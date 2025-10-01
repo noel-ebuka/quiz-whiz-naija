@@ -4,7 +4,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { allQuizzes, type Quiz } from '@/lib/placeholder-data';
-import { PlusCircle, CheckCircle, Clock, Users, XCircle, BarChart2 } from 'lucide-react';
+import { PlusCircle, CheckCircle, Clock, Users, XCircle, BarChart2, Pencil, AreaChart } from 'lucide-react';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 
@@ -31,7 +31,7 @@ export default function AdminQuizzesPage() {
             className: 'bg-gray-100 text-gray-700',
         },
         DRAFT: {
-            icon: <BarChart2 className="h-4 w-4" />,
+            icon: <Pencil className="h-4 w-4" />,
             text: 'Draft',
             className: 'bg-gray-100 text-gray-500',
         },
@@ -40,7 +40,9 @@ export default function AdminQuizzesPage() {
     const QuizCard = ({ quiz }: { quiz: Quiz }) => {
         const { icon, text, className } = statusInfo[quiz.status] || statusInfo.DRAFT;
         const participantProgress = quiz.participantLimit !== 'Unlimited' ? (quiz.participants / quiz.participantLimit) * 100 : 0;
-        
+        const isEditable = quiz.status === 'DRAFT' || quiz.status === 'REGISTRATION_OPEN';
+        const canViewStats = quiz.status === 'LIVE' || quiz.status === 'COMPLETED';
+
         return (
             <div className="bg-card rounded-xl border border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-lg group p-1 bg-gradient-to-br from-card via-card to-accent/5">
                 <div className="bg-card rounded-lg h-full flex flex-col">
@@ -78,8 +80,16 @@ export default function AdminQuizzesPage() {
                         )}
                     </CardContent>
                      <CardFooter className="gap-2">
-                        <Button variant="outline" size="sm" className="w-full">Edit</Button>
-                        <Button size="sm" className="w-full">View</Button>
+                        <Button asChild variant="outline" size="sm" className="w-full" disabled={!isEditable}>
+                           <Link href={`/admin/quizzes/${quiz.id}/edit`}>
+                                <Pencil className="mr-2 h-4 w-4" /> Edit
+                           </Link>
+                        </Button>
+                        <Button asChild size="sm" className="w-full" disabled={!canViewStats}>
+                             <Link href={`/admin/quizzes/${quiz.id}/stats`}>
+                                <AreaChart className="mr-2 h-4 w-4" /> View Stats
+                             </Link>
+                        </Button>
                     </CardFooter>
                 </div>
             </div>
@@ -109,5 +119,3 @@ export default function AdminQuizzesPage() {
     </div>
   );
 }
-
-    

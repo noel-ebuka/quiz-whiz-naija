@@ -1,3 +1,4 @@
+
 'use client';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -38,14 +39,18 @@ const quizFormSchema = z.object({
     path: ["quizStart"],
 });
 
+type QuizFormProps = {
+  defaultValues?: Partial<z.infer<typeof quizFormSchema>>;
+  isEditing?: boolean;
+}
 
-export function QuizForm() {
+export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof quizFormSchema>>({
     resolver: zodResolver(quizFormSchema),
-    defaultValues: {
+    defaultValues: defaultValues || {
       title: '',
       description: '',
       entryFee: 100,
@@ -89,8 +94,8 @@ export function QuizForm() {
   function onSubmit(values: z.infer<typeof quizFormSchema>) {
     console.log(values);
     toast({
-        title: 'Quiz Submitted!',
-        description: 'Your new quiz has been created as a draft.'
+        title: isEditing ? 'Quiz Updated!' : 'Quiz Created!',
+        description: isEditing ? 'Your quiz has been successfully updated.' : 'Your new quiz has been created as a draft.'
     })
   }
 
@@ -359,7 +364,7 @@ export function QuizForm() {
         </div>
 
 
-        <Button type="submit">Create Quiz</Button>
+        <Button type="submit">{isEditing ? 'Save Changes' : 'Create Quiz'}</Button>
       </form>
     </Form>
   );
