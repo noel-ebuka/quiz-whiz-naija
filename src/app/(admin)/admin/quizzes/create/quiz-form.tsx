@@ -49,7 +49,7 @@ const quizFormSchema = z.object({
   prizePool: z.coerce.number().min(0),
   participantLimitType: z.enum(['limited', 'unlimited']),
   participantLimit: z.coerce.number().optional(),
-  questionCount: z.coerce.number().min(5, 'Must have at least 5 questions.'),
+  questionCount: z.coerce.number().min(5, 'Must have at least 5 questions.').max(150, 'Cannot exceed 150 questions for an AI quiz.'),
   entryStart: z.date({ required_error: "Entry start date is required."}),
   entryEnd: z.date({ required_error: "Entry end date is required."}),
   quizStart: z.date({ required_error: "Quiz start time is required."}),
@@ -95,12 +95,6 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
 
   const selectedCategory = form.watch('category');
   const selectedSubTopics = form.watch('aiSubTopics') || [];
-
-  useEffect(() => {
-    if (creationMethod === 'AI') {
-      form.setValue('questionCount', 150);
-    }
-  }, [creationMethod, form]);
 
   const handleSubTopicSelect = (subTopic: string) => {
     const currentSubTopics = form.getValues('aiSubTopics') || [];
@@ -341,9 +335,9 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                         <FormItem>
                         <FormLabel>Total Questions</FormLabel>
                         <FormControl>
-                            <Input type="number" {...field} readOnly={creationMethod === 'AI'} />
+                            <Input type="number" {...field} />
                         </FormControl>
-                         {creationMethod === 'AI' && <FormDescription>AI quizzes are fixed at 150 questions.</FormDescription>}
+                         {creationMethod === 'AI' && <FormDescription>AI generates 150 questions; select how many to use.</FormDescription>}
                         <FormMessage />
                         </FormItem>
                     )}
