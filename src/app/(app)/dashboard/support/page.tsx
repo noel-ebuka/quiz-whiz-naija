@@ -1,0 +1,121 @@
+
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Mail, MessageCircle, Send } from 'lucide-react';
+
+export default function SupportPage() {
+  const faqs = [
+    {
+      question: 'How do I deposit funds into my wallet?',
+      answer:
+        'You can deposit funds by navigating to the Wallet page and clicking on "Deposit Funds". Follow the on-screen instructions to complete a manual bank transfer. Your account will be credited once an admin confirms the payment.',
+    },
+    {
+      question: 'How are quiz points calculated?',
+      answer:
+        'Points are awarded based on correctness, speed, and your current streak. Answering correctly and quickly earns you more points. There is also a bonus for maintaining a long streak of correct answers.',
+    },
+    {
+      question: 'What happens if I switch tabs during a quiz?',
+      answer:
+        'To ensure fair play, switching tabs or leaving the quiz window while a quiz is active will result in immediate disqualification from that quiz. Your entry fee will not be refunded.',
+    },
+    {
+      question: 'How do I withdraw my winnings?',
+      answer:
+        'Currently, withdrawals are processed manually. Please contact our support team with your username and desired withdrawal amount, and we will process your request.',
+    },
+  ];
+
+  return (
+    <div className="grid gap-8 md:grid-cols-3">
+      <div className="md:col-span-2 space-y-8">
+        <Card>
+          <CardHeader>
+            <CardTitle>Frequently Asked Questions</CardTitle>
+            <CardDescription>
+              Find quick answers to common questions.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Accordion type="single" collapsible className="w-full">
+              {faqs.map((faq, index) => (
+                <AccordionItem key={index} value={`item-${index}`}>
+                  <AccordionTrigger>{faq.question}</AccordionTrigger>
+                  <AccordionContent>{faq.answer}</AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </CardContent>
+        </Card>
+        <Card>
+            <CardHeader>
+                <CardTitle>Submit a Request</CardTitle>
+                <CardDescription>
+                    If you can&apos;t find an answer, fill out the form below.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className='space-y-4'>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="name">Name</Label>
+                        <Input id="name" placeholder="Your Name" />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="email">Email</Label>
+                        <Input id="email" type="email" placeholder="your@email.com" />
+                    </div>
+                </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="subject">Subject</Label>
+                    <Input id="subject" placeholder="e.g., Deposit Issue" />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="message">Message</Label>
+                    <Textarea id="message" rows={5} placeholder="Describe your issue in detail..." />
+                </div>
+            </CardContent>
+            <CardFooter>
+                 <Button>
+                    <Send className="mr-2 h-4 w-4" />
+                    Send Message
+                </Button>
+            </CardFooter>
+        </Card>
+      </div>
+
+      <div className="md:col-span-1">
+        <Card>
+          <CardHeader>
+            <CardTitle>Contact Us Directly</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Button variant="outline" className="w-full justify-start gap-3">
+              <MessageCircle className="h-5 w-5 text-primary" />
+              <span>Chat on WhatsApp</span>
+            </Button>
+            <Button variant="outline" className="w-full justify-start gap-3">
+              <Mail className="h-5 w-5 text-primary" />
+              <span>Email Support</span>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
