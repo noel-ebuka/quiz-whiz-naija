@@ -1,14 +1,35 @@
 
+'use client';
+
+import { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { allQuizzes, allUsers, pendingTransactions } from '@/lib/data-manager';
+import { allQuizzes, allUsers, pendingTransactions, loadData } from '@/lib/data-manager';
 import { BookCopy, CreditCard, Users, Bell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 export default function AdminDashboardPage() {
-    const totalUsers = allUsers.length;
-    const pendingPayments = pendingTransactions.length;
-    const activeQuizzes = allQuizzes.filter(q => q.status === 'LIVE' || q.status === 'REGISTRATION_OPEN').length;
+    const [totalUsers, setTotalUsers] = useState(0);
+    const [pendingPayments, setPendingPayments] = useState(0);
+    const [activeQuizzes, setActiveQuizzes] = useState(0);
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        loadData();
+        setTotalUsers(allUsers.length);
+        setPendingPayments(pendingTransactions.length);
+        setActiveQuizzes(allQuizzes.filter(q => q.status === 'LIVE' || q.status === 'REGISTRATION_OPEN').length);
+        setIsLoading(false);
+    }, []);
+
+    if (isLoading) {
+        return (
+             <div className="flex justify-center items-center h-full">
+                <LoadingSpinner />
+            </div>
+        )
+    }
 
   return (
     <div className="grid gap-6">
