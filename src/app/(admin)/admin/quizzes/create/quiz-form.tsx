@@ -23,6 +23,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { allQuizzes, saveData, quizQuestions as allQuizQuestions } from '@/lib/data-manager';
 import { useRouter } from 'next/navigation';
+import { Label } from '@/components/ui/label';
 
 const topicHierarchy = {
     "Maths": ["Mathematical Marvels", "Algebra and equations", "Geometry and shapes", "Calculus concepts", "Mathematical history", "Numbers & Statistics", "Famous mathematical constants", "Statistical methods", "Probability theories", "Number theory", "Math in Daily Life", "Financial mathematics", "Measurements and units", "Time calculations", "Practical applications"],
@@ -191,7 +192,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
       if (result.success && result.data) {
         // Clear existing questions before appending new ones
         remove(); 
-        result.data.questions.forEach(q => append(q));
+        result.data.questions.forEach(q => append(q as any));
         toast({
           title: 'Questions Generated!',
           description: `${result.data.questions.length} questions have been generated successfully.`,
@@ -226,7 +227,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
       });
 
       if (result.success && result.data && result.data.questions.length > 0) {
-        update(index, result.data.questions[0]);
+        update(index, result.data.questions[0] as any);
         toast({ title: 'Question Regenerated!' });
       } else {
         toast({ variant: 'destructive', title: 'Regeneration Failed', description: result.error || 'Could not regenerate question.' });
@@ -269,9 +270,9 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
       allQuizQuestions.splice(0, allQuizQuestions.length, ...otherQuestions, ...newQuizQuestions);
 
       if (quizIndex > -1) {
-          allQuizzes[quizIndex] = quizData;
+          allQuizzes[quizIndex] = quizData as any;
       } else {
-          allQuizzes.push(quizData);
+          allQuizzes.push(quizData as any);
       }
       saveData();
       return quizData;
@@ -824,5 +825,3 @@ function EditQuestionDialog({ question, onUpdate, children }: EditQuestionDialog
         </Dialog>
     )
 }
-
-    

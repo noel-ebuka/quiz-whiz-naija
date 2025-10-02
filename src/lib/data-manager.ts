@@ -1,8 +1,8 @@
 
 'use client';
 
-import { allUsers as initialUsers, allQuizzes as initialQuizzes, userTransactions as initialUserTransactions, pendingTransactions as initialPendingTransactions, userNotifications as initialUserNotifications, userMessages as initialUserMessages, platformStats as initialPlatformStats } from '@/lib/placeholder-data';
-import type { User, Quiz, Transaction, Notification, Message } from './types';
+import { allUsers as initialUsers, allQuizzes as initialQuizzes, userTransactions as initialUserTransactions, pendingTransactions as initialPendingTransactions, userNotifications as initialUserNotifications, userMessages as initialUserMessages, platformStats as initialPlatformStats, quizQuestions as initialQuizQuestions } from '@/lib/placeholder-data';
+import type { User, Quiz, Transaction, Notification, Message, Question } from './types';
 
 let allUsers: User[] = [];
 let allQuizzes: Quiz[] = [];
@@ -10,6 +10,7 @@ let userTransactions: Transaction[] = [];
 let pendingTransactions: Transaction[] = [];
 let userNotifications: Notification[] = [];
 let userMessages: Message[] = [];
+let quizQuestions: Question[] = [];
 let platformStats = {...initialPlatformStats};
 
 
@@ -39,6 +40,9 @@ function loadData() {
         const storedPlatformStats = localStorage.getItem('platformStats');
         platformStats = storedPlatformStats ? JSON.parse(storedPlatformStats) : {...initialPlatformStats};
 
+        const storedQuizQuestions = localStorage.getItem('quizQuestions');
+        quizQuestions = storedQuizQuestions ? JSON.parse(storedQuizQuestions) : [...initialQuizQuestions];
+
     } catch (error) {
         console.error("Failed to load data from localStorage", error);
         allUsers = [...initialUsers];
@@ -47,6 +51,7 @@ function loadData() {
         pendingTransactions = [...initialPendingTransactions];
         userNotifications = [...initialUserNotifications];
         userMessages = [...initialUserMessages];
+        quizQuestions = [...initialQuizQuestions];
         platformStats = {...initialPlatformStats};
     }
 }
@@ -60,6 +65,7 @@ function saveData() {
         localStorage.setItem('pendingTransactions', JSON.stringify(pendingTransactions));
         localStorage.setItem('userNotifications', JSON.stringify(userNotifications));
         localStorage.setItem('userMessages', JSON.stringify(userMessages));
+        localStorage.setItem('quizQuestions', JSON.stringify(quizQuestions));
         localStorage.setItem('platformStats', JSON.stringify(platformStats));
     } catch (error) {
         console.error("Failed to save data to localStorage", error);
@@ -78,6 +84,7 @@ export {
     pendingTransactions,
     userNotifications,
     userMessages,
+    quizQuestions,
     platformStats,
     saveData,
     loadData
