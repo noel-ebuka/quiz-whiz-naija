@@ -1,13 +1,23 @@
 
+'use client';
 import { AppShell } from '@/components/layout/app-shell';
-import { userMessages } from '@/lib/data-manager';
+import { userMessages, loadData } from '@/lib/data-manager';
 import { LayoutDashboard, Users, CreditCard, BookCopy, Settings, MessageSquare } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { mockAdminUser } from '@/lib/placeholder-data';
+import { useEffect, useState } from 'react';
+import type { Message } from '@/lib/types';
 
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-    const unreadMessages = userMessages.filter(m => !m.isRead).length;
+    const [messages, setMessages] = useState<Message[]>([]);
+
+    useEffect(() => {
+        loadData();
+        setMessages([...userMessages]);
+    }, []);
+
+    const unreadMessages = messages.filter(m => !m.isRead).length;
 
   const navItems = [
     {
