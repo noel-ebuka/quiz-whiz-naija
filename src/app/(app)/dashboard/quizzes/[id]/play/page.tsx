@@ -4,20 +4,23 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { allQuizzes, quizQuestions } from '@/lib/placeholder-data';
+import { allQuizzes, quizQuestions, loadData } from '@/lib/data-manager';
 import { notFound, useRouter } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Check, X, Clock, Hourglass, Ban } from 'lucide-react';
 import { isAfter, differenceInSeconds } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { PointsCalculator } from '@/lib/scoring';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import type { Quiz } from '@/lib/types';
 
 const QUESTION_TIME_SECONDS = 15;
 
 export default function QuizPlayPage({ params }: { params: { id: string } }) {
   const router = useRouter();
-  const quiz = allQuizzes.find((q) => q.id === params.id);
   const { toast } = useToast();
+  
+  const [quiz, setQuiz] = useState<Quiz | undefined>(undefined);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
@@ -32,8 +35,10 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
   const pointsCalculator = useMemo(() => new PointsCalculator(), []);
 
   useEffect(() => {
+    loadData();
+    setQuiz(allQuizzes.find((q) => q.id === params.id));
     setIsClient(true);
-  }, []);
+  }, [params.id]);
 
   const handleNextQuestion = useCallback(() => {
     if (isAnswered) return; // Prevent moving on if already handled
@@ -45,7 +50,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     setSelectedAnswer(null);
     setTimeLeft(QUESTION_TIME_SECONDS);
 
-    if (currentQuestionIndex < quiz!.questionCount - 1) {
+    if (quiz && currentQuestionIndex < quiz.questionCount - 1) {
       setCurrentQuestionIndex((prev) => prev + 1);
     } else {
       toast({
@@ -99,7 +104,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
 
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.hidden && quizStarted && currentQuestionIndex < quiz!.questionCount && !isDisqualified) {
+      if (document.hidden && quizStarted && quiz && currentQuestionIndex < quiz.questionCount && !isDisqualified) {
         setIsDisqualified(true);
         toast({
           variant: 'destructive',
@@ -116,12 +121,13 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     };
   }, [quizStarted, currentQuestionIndex, quiz, toast, isDisqualified]);
 
-  if (!quiz) {
-    notFound();
+  if (!isClient || !quiz) {
+     return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>;
   }
+  
+  const questionsForQuiz = quizQuestions.filter(q => q.quizId === quiz.id);
 
-  // Check for sufficient questions
-  if (quizQuestions.length < quiz.questionCount) {
+  if (questionsForQuiz.length < quiz.questionCount) {
     return (
         <div className="flex items-center justify-center min-h-[60vh]">
             <Alert variant="destructive" className="max-w-lg">
@@ -133,7 +139,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     )
   }
   
-  if (!isClient || !quizStarted) {
+  if (!quizStarted) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <Card className="w-full max-w-lg text-center p-8">
@@ -155,7 +161,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     )
   }
 
-  const currentQuestion = quizQuestions[currentQuestionIndex];
+  const currentQuestion = questionsForQuiz[currentQuestionIndex];
   const progress = ((currentQuestionIndex) / quiz.questionCount) * 100;
 
   const handleAnswer = (option: string) => {
@@ -244,6 +250,21 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
       </div>
     );
   }
+  
+  if (!currentQuestion) {
+      return (
+         <div className="flex items-center justify-center min-h-[60vh]">
+            <Card className="w-full max-w-lg text-center">
+              <CardHeader>
+                <CardTitle>Loading Question...</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                 <LoadingSpinner />
+              </CardContent>
+            </Card>
+        </div>
+      )
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -290,5 +311,3 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
-
-

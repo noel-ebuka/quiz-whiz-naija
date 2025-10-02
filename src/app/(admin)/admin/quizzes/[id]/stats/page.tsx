@@ -1,29 +1,53 @@
 
+'use client';
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { allQuizzes, allUsers } from '@/lib/data-manager';
+import { allQuizzes, allUsers, loadData } from '@/lib/data-manager';
 import { notFound } from 'next/navigation';
-import { Trophy, CheckCircle, XCircle } from 'lucide-react';
+import { Trophy, CheckCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { Quiz } from '@/lib/types';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 export default function QuizStatsPage({ params }: { params: { id: string } }) {
-  const quiz = allQuizzes.find((q) => q.id === params.id);
+  const [quiz, setQuiz] = useState<Quiz | undefined>(undefined);
+  const [leaderboard, setLeaderboard] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    loadData();
+    const foundQuiz = allQuizzes.find((q) => q.id === params.id);
+    if (foundQuiz) {
+      setQuiz(foundQuiz);
+      
+      const mockLeaderboard = allUsers
+        .slice(0, Math.min(allUsers.length, 10)) // Take up to 10 users
+        .map((user, index) => ({
+          rank: index + 1,
+          username: user.username,
+          score: Math.floor(Math.random() * (foundQuiz.questionCount + 1)),
+          completedAt: new Date(new Date(foundQuiz.quizStart).getTime() + (index + 1) * 60000).toISOString(),
+        }))
+        .sort((a, b) => b.score - a.score || new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime())
+        .map((user, index) => ({...user, rank: index + 1})); // Re-assign rank after sorting
+
+      setLeaderboard(mockLeaderboard);
+    }
+    setIsLoading(false);
+  }, [params.id]);
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center h-full">
+        <LoadingSpinner />
+      </div>
+    );
+  }
 
   if (!quiz) {
     notFound();
   }
-
-  // Mock data for leaderboard
-  const leaderboard = allUsers
-    .slice(0, Math.min(allUsers.length, 10)) // Take up to 10 users
-    .map((user, index) => ({
-      rank: index + 1,
-      username: user.username,
-      score: Math.floor(Math.random() * (quiz.questionCount + 1)),
-      completedAt: new Date(new Date(quiz.quizStart).getTime() + (index + 1) * 60000).toISOString(),
-    }))
-    .sort((a, b) => b.score - a.score || new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime())
-    .map((user, index) => ({...user, rank: index + 1})); // Re-assign rank after sorting
-
 
   return (
     <Card>
