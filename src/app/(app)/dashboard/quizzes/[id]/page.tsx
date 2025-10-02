@@ -4,19 +4,19 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { allQuizzes, allUsers, userTransactions, saveData, loadData } from '@/lib/data-manager';
+import { allQuizzes, allUsers, userTransactions, userNotifications, saveData, loadData } from '@/lib/data-manager';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Clock, Users, Trophy, Hash, HelpCircle, Calendar, ShieldCheck, Wallet, Loader2 } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { format } from 'date-fns';
+import { format, subMinutes } from 'date-fns';
 import { Countdown } from '@/components/countdown';
 import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 export default function QuizLobbyPage({ params }: { params: { id: string } }) {
-  const [quiz, setQuiz] = useState(allQuizzes.find((q) => q.id === params.id));
+  const [quiz, setQuiz] = useState<typeof allQuizzes[0] | undefined>(undefined);
   const { toast } = useToast();
   const [isJoining, setIsJoining] = useState(false);
   const [hasJoined, setHasJoined] = useState(false);
@@ -28,6 +28,8 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
     if (userId) {
       const currentUser = allUsers.find(u => u.id === userId);
       setUser(currentUser || null);
+       const alreadyJoined = userTransactions.some(t => t.userId === userId && t.quizId === params.id && t.type === 'Entry Fee');
+      setHasJoined(alreadyJoined);
     }
     setQuiz(allQuizzes.find((q) => q.id === params.id));
   }, [params]);
@@ -60,15 +62,18 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
     setIsJoining(true);
     
     setTimeout(() => {
+      // Deduct balance
       const userIndex = allUsers.findIndex(u => u.id === user.id);
       if (userIndex > -1) {
         allUsers[userIndex].balance -= quiz.entryFee;
         setUser({...allUsers[userIndex]});
       }
       
+      // Create transaction record
       userTransactions.unshift({
         id: `tx-join-${Date.now()}`,
         userId: user.id,
+        quizId: quiz.id,
         amount: -quiz.entryFee,
         type: 'Entry Fee',
         status: 'COMPLETED',
@@ -76,11 +81,41 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
         username: user.username,
       });
 
+      // Increment participant count
       const quizIndex = allQuizzes.findIndex(q => q.id === quiz.id);
       if(quizIndex > -1) {
           allQuizzes[quizIndex].participants++;
           setQuiz({...allQuizzes[quizIndex]});
       }
+      
+      // Add notifications
+      const now = new Date();
+      const quizStartTime = new Date(quiz.quizStart);
+      
+      userNotifications.unshift({
+          id: `notif-joined-${quiz.id}-${user.id}`,
+          userId: user.id,
+          title: `Successfully joined "${quiz.title}"!`,
+          message: `You're all set. The quiz starts on ${format(quizStartTime, 'MMM d, h:mm a')}.`,
+          read: false,
+          createdAt: now.toISOString(),
+      });
+      userNotifications.unshift({
+          id: `notif-reminder-${quiz.id}-${user.id}`,
+          userId: user.id,
+          title: `"${quiz.title}" starts in 10 minutes!`,
+          message: `Get ready! The quiz is about to begin.`,
+          read: false,
+          createdAt: subMinutes(quizStartTime, 10).toISOString(),
+      });
+       userNotifications.unshift({
+          id: `notif-started-${quiz.id}-${user.id}`,
+          userId: user.id,
+          title: `"${quiz.title}" is starting now!`,
+          message: `The quiz is live. Head to the play area to compete. Good luck!`,
+          read: false,
+          createdAt: quizStartTime.toISOString(),
+      });
 
       saveData();
       setHasJoined(true);
@@ -162,14 +197,12 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
                     <AlertDescription>Registration for this quiz has ended. Check back for future quizzes!</AlertDescription>
                 </Alert>
             )}
-            {hasJoined && (
-                <Alert variant="default" className="border-green-500 bg-green-50 text-green-800">
-                    <AlertTitle>Successfully Joined! ✓</AlertTitle>
+            
+            {hasJoined && quiz.status !== 'LIVE' && (
+                <Alert variant="default" className="border-green-500 bg-green-50 text-green-800 text-center">
+                    <AlertTitle>✓ Successfully Joined!</AlertTitle>
                     <AlertDescription>
-                        You are registered for this quiz. You can proceed to the play area once the quiz starts.
-                        <Link href={`/dashboard/quizzes/${quiz.id}/play`} className="w-full mt-4">
-                            <Button className="w-full">Go to Quiz</Button>
-                        </Link>
+                       You are registered for this quiz.
                     </AlertDescription>
                 </Alert>
             )}
@@ -177,19 +210,31 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
             {canJoin && (
               <>
                 <h3 className="text-xl font-bold">Ready to Play?</h3>
-                  <Button size="lg" className="w-full" disabled={!hasSufficientBalance || isJoining} onClick={handleJoinQuiz}>
+                <Button size="lg" className="w-full" disabled={!hasSufficientBalance || isJoining} onClick={handleJoinQuiz}>
                     {isJoining && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     {isJoining ? 'Joining...' : `Join Quiz for ₦${quiz.entryFee.toLocaleString()}`}
-                  </Button>
-                 {!hasSufficientBalance ? (
+                </Button>
+                {!hasSufficientBalance && (
                     <p className="text-xs text-destructive text-center">
                         Insufficient balance. <Link href="/dashboard/wallet" className='underline'>Deposit funds</Link> to join.
                     </p>
-                 ) : (
-                    <p className="text-xs text-muted-foreground text-center">Your wallet balance will be checked and the fee will be deducted.</p>
-                 )}
+                )}
               </>
             )}
+
+            {hasJoined && quiz.status === 'LIVE' && (
+                <Link href={`/dashboard/quizzes/${quiz.id}/play`} className="w-full">
+                    <Button size="lg" className="w-full animate-pulse">Go to Quiz!</Button>
+                </Link>
+            )}
+
+             {hasJoined && quiz.status !== 'LIVE' && (
+                <Button size="lg" className="w-full" disabled>
+                    <Clock className="mr-2 h-4 w-4" />
+                    Quiz starts in <Countdown to={quiz.quizStart} />
+                </Button>
+            )}
+
           </div>
         </CardContent>
       </Card>

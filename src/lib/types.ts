@@ -43,6 +43,7 @@ export type Question = {
 export type Transaction = {
   id: string;
   userId: string; // Corrected from user_id
+  quizId?: string; // For entry fees
   amount: number;
   transactionHash?: string;
   status: 'PENDING' | 'USER_CONFIRMED' | 'COMPLETED' | 'FAILED' | 'TIMEOUT_EXPIRED' | 'REJECTED';

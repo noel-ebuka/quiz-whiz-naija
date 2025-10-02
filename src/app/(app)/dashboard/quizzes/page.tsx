@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { allQuizzes, type Quiz, loadData } from '@/lib/data-manager';
-import { ArrowRight, Users, CheckCircle, Clock, XCircle, BarChart2 } from 'lucide-react';
+import { ArrowRight, Users, CheckCircle, Clock, XCircle, BarChart2, List } from 'lucide-react';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 
@@ -99,12 +99,20 @@ export default function QuizzesPage() {
 
     return (
         <div className="space-y-6">
-             <div>
-              <h2 className="text-2xl font-bold tracking-tight font-headline">Available Quizzes</h2>
-              <p className="text-muted-foreground">Find a quiz and test your knowledge.</p>
+            <div className="flex flex-row items-center justify-between">
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight font-headline">Available Quizzes</h2>
+                <p className="text-muted-foreground">Find a quiz and test your knowledge.</p>
+              </div>
+              <Link href="/dashboard/quizzes/my-quizzes">
+                <Button variant="outline">
+                  <List className="mr-2 h-4 w-4" />
+                  My Quizzes
+                </Button>
+              </Link>
             </div>
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {quizzes.map((quiz) => (
+                {quizzes.filter(q => q.status !== 'DRAFT').map((quiz) => (
                     <QuizCard key={quiz.id} quiz={quiz} />
                 ))}
             </div>
