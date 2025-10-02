@@ -1,5 +1,6 @@
 
-import type { User, Quiz, Transaction, Notification, Message } from './types';
+
+import type { User, Quiz, Transaction, Notification, Message, Question, LeaderboardEntry } from './types';
 
 export const platformStats = {
   totalUsers: 0,
@@ -85,8 +86,10 @@ export let allUsers: User[] = [
 
 export let pendingTransactions: Transaction[] = [];
 
-export const quizQuestions = [];
+export const quizQuestions: Question[] = [];
 
 export let userNotifications: Notification[] = [];
 
 export let userMessages: Message[] = [];
+
+export let leaderboardEntries: LeaderboardEntry[] = [];

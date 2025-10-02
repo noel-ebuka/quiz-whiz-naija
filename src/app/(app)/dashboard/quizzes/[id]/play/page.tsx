@@ -1,10 +1,11 @@
 
+
 'use client';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { allQuizzes, quizQuestions, loadData, allUsers, userTransactions, saveData } from '@/lib/data-manager';
+import { allQuizzes, quizQuestions, loadData, allUsers, userTransactions, leaderboardEntries, saveData } from '@/lib/data-manager';
 import { notFound, useRouter } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Check, X, Clock, Hourglass, Ban, RefreshCw } from 'lucide-react';
@@ -33,6 +34,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
   const [isDisqualified, setIsDisqualified] = useState(false);
   const [isClient, setIsClient] = useState(false);
   const [isRetaking, setIsRetaking] = useState(false);
+  const [quizComplete, setQuizComplete] = useState(false);
 
 
   const pointsCalculator = useMemo(() => new PointsCalculator(), []);
@@ -47,6 +49,34 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     setIsClient(true);
   }, [params.id]);
 
+  const completeQuiz = useCallback((finalScore: number) => {
+    if (!user || !quiz) return;
+
+    const existingEntryIndex = leaderboardEntries.findIndex(e => e.userId === user.id && e.quizId === quiz.id);
+
+    if (existingEntryIndex > -1) {
+        leaderboardEntries[existingEntryIndex].score = finalScore;
+        leaderboardEntries[existingEntryIndex].completedAt = new Date().toISOString();
+    } else {
+        leaderboardEntries.push({
+            quizId: quiz.id,
+            userId: user.id,
+            username: user.username,
+            score: finalScore,
+            completedAt: new Date().toISOString()
+        });
+    }
+
+    saveData();
+    setQuizComplete(true);
+
+    toast({
+        title: 'Quiz Completed!',
+        description: `You finished with a score of ${finalScore.toFixed(2)} points`,
+    });
+  }, [user, quiz, toast]);
+
+
   const handleNextQuestion = useCallback(() => {
     if (isAnswered) return; // Prevent moving on if already handled
     
@@ -60,13 +90,9 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     if (quiz && currentQuestionIndex < quiz.questionCount - 1) {
       setCurrentQuestionIndex((prev) => prev + 1);
     } else {
-      toast({
-        title: 'Quiz Completed!',
-        description: `You finished with ${score} points`,
-      });
-      setCurrentQuestionIndex((prev) => prev + 1); // To show completion screen
+        completeQuiz(score);
     }
-  }, [currentQuestionIndex, isAnswered, quiz, score, toast]);
+  }, [currentQuestionIndex, isAnswered, quiz, score, completeQuiz]);
 
 
   useEffect(() => {
@@ -98,7 +124,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
 
 
   useEffect(() => {
-    if (!quizStarted || isAnswered || isDisqualified) return;
+    if (!quizStarted || isAnswered || isDisqualified || quizComplete) return;
     if (timeLeft === 0) {
       handleNextQuestion();
       return;
@@ -107,7 +133,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
       setTimeLeft((prev) => prev - 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, [timeLeft, isAnswered, quizStarted, handleNextQuestion, isDisqualified]);
+  }, [timeLeft, isAnswered, quizStarted, handleNextQuestion, isDisqualified, quizComplete]);
 
   useEffect(() => {
     const handleVisibilityChange = () => {
@@ -135,6 +161,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     setSelectedAnswer(null);
     setIsAnswered(false);
     setTimeLeft(QUESTION_TIME_SECONDS);
+    setQuizComplete(false);
   }
 
   const handleRetakeQuiz = () => {
@@ -240,9 +267,11 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
         difficulty: 'MEDIUM', // This can be dynamic in the future
         streakCount: streak
     });
-
+    
+    let updatedScore = score;
     if (isCorrect) {
-        setScore((prev) => prev + scoreResult.points);
+        updatedScore = score + scoreResult.points;
+        setScore(updatedScore);
         setStreak((prev) => prev + 1);
     } else {
         setStreak(0);
@@ -256,11 +285,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
          if (currentQuestionIndex < quiz.questionCount - 1) {
             setCurrentQuestionIndex((prev) => prev + 1);
         } else {
-             toast({
-                title: 'Quiz Completed!',
-                description: `You finished with a score of ${(score + scoreResult.points).toFixed(2)} points`,
-            });
-            setCurrentQuestionIndex((prev) => prev + 1);
+            completeQuiz(updatedScore);
         }
     }, 1500);
   };
@@ -293,7 +318,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     );
   }
 
-  if (currentQuestionIndex >= quiz.questionCount) {
+  if (quizComplete) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <Card className="w-full max-w-lg text-center">

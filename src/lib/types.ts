@@ -1,4 +1,5 @@
 
+
 export type User = {
   id: string;
   username: string;
@@ -37,7 +38,7 @@ export type Question = {
   questionText: string; // Corrected from question_text
   options: { [key: string]: string }; // e.g. { A: 'Option A', B: 'Option B' }
   correctAnswer: string; // Corrected from correct_answer, e.g. 'A'
-  createdAt: string; // Corrected from created_at
+  createdAt?: string; // Corrected from created_at
 };
 
 export type Transaction = {
@@ -98,4 +99,12 @@ export type Message = {
         body: string;
         createdAt: string;
     }[];
+};
+
+export type LeaderboardEntry = {
+    quizId: string;
+    userId: string;
+    username: string;
+    score: number;
+    completedAt: string;
 };

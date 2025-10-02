@@ -1,8 +1,9 @@
 
+
 'use client';
 
-import { allUsers as initialUsers, allQuizzes as initialQuizzes, userTransactions as initialUserTransactions, pendingTransactions as initialPendingTransactions, userNotifications as initialUserNotifications, userMessages as initialUserMessages, platformStats as initialPlatformStats, quizQuestions as initialQuizQuestions } from '@/lib/placeholder-data';
-import type { User, Quiz, Transaction, Notification, Message, Question } from './types';
+import { allUsers as initialUsers, allQuizzes as initialQuizzes, userTransactions as initialUserTransactions, pendingTransactions as initialPendingTransactions, userNotifications as initialUserNotifications, userMessages as initialUserMessages, platformStats as initialPlatformStats, quizQuestions as initialQuizQuestions, leaderboardEntries as initialLeaderboardEntries } from '@/lib/placeholder-data';
+import type { User, Quiz, Transaction, Notification, Message, Question, LeaderboardEntry } from './types';
 
 let allUsers: User[] = [];
 let allQuizzes: Quiz[] = [];
@@ -11,6 +12,7 @@ let pendingTransactions: Transaction[] = [];
 let userNotifications: Notification[] = [];
 let userMessages: Message[] = [];
 let quizQuestions: Question[] = [];
+let leaderboardEntries: LeaderboardEntry[] = [];
 let platformStats = {...initialPlatformStats};
 
 
@@ -42,6 +44,9 @@ function loadData() {
 
         const storedQuizQuestions = localStorage.getItem('quizQuestions');
         quizQuestions = storedQuizQuestions ? JSON.parse(storedQuizQuestions) : [...initialQuizQuestions];
+        
+        const storedLeaderboardEntries = localStorage.getItem('leaderboardEntries');
+        leaderboardEntries = storedLeaderboardEntries ? JSON.parse(storedLeaderboardEntries) : [...initialLeaderboardEntries];
 
     } catch (error) {
         console.error("Failed to load data from localStorage", error);
@@ -52,6 +57,7 @@ function loadData() {
         userNotifications = [...initialUserNotifications];
         userMessages = [...initialUserMessages];
         quizQuestions = [...initialQuizQuestions];
+        leaderboardEntries = [...initialLeaderboardEntries];
         platformStats = {...initialPlatformStats};
     }
 }
@@ -67,6 +73,7 @@ function saveData() {
         localStorage.setItem('userMessages', JSON.stringify(userMessages));
         localStorage.setItem('quizQuestions', JSON.stringify(quizQuestions));
         localStorage.setItem('platformStats', JSON.stringify(platformStats));
+        localStorage.setItem('leaderboardEntries', JSON.stringify(leaderboardEntries));
     } catch (error) {
         console.error("Failed to save data to localStorage", error);
     }
@@ -85,6 +92,7 @@ export {
     userNotifications,
     userMessages,
     quizQuestions,
+    leaderboardEntries,
     platformStats,
     saveData,
     loadData

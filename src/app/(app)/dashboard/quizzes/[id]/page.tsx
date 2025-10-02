@@ -1,4 +1,5 @@
 
+
 'use client'
 
 import { useState, useEffect } from 'react';
@@ -6,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { allQuizzes, allUsers, userTransactions, userNotifications, saveData, loadData } from '@/lib/data-manager';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Clock, Users, Trophy, Hash, HelpCircle, Calendar, ShieldCheck, Wallet, Loader2 } from 'lucide-react';
+import { Clock, Users, Trophy, Hash, HelpCircle, Calendar, ShieldCheck, Wallet, Loader2, BarChart } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { format, subMinutes, isAfter } from 'date-fns';
@@ -152,7 +153,7 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
   }
 
   return (
-    <div className="container mx-auto max-w-4xl">
+    <div className="container mx-auto max-w-4xl space-y-6">
       <Card>
         <CardHeader>
           <CardTitle className="text-3xl font-headline">{quiz.title}</CardTitle>
@@ -201,7 +202,7 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
                     <Clock className="h-5 w-5 text-primary" />
                      <div>
                         <span className="font-semibold">Quiz Starts</span>
-                        <p>{format(new Date(quiz.quizStart), 'MMM d, yyyy h:mm a')}</p>
+                        <p>{format(new Date(quiz.quizStart), 'MMM d, yyyy h-mm a')}</p>
                          <div className="text-xs text-muted-foreground">(in <Countdown to={quiz.quizStart} />)</div>
                     </div>
                 </div>
@@ -261,6 +262,14 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
           </div>
         </CardContent>
       </Card>
+      <div className="text-center">
+        <Link href={`/dashboard/quizzes/${quiz.id}/leaderboard`}>
+            <Button variant="outline">
+                <BarChart className="mr-2 h-4 w-4" />
+                View Leaderboard
+            </Button>
+        </Link>
+      </div>
     </div>
   );
 }
