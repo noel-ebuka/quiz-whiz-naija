@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -13,7 +14,7 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-export const QuizQuestionSchema = z.object({
+const QuizQuestionSchema = z.object({
   questionText: z.string().describe('The text of the quiz question.'),
   options: z.object({
     A: z.string(),
@@ -23,7 +24,6 @@ export const QuizQuestionSchema = z.object({
   }).describe('The multiple-choice options for the question.'),
   correctAnswer: z.enum(['A', 'B', 'C', 'D']).describe('The key of the correct option (A, B, C, or D).'),
 });
-export type QuizQuestion = z.infer<typeof QuizQuestionSchema>;
 
 const QuizQuestionSuggestionInputSchema = z.object({
   category: z.string().describe('The primary category of the quiz, e.g., Nigerian History, Current Affairs.'),

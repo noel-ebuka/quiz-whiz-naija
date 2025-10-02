@@ -18,7 +18,7 @@ import { useTransition, useState, useEffect } from 'react';
 import { suggestQuestionAction } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { QuizQuestion, QuizQuestionSchema } from '@/ai/flows/quiz-question-suggestion';
+import type { QuizQuestionSuggestionOutput } from '@/ai/flows/quiz-question-suggestion';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const topicHierarchy = {
@@ -42,6 +42,17 @@ const topicHierarchy = {
 };
 topicHierarchy.General = Object.values(topicHierarchy).flat().filter(topic => topic.length > 0);
 
+const QuizQuestionSchema = z.object({
+  questionText: z.string().describe('The text of the quiz question.'),
+  options: z.object({
+    A: z.string(),
+    B: z.string(),
+    C: z.string(),
+    D: z.string(),
+  }).describe('The multiple-choice options for the question.'),
+  correctAnswer: z.enum(['A', 'B', 'C', 'D']).describe('The key of the correct option (A, B, C, or D).'),
+});
+type QuizQuestion = z.infer<typeof QuizQuestionSchema>;
 
 const quizFormSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters.'),
@@ -93,9 +104,11 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
           aiSubTopics: [],
           difficulty: 'MEDIUM',
           questions: [],
-          entryStart: new Date(),
         }),
         participantLimit: defaultValues?.participantLimitType === 'limited' ? defaultValues.participantLimit : 100,
+        entryStart: defaultValues?.entryStart ? new Date(defaultValues.entryStart) : new Date(),
+        entryEnd: defaultValues?.entryEnd ? new Date(defaultValues.entryEnd) : undefined,
+        quizStart: defaultValues?.quizStart ? new Date(defaultValues.quizStart) : undefined,
       };
       setFormDefaultValues(initialValues);
   }, [defaultValues]);
