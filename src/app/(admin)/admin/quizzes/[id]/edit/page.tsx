@@ -15,8 +15,10 @@ export default function EditQuizPage({ params }: { params: { id: string } }) {
 
   useEffect(() => {
     loadData();
-    const foundQuiz = allQuizzes.find((q) => q.id === params.id);
-    setQuiz(foundQuiz);
+    if (params) {
+      const foundQuiz = allQuizzes.find((q) => q.id === params.id);
+      setQuiz(foundQuiz);
+    }
     setIsLoading(false);
   }, [params]);
 

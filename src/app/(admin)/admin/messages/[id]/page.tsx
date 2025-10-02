@@ -19,9 +19,11 @@ export default function MessageConversationPage({ params }: { params: { id: stri
   const { toast } = useToast();
 
   useEffect(() => {
-    const currentMessage = userMessages.find(m => m.id === params.id);
-    if(currentMessage) {
-        setMessage(currentMessage);
+    if (params) {
+        const currentMessage = userMessages.find(m => m.id === params.id);
+        if(currentMessage) {
+            setMessage(currentMessage);
+        }
     }
   }, [params]);
 

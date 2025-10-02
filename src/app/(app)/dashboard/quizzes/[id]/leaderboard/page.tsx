@@ -18,16 +18,18 @@ export default function LeaderboardPage({ params }: { params: { id: string } }) 
 
   useEffect(() => {
     loadData();
-    const foundQuiz = allQuizzes.find((q) => q.id === params.id);
-    if (foundQuiz) {
-      setQuiz(foundQuiz);
-      const entriesForQuiz = leaderboardEntries
-        .filter(entry => entry.quizId === params.id)
-        .sort((a, b) => b.score - a.score);
-      setLeaderboard(entriesForQuiz);
+    if (params) {
+      const foundQuiz = allQuizzes.find((q) => q.id === params.id);
+      if (foundQuiz) {
+        setQuiz(foundQuiz);
+        const entriesForQuiz = leaderboardEntries
+          .filter(entry => entry.quizId === params.id)
+          .sort((a, b) => b.score - a.score);
+        setLeaderboard(entriesForQuiz);
+      }
     }
     setIsLoading(false);
-  }, [params.id]);
+  }, [params]);
 
   if (isLoading) {
     return (

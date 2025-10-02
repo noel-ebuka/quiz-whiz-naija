@@ -32,16 +32,20 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
     if (userId) {
       const currentUser = allUsers.find(u => u.id === userId);
       setUser(currentUser || null);
+      if (params) {
        const alreadyJoined = userTransactions.some(t => t.userId === userId && t.quizId === params.id && t.type === 'Entry Fee');
-      setHasJoined(alreadyJoined);
+        setHasJoined(alreadyJoined);
+      }
     }
-    const currentQuiz = allQuizzes.find((q) => q.id === params.id)
-    setQuiz(currentQuiz);
+    if (params) {
+      const currentQuiz = allQuizzes.find((q) => q.id === params.id)
+      setQuiz(currentQuiz);
 
-    if (currentQuiz) {
-        setIsQuizTime(isAfter(new Date(), new Date(currentQuiz.quizStart)));
+      if (currentQuiz) {
+          setIsQuizTime(isAfter(new Date(), new Date(currentQuiz.quizStart)));
+      }
     }
-  }, [params.id]);
+  }, [params]);
 
   useEffect(() => {
     if(!quiz) return;

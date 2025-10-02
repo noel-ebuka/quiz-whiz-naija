@@ -17,22 +17,24 @@ export default function QuizStatsPage({ params }: { params: { id: string } }) {
 
   useEffect(() => {
     loadData();
-    const foundQuiz = allQuizzes.find((q) => q.id === params.id);
-    if (foundQuiz) {
-      setQuiz(foundQuiz);
-      
-      const mockLeaderboard = allUsers
-        .slice(0, Math.min(allUsers.length, 10)) // Take up to 10 users
-        .map((user, index) => ({
-          rank: index + 1,
-          username: user.username,
-          score: Math.floor(Math.random() * (foundQuiz.questionCount + 1)),
-          completedAt: new Date(new Date(foundQuiz.quizStart).getTime() + (index + 1) * 60000).toISOString(),
-        }))
-        .sort((a, b) => b.score - a.score || new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime())
-        .map((user, index) => ({...user, rank: index + 1})); // Re-assign rank after sorting
+    if (params) {
+      const foundQuiz = allQuizzes.find((q) => q.id === params.id);
+      if (foundQuiz) {
+        setQuiz(foundQuiz);
+        
+        const mockLeaderboard = allUsers
+          .slice(0, Math.min(allUsers.length, 10)) // Take up to 10 users
+          .map((user, index) => ({
+            rank: index + 1,
+            username: user.username,
+            score: Math.floor(Math.random() * (foundQuiz.questionCount + 1)),
+            completedAt: new Date(new Date(foundQuiz.quizStart).getTime() + (index + 1) * 60000).toISOString(),
+          }))
+          .sort((a, b) => b.score - a.score || new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime())
+          .map((user, index) => ({...user, rank: index + 1})); // Re-assign rank after sorting
 
-      setLeaderboard(mockLeaderboard);
+        setLeaderboard(mockLeaderboard);
+      }
     }
     setIsLoading(false);
   }, [params]);

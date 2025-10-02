@@ -45,9 +45,11 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     if (userId) {
       setUser(allUsers.find(u => u.id === userId) || null);
     }
-    setQuiz(allQuizzes.find((q) => q.id === params.id));
+    if (params) {
+      setQuiz(allQuizzes.find((q) => q.id === params.id));
+    }
     setIsClient(true);
-  }, [params.id]);
+  }, [params]);
 
   const completeQuiz = useCallback((finalScore: number) => {
     if (!user || !quiz) return;
