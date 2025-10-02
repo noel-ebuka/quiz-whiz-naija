@@ -5,12 +5,12 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { allQuizzes, allUsers, userTransactions, userNotifications, saveData, loadData } from '@/lib/data-manager';
+import { allQuizzes, allUsers, userTransactions, userNotifications, saveData, loadData, leaderboardEntries } from '@/lib/data-manager';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Clock, Users, Trophy, Hash, HelpCircle, Calendar, ShieldCheck, Wallet, Loader2, BarChart } from 'lucide-react';
+import { Clock, Users, Trophy, Hash, HelpCircle, Calendar, ShieldCheck, Wallet, Loader2, BarChart, RefreshCw } from 'lucide-react';
 import { notFound, useParams } from 'next/navigation';
 import Link from 'next/link';
-import { format, subMinutes, isAfter } from 'date-fns';
+import { format, isAfter } from 'date-fns';
 import { Countdown } from '@/components/countdown';
 import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
@@ -25,18 +25,23 @@ export default function QuizLobbyPage() {
   const [user, setUser] = useState<User | null>(null);
   const [isClient, setIsClient] = useState(false);
   const [isQuizTime, setIsQuizTime] = useState(false);
+  const [hasCompleted, setHasCompleted] = useState(false);
 
   useEffect(() => {
     setIsClient(true);
     loadData();
     const userId = localStorage.getItem('loggedInUserId');
-    const quizId = params.id as string;
+    const quizId = params?.id as string;
 
     if (userId && quizId) {
       const currentUser = allUsers.find(u => u.id === userId);
       setUser(currentUser || null);
+      
       const alreadyJoined = userTransactions.some(t => t.userId === userId && t.quizId === quizId && t.type === 'Entry Fee');
       setHasJoined(alreadyJoined);
+
+      const alreadyCompleted = leaderboardEntries.some(e => e.userId === userId && e.quizId === quizId);
+      setHasCompleted(alreadyCompleted);
       
       const currentQuiz = allQuizzes.find((q) => q.id === quizId)
       setQuiz(currentQuiz);
@@ -127,22 +132,6 @@ export default function QuizLobbyPage() {
           message: `You're all set. The quiz starts on ${format(quizStartTime, 'MMM d, h:mm a')}.`,
           read: false,
           createdAt: now.toISOString(),
-      });
-      userNotifications.unshift({
-          id: `notif-reminder-${quiz.id}-${user.id}`,
-          userId: user.id,
-          title: `"${quiz.title}" starts in 10 minutes!`,
-          message: `Get ready! The quiz is about to begin.`,
-          read: false,
-          createdAt: subMinutes(quizStartTime, 10).toISOString(),
-      });
-       userNotifications.unshift({
-          id: `notif-started-${quiz.id}-${user.id}`,
-          userId: user.id,
-          title: `"${quiz.title}" is starting now!`,
-          message: `The quiz is live. Head to the play area to compete. Good luck!`,
-          read: false,
-          createdAt: quizStartTime.toISOString(),
       });
 
       saveData();
@@ -250,9 +239,18 @@ export default function QuizLobbyPage() {
               </>
             )}
 
-            {hasJoined && isQuizTime && (
+            {hasJoined && isQuizTime && !hasCompleted && (
                 <Link href={`/dashboard/quizzes/${quiz.id}/play`} className="w-full">
                     <Button size="lg" className="w-full animate-pulse">Start Quiz!</Button>
+                </Link>
+            )}
+            
+            {hasCompleted && (
+                 <Link href={`/dashboard/quizzes/${quiz.id}/play`} className="w-full">
+                    <Button size="lg" variant="secondary" className="w-full">
+                        <RefreshCw className="mr-2 h-4 w-4" />
+                        Retake Quiz
+                    </Button>
                 </Link>
             )}
 
@@ -277,5 +275,3 @@ export default function QuizLobbyPage() {
     </div>
   );
 }
-
-    
