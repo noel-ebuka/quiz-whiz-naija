@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { allQuizzes, allUsers, userTransactions, userNotifications, saveData, loadData } from '@/lib/data-manager';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Clock, Users, Trophy, Hash, HelpCircle, Calendar, ShieldCheck, Wallet, Loader2, BarChart } from 'lucide-react';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { format, subMinutes, isAfter } from 'date-fns';
 import { Countdown } from '@/components/countdown';
@@ -16,7 +16,8 @@ import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
-export default function QuizLobbyPage({ params }: { params: { id: string } }) {
+export default function QuizLobbyPage() {
+  const params = useParams();
   const [quiz, setQuiz] = useState<typeof allQuizzes[0] | undefined>(undefined);
   const { toast } = useToast();
   const [isJoining, setIsJoining] = useState(false);
@@ -29,13 +30,15 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
     setIsClient(true);
     loadData();
     const userId = localStorage.getItem('loggedInUserId');
-    if (userId && params) {
+    const quizId = params.id as string;
+
+    if (userId && quizId) {
       const currentUser = allUsers.find(u => u.id === userId);
       setUser(currentUser || null);
-      const alreadyJoined = userTransactions.some(t => t.userId === userId && t.quizId === params.id && t.type === 'Entry Fee');
+      const alreadyJoined = userTransactions.some(t => t.userId === userId && t.quizId === quizId && t.type === 'Entry Fee');
       setHasJoined(alreadyJoined);
       
-      const currentQuiz = allQuizzes.find((q) => q.id === params.id)
+      const currentQuiz = allQuizzes.find((q) => q.id === quizId)
       setQuiz(currentQuiz);
 
       if (currentQuiz) {
@@ -274,3 +277,5 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
+
+    
