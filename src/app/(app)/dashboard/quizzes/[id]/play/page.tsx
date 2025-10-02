@@ -15,8 +15,18 @@ import { PointsCalculator } from '@/lib/scoring';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import type { Quiz, User, Question } from '@/lib/types';
 import Link from 'next/link';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
-const QUESTION_TIME_SECONDS = 15;
 
 // Fisher-Yates shuffle algorithm
 function shuffleArray<T>(array: T[]): T[] {
@@ -42,7 +52,7 @@ export default function QuizPlayPage() {
   const [isAnswered, setIsAnswered] = useState(false);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(QUESTION_TIME_SECONDS);
+  const [timeLeft, setTimeLeft] = useState(0);
   const [quizStarted, setQuizStarted] = useState(false);
   const [timeUntilStart, setTimeUntilStart] = useState(0);
   const [isDisqualified, setIsDisqualified] = useState(false);
@@ -95,11 +105,12 @@ export default function QuizPlayPage() {
     }
     const quizId = params?.id;
     if (quizId) {
-      const currentQuiz = allQuizzes.find((q) => q.id === quizId);
-      setQuiz(currentQuiz);
+      const currentQuiz = allQuizzes.find((q) => q.id === quizId as string);
       if (currentQuiz) {
-        const originalQuestions = quizQuestions.filter(q => q.quizId === currentQuiz.id);
-        shuffleQuiz(originalQuestions);
+          setQuiz(currentQuiz);
+          setTimeLeft(currentQuiz.timePerQuestion)
+          const originalQuestions = quizQuestions.filter(q => q.quizId === currentQuiz.id);
+          shuffleQuiz(originalQuestions);
       }
     }
     setIsClient(true);
@@ -141,7 +152,9 @@ export default function QuizPlayPage() {
     
     setIsAnswered(false);
     setSelectedAnswer(null);
-    setTimeLeft(QUESTION_TIME_SECONDS);
+    if(quiz) {
+        setTimeLeft(quiz.timePerQuestion);
+    }
 
     if (quiz && currentQuestionIndex < quiz.questionCount - 1) {
       setCurrentQuestionIndex((prev) => prev + 1);
@@ -216,7 +229,9 @@ export default function QuizPlayPage() {
     setStreak(0);
     setSelectedAnswer(null);
     setIsAnswered(false);
-    setTimeLeft(QUESTION_TIME_SECONDS);
+    if(quiz) {
+        setTimeLeft(quiz.timePerQuestion);
+    }
     setQuizComplete(false);
     
     if (quiz) {
@@ -317,12 +332,12 @@ export default function QuizPlayPage() {
     setSelectedAnswer(option);
     
     const isCorrect = option === currentQuestion.correctAnswer;
-    const timeTaken = (QUESTION_TIME_SECONDS - timeLeft) * 1000;
+    const timeTaken = (quiz.timePerQuestion - timeLeft) * 1000;
     
     const scoreResult = pointsCalculator.calculateQuestionScore({
         isCorrect,
         timeTaken,
-        totalTime: QUESTION_TIME_SECONDS * 1000,
+        totalTime: quiz.timePerQuestion * 1000,
         difficulty: 'MEDIUM', // This can be dynamic in the future
         streakCount: streak
     });
@@ -340,7 +355,7 @@ export default function QuizPlayPage() {
     setTimeout(() => {
         setIsAnswered(false);
         setSelectedAnswer(null);
-        setTimeLeft(QUESTION_TIME_SECONDS);
+        setTimeLeft(quiz.timePerQuestion);
          if (currentQuestionIndex < quiz.questionCount - 1) {
             setCurrentQuestionIndex((prev) => prev + 1);
         } else {
@@ -394,10 +409,29 @@ export default function QuizPlayPage() {
                 <Link href={`/dashboard/quizzes/${quiz.id}/leaderboard`}>
                     <Button variant='outline'><BarChart className="mr-2 h-4 w-4" /> View Leaderboard</Button>
                 </Link>
-                <Button variant="secondary" onClick={handleRetakeQuiz} disabled={isRetaking}>
-                    {isRetaking ? <LoadingSpinner /> : <RefreshCw className="mr-2 h-4 w-4" />}
-                    Retake Quiz (₦{(quiz.entryFee * 2).toLocaleString()})
-                </Button>
+                <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button variant="secondary" disabled={isRetaking}>
+                            {isRetaking ? <LoadingSpinner /> : <RefreshCw className="mr-2 h-4 w-4" />}
+                            Retake Quiz
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Confirm Quiz Retake</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Are you sure you want to retake this quiz? A fee of ₦{(quiz.entryFee * 2).toLocaleString()} will be deducted from your wallet. This action cannot be undone.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleRetakeQuiz}>
+                                Confirm Retake
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+
             </div>
           </CardContent>
         </Card>
@@ -465,9 +499,5 @@ export default function QuizPlayPage() {
     </div>
   );
 }
-
-    
-
-    
 
     
