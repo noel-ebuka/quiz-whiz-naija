@@ -4,15 +4,15 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { allQuizzes, quizQuestions, loadData } from '@/lib/data-manager';
+import { allQuizzes, quizQuestions, loadData, allUsers, userTransactions, saveData } from '@/lib/data-manager';
 import { notFound, useRouter } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Check, X, Clock, Hourglass, Ban } from 'lucide-react';
+import { Check, X, Clock, Hourglass, Ban, RefreshCw } from 'lucide-react';
 import { isAfter, differenceInSeconds } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { PointsCalculator } from '@/lib/scoring';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import type { Quiz } from '@/lib/types';
+import type { Quiz, User } from '@/lib/types';
 
 const QUESTION_TIME_SECONDS = 15;
 
@@ -21,6 +21,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
   const { toast } = useToast();
   
   const [quiz, setQuiz] = useState<Quiz | undefined>(undefined);
+  const [user, setUser] = useState<User | null>(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
@@ -31,11 +32,17 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
   const [timeUntilStart, setTimeUntilStart] = useState(0);
   const [isDisqualified, setIsDisqualified] = useState(false);
   const [isClient, setIsClient] = useState(false);
+  const [isRetaking, setIsRetaking] = useState(false);
+
 
   const pointsCalculator = useMemo(() => new PointsCalculator(), []);
 
   useEffect(() => {
     loadData();
+    const userId = localStorage.getItem('loggedInUserId');
+    if (userId) {
+      setUser(allUsers.find(u => u.id === userId) || null);
+    }
     setQuiz(allQuizzes.find((q) => q.id === params.id));
     setIsClient(true);
   }, [params]);
@@ -120,6 +127,60 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [quizStarted, currentQuestionIndex, quiz, toast, isDisqualified]);
+
+  const resetQuiz = () => {
+    setCurrentQuestionIndex(0);
+    setScore(0);
+    setStreak(0);
+    setSelectedAnswer(null);
+    setIsAnswered(false);
+    setTimeLeft(QUESTION_TIME_SECONDS);
+  }
+
+  const handleRetakeQuiz = () => {
+    if (!user || !quiz || isRetaking) return;
+    const retakeFee = quiz.entryFee * 2;
+
+    if (user.balance < retakeFee) {
+      toast({
+        variant: 'destructive',
+        title: 'Insufficient Balance',
+        description: `You need ₦${retakeFee.toLocaleString()} to retake this quiz. Your balance is ₦${user.balance.toLocaleString()}.`,
+      });
+      return;
+    }
+
+    setIsRetaking(true);
+    
+    setTimeout(() => {
+       const userIndex = allUsers.findIndex(u => u.id === user.id);
+        if (userIndex > -1) {
+            allUsers[userIndex].balance -= retakeFee;
+            setUser({...allUsers[userIndex]});
+        }
+        
+        userTransactions.unshift({
+            id: `tx-retake-${Date.now()}`,
+            userId: user.id,
+            quizId: quiz.id,
+            amount: -retakeFee,
+            type: 'Entry Fee', // Still an entry fee
+            status: 'COMPLETED',
+            createdAt: new Date().toISOString(),
+            username: user.username,
+        });
+
+        saveData();
+        
+        toast({
+            title: 'Retake Started!',
+            description: `₦${retakeFee.toLocaleString()} has been deducted from your wallet. Good luck!`
+        });
+
+        resetQuiz();
+        setIsRetaking(false);
+    }, 1000);
+  }
 
   if (!isClient || !quiz) {
      return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>;
@@ -244,7 +305,13 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
             <p className="text-4xl font-bold text-primary">
               {score.toFixed(2)} / {pointsCalculator.calculateMaxScore(quiz.questionCount).toFixed(2)}
             </p>
-            <Button onClick={() => router.push('/dashboard')}>Back to Dashboard</Button>
+            <div className="flex gap-4 justify-center">
+                <Button onClick={() => router.push('/dashboard')}>Back to Dashboard</Button>
+                <Button variant="secondary" onClick={handleRetakeQuiz} disabled={isRetaking}>
+                    {isRetaking ? <LoadingSpinner /> : <RefreshCw className="mr-2 h-4 w-4" />}
+                    Retake Quiz (₦{(quiz.entryFee * 2).toLocaleString()})
+                </Button>
+            </div>
           </CardContent>
         </Card>
       </div>
