@@ -1,23 +1,43 @@
 
+'use client';
+
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { notFound } from 'next/navigation';
-import { allQuizzes } from '@/lib/data-manager';
+import { allQuizzes, loadData } from '@/lib/data-manager';
 import { QuizForm } from '../../create/quiz-form';
+import type { Quiz } from '@/lib/types';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 export default function EditQuizPage({ params }: { params: { id: string } }) {
-  const quiz = allQuizzes.find((q) => q.id === params.id);
+  const [quiz, setQuiz] = useState<Quiz | undefined>(undefined);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    loadData();
+    const foundQuiz = allQuizzes.find((q) => q.id === params.id);
+    setQuiz(foundQuiz);
+    setIsLoading(false);
+  }, [params.id]);
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center h-full">
+        <LoadingSpinner />
+      </div>
+    );
+  }
 
   if (!quiz) {
     notFound();
   }
 
-  // A real app would fetch the full quiz data and pass it to the form
   const quizDataForForm = {
       ...quiz,
       entryFee: quiz.entryFee,
       prizePool: quiz.prizePool,
       participantLimitType: quiz.participantLimit === 'Unlimited' ? 'unlimited' : 'limited',
-      participantLimit: quiz.participantLimit === 'Unlimited' ? undefined : quiz.participantLimit,
+      participantLimit: quiz.participantLimit === 'Unlimited' ? 0 : quiz.participantLimit,
       questionCount: quiz.questionCount,
       entryStart: new Date(quiz.entryStart),
       entryEnd: new Date(quiz.entryEnd),
@@ -33,7 +53,7 @@ export default function EditQuizPage({ params }: { params: { id: string } }) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <QuizForm defaultValues={quizDataForForm} isEditing={true} />
+        <QuizForm defaultValues={quizDataForForm as any} isEditing={true} />
       </CardContent>
     </Card>
   );
