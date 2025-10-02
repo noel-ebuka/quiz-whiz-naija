@@ -8,19 +8,33 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { allQuizzes, allUsers, userTransactions, userNotifications, saveData, loadData, leaderboardEntries } from '@/lib/data-manager';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Clock, Users, Trophy, Hash, HelpCircle, Calendar, ShieldCheck, Wallet, Loader2, BarChart, RefreshCw } from 'lucide-react';
-import { notFound, useParams } from 'next/navigation';
+import { notFound, useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { format, isAfter } from 'date-fns';
 import { Countdown } from '@/components/countdown';
 import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+
 
 export default function QuizLobbyPage() {
   const params = useParams();
+  const router = useRouter();
   const [quiz, setQuiz] = useState<typeof allQuizzes[0] | undefined>(undefined);
   const { toast } = useToast();
   const [isJoining, setIsJoining] = useState(false);
+  const [isRetaking, setIsRetaking] = useState(false);
   const [hasJoined, setHasJoined] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [isClient, setIsClient] = useState(false);
@@ -145,6 +159,51 @@ export default function QuizLobbyPage() {
     }, 1000);
   }
 
+  const handleRetakeQuiz = () => {
+    if (isRetaking) return;
+    const retakeFee = quiz.entryFee * 2;
+
+    if (user.balance < retakeFee) {
+      toast({
+        variant: 'destructive',
+        title: 'Insufficient Balance',
+        description: `You need ₦${retakeFee.toLocaleString()} to retake this quiz. Your balance is ₦${user.balance.toLocaleString()}.`,
+      });
+      return;
+    }
+
+    setIsRetaking(true);
+    
+    setTimeout(() => {
+       const userIndex = allUsers.findIndex(u => u.id === user.id);
+        if (userIndex > -1) {
+            allUsers[userIndex].balance -= retakeFee;
+            setUser({...allUsers[userIndex]});
+        }
+        
+        userTransactions.unshift({
+            id: `tx-retake-${Date.now()}`,
+            userId: user.id,
+            quizId: quiz.id,
+            amount: -retakeFee,
+            type: 'Entry Fee',
+            status: 'COMPLETED',
+            createdAt: new Date().toISOString(),
+            username: user.username,
+        });
+
+        saveData();
+        
+        toast({
+            title: 'Retake Confirmed!',
+            description: `₦${retakeFee.toLocaleString()} has been deducted. Redirecting to quiz...`
+        });
+
+        setIsRetaking(false);
+        router.push(`/dashboard/quizzes/${quiz.id}/play`);
+    }, 1000);
+  }
+
   return (
     <div className="container mx-auto max-w-4xl space-y-6">
       <Card>
@@ -246,12 +305,29 @@ export default function QuizLobbyPage() {
             )}
             
             {hasCompleted && (
-                 <Link href={`/dashboard/quizzes/${quiz.id}/play`} className="w-full">
-                    <Button size="lg" variant="secondary" className="w-full">
-                        <RefreshCw className="mr-2 h-4 w-4" />
-                        Retake Quiz
-                    </Button>
-                </Link>
+                <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button size="lg" variant="secondary" className="w-full" disabled={isRetaking}>
+                            {isRetaking ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+                            Retake Quiz
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Confirm Quiz Retake</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Are you sure you want to retake this quiz? A fee of ₦{(quiz.entryFee * 2).toLocaleString()} will be deducted from your wallet. This action cannot be undone.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleRetakeQuiz}>
+                                {isRetaking ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                                Confirm Retake
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
             )}
 
              {hasJoined && !isQuizTime && (
