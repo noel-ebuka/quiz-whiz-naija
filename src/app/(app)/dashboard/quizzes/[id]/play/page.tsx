@@ -12,10 +12,21 @@ import { isAfter, differenceInSeconds } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { PointsCalculator } from '@/lib/scoring';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import type { Quiz, User } from '@/lib/types';
+import type { Quiz, User, Question } from '@/lib/types';
 import Link from 'next/link';
 
 const QUESTION_TIME_SECONDS = 15;
+
+// Fisher-Yates shuffle algorithm
+function shuffleArray<T>(array: T[]): T[] {
+  const newArray = [...array];
+  for (let i = newArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+  }
+  return newArray;
+}
+
 
 export default function QuizPlayPage() {
   const router = useRouter();
@@ -24,6 +35,7 @@ export default function QuizPlayPage() {
   
   const [quiz, setQuiz] = useState<Quiz | undefined>(undefined);
   const [user, setUser] = useState<User | null>(null);
+  const [shuffledQuestions, setShuffledQuestions] = useState<Question[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
@@ -39,6 +51,39 @@ export default function QuizPlayPage() {
 
 
   const pointsCalculator = useMemo(() => new PointsCalculator(), []);
+  
+  const shuffleQuiz = useCallback((originalQuestions: Question[]) => {
+    // 1. Shuffle question order
+    const shuffledQuestionOrder = shuffleArray(originalQuestions);
+
+    // 2. Shuffle options for each question
+    const questionsWithOptionsShuffled = shuffledQuestionOrder.map(q => {
+      const originalCorrectValue = q.options[q.correctAnswer];
+      const optionEntries = Object.entries(q.options);
+      const shuffledOptionEntries = shuffleArray(optionEntries);
+      
+      const newOptions: { [key: string]: string } = {};
+      let newCorrectAnswer = '';
+      const optionKeys = ['A', 'B', 'C', 'D'];
+
+      shuffledOptionEntries.forEach(([, value], index) => {
+        const newKey = optionKeys[index];
+        newOptions[newKey] = value;
+        if (value === originalCorrectValue) {
+          newCorrectAnswer = newKey;
+        }
+      });
+
+      return {
+        ...q,
+        options: newOptions,
+        correctAnswer: newCorrectAnswer,
+      };
+    });
+    
+    setShuffledQuestions(questionsWithOptionsShuffled);
+  }, []);
+
 
   useEffect(() => {
     loadData();
@@ -47,10 +92,15 @@ export default function QuizPlayPage() {
       setUser(allUsers.find(u => u.id === userId) || null);
     }
     if (params && params.id) {
-      setQuiz(allQuizzes.find((q) => q.id === params.id));
+      const currentQuiz = allQuizzes.find((q) => q.id === params.id);
+      setQuiz(currentQuiz);
+      if (currentQuiz) {
+        const originalQuestions = quizQuestions.filter(q => q.quizId === currentQuiz.id);
+        shuffleQuiz(originalQuestions);
+      }
     }
     setIsClient(true);
-  }, [params]);
+  }, [params, shuffleQuiz]);
 
   const completeQuiz = useCallback((finalScore: number) => {
     if (!user || !quiz) return;
@@ -165,6 +215,11 @@ export default function QuizPlayPage() {
     setIsAnswered(false);
     setTimeLeft(QUESTION_TIME_SECONDS);
     setQuizComplete(false);
+    
+    if (quiz) {
+        const originalQuestions = quizQuestions.filter(q => q.quizId === quiz.id);
+        shuffleQuiz(originalQuestions);
+    }
   }
 
   const handleRetakeQuiz = () => {
@@ -216,9 +271,7 @@ export default function QuizPlayPage() {
      return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>;
   }
   
-  const questionsForQuiz = quizQuestions.filter(q => q.quizId === quiz.id);
-
-  if (questionsForQuiz.length < quiz.questionCount) {
+  if (shuffledQuestions.length < quiz.questionCount) {
     return (
         <div className="flex items-center justify-center min-h-[60vh]">
             <Alert variant="destructive" className="max-w-lg">
@@ -252,7 +305,7 @@ export default function QuizPlayPage() {
     )
   }
 
-  const currentQuestion = questionsForQuiz[currentQuestionIndex];
+  const currentQuestion = shuffledQuestions[currentQuestionIndex];
   const progress = ((currentQuestionIndex) / quiz.questionCount) * 100;
 
   const handleAnswer = (option: string) => {
@@ -409,5 +462,7 @@ export default function QuizPlayPage() {
     </div>
   );
 }
+
+    
 
     
