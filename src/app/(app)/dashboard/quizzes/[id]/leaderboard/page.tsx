@@ -25,26 +25,27 @@ export default function LeaderboardPage({ params }: { params: { id: string } }) 
   useEffect(() => {
     loadData();
     const userId = localStorage.getItem('loggedInUserId');
-    if (params && params.id) {
-      const foundQuiz = allQuizzes.find((q) => q.id === params.id);
+    const quizId = params?.id;
+
+    if (quizId) {
+      const foundQuiz = allQuizzes.find((q) => q.id === quizId);
       if (foundQuiz) {
         setQuiz(foundQuiz);
         const entriesForQuiz = leaderboardEntries
-          .filter(entry => entry.quizId === params.id)
+          .filter(entry => entry.quizId === quizId)
           .sort((a, b) => b.score - a.score);
         setLeaderboard(entriesForQuiz);
 
-        const alreadyJoined = userTransactions.some(t => t.userId === userId && t.quizId === params.id && t.type === 'Entry Fee');
+        const alreadyJoined = userTransactions.some(t => t.userId === userId && t.quizId === quizId && t.type === 'Entry Fee');
         setHasJoined(alreadyJoined);
         
         if (foundQuiz.status === 'COMPLETED' || alreadyJoined) {
             setCanView(true);
         }
-
       }
     }
     setIsLoading(false);
-  }, [params]);
+  }, [params?.id]);
 
   if (isLoading) {
     return (
