@@ -11,30 +11,42 @@ import {
 import { Button } from '@/components/ui/button';
 import { Bell } from 'lucide-react';
 import Link from 'next/link';
-import { userNotifications, saveData } from '@/lib/data-manager';
+import { userNotifications, saveData, loadData } from '@/lib/data-manager';
 import { formatDistanceToNow } from 'date-fns';
 import { useNotificationSound } from '@/hooks/use-notification-sound';
 import { useEffect, useRef, useState } from 'react';
+import type { Notification } from '@/lib/types';
 
 export function NotificationBell() {
-  const { unreadCount, setUnreadCount, playSound } = useNotificationSound();
-  const prevUnreadCountRef = useRef(unreadCount);
-  const [currentNotifications, setCurrentNotifications] = useState(
-    () => userNotifications
-      .sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-      .slice(0, 4)
-  );
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [currentNotifications, setCurrentNotifications] = useState<Notification[]>([]);
+  const { playSound } = useNotificationSound();
+  const prevUnreadCountRef = useRef(0);
 
   useEffect(() => {
+    loadData();
+    const userId = localStorage.getItem('loggedInUserId');
+    if (userId) {
+      const userNotifs = userNotifications.filter(n => n.userId === userId);
+      const initialUnread = userNotifs.filter(n => !n.read).length;
+      
+      setUnreadCount(initialUnread);
+      prevUnreadCountRef.current = initialUnread;
+
+      setCurrentNotifications(
+        userNotifs
+          .sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+          .slice(0, 5)
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    // This effect runs only when the unread count changes.
     if (unreadCount > prevUnreadCountRef.current) {
       playSound();
     }
     prevUnreadCountRef.current = unreadCount;
-    // Also update the list when count changes
-    setCurrentNotifications(userNotifications
-        .sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-        .slice(0, 4)
-    );
   }, [unreadCount, playSound]);
 
   const handleMarkAllRead = () => {
@@ -52,11 +64,29 @@ export function NotificationBell() {
     if(changed) {
         saveData();
         setUnreadCount(0); // Immediately update UI
+        // Update the visual state of the notifications in the dropdown
+        setCurrentNotifications(prev => prev.map(n => ({ ...n, read: true })));
     }
   }
 
+  const refreshNotifications = () => {
+    loadData();
+    const userId = localStorage.getItem('loggedInUserId');
+    if (userId) {
+      const userNotifs = userNotifications.filter(n => n.userId === userId);
+      const newUnreadCount = userNotifs.filter(n => !n.read).length;
+      setUnreadCount(newUnreadCount);
+      setCurrentNotifications(
+        userNotifs
+          .sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+          .slice(0, 5)
+      );
+    }
+  }
+
+
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={(open) => open && refreshNotifications()}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="relative">
           <Bell className="h-5 w-5" />
