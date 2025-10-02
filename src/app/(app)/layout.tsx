@@ -2,7 +2,7 @@
 'use client';
 import { AppShell } from '@/components/layout/app-shell';
 import { allUsers, loadData } from '@/lib/data-manager';
-import { LayoutDashboard, LifeBuoy, BrainCircuit, Wallet, Bell } from 'lucide-react';
+import { LayoutDashboard, LifeBuoy, BrainCircuit, Wallet, Bell, Trophy } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import type { User } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
@@ -40,6 +40,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       href: '/dashboard/quizzes',
       title: 'Quizzes',
       icon: <BrainCircuit className="h-4 w-4" />,
+    },
+    {
+      href: '/dashboard/leaderboard',
+      title: 'Leaderboard',
+      icon: <Trophy className="h-4 w-4" />,
     },
     {
       href: '/dashboard/wallet',
