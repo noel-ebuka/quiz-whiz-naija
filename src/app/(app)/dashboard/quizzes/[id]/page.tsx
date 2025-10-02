@@ -29,15 +29,12 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
     setIsClient(true);
     loadData();
     const userId = localStorage.getItem('loggedInUserId');
-    if (userId) {
+    if (userId && params) {
       const currentUser = allUsers.find(u => u.id === userId);
       setUser(currentUser || null);
-      if (params) {
-       const alreadyJoined = userTransactions.some(t => t.userId === userId && t.quizId === params.id && t.type === 'Entry Fee');
-        setHasJoined(alreadyJoined);
-      }
-    }
-    if (params) {
+      const alreadyJoined = userTransactions.some(t => t.userId === userId && t.quizId === params.id && t.type === 'Entry Fee');
+      setHasJoined(alreadyJoined);
+      
       const currentQuiz = allQuizzes.find((q) => q.id === params.id)
       setQuiz(currentQuiz);
 

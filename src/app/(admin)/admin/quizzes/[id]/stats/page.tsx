@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,7 +18,7 @@ export default function QuizStatsPage({ params }: { params: { id: string } }) {
 
   useEffect(() => {
     loadData();
-    if (params) {
+    if (params && params.id) {
       const foundQuiz = allQuizzes.find((q) => q.id === params.id);
       if (foundQuiz) {
         setQuiz(foundQuiz);

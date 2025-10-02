@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -18,7 +19,7 @@ export default function LeaderboardPage({ params }: { params: { id: string } }) 
 
   useEffect(() => {
     loadData();
-    if (params) {
+    if (params && params.id) {
       const foundQuiz = allQuizzes.find((q) => q.id === params.id);
       if (foundQuiz) {
         setQuiz(foundQuiz);

@@ -1,4 +1,5 @@
 
+
 'use client';
 import { useState, useEffect } from 'react';
 import { notFound } from 'next/navigation';
@@ -19,7 +20,7 @@ export default function MessageConversationPage({ params }: { params: { id: stri
   const { toast } = useToast();
 
   useEffect(() => {
-    if (params) {
+    if (params && params.id) {
         const currentMessage = userMessages.find(m => m.id === params.id);
         if(currentMessage) {
             setMessage(currentMessage);
