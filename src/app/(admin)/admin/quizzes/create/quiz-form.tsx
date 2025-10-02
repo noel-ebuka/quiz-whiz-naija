@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon, Sparkles, Upload, Loader2, Wand2, Lightbulb, Send, Trash2 } from 'lucide-react';
+import { CalendarIcon, Sparkles, Upload, Loader2, Wand2, Lightbulb, Send, Trash2, Pencil, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { useTransition, useState, useEffect } from 'react';
@@ -20,6 +20,9 @@ import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import type { QuizQuestionSuggestionOutput } from '@/ai/flows/quiz-question-suggestion';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { allQuizzes, saveData, quizQuestions as allQuizQuestions } from '@/lib/data-manager';
+import { useRouter } from 'next/navigation';
 
 const topicHierarchy = {
     "Maths": ["Mathematical Marvels", "Algebra and equations", "Geometry and shapes", "Calculus concepts", "Mathematical history", "Numbers & Statistics", "Famous mathematical constants", "Statistical methods", "Probability theories", "Number theory", "Math in Daily Life", "Financial mathematics", "Measurements and units", "Time calculations", "Practical applications"],
@@ -52,9 +55,11 @@ const QuizQuestionSchema = z.object({
   }),
   correctAnswer: z.enum(['A', 'B', 'C', 'D']),
 });
-type QuizQuestion = z.infer<typeof QuizQuestionSchema>;
+export type QuizQuestion = z.infer<typeof QuizQuestionSchema>;
+
 
 const quizFormSchema = z.object({
+  id: z.string().optional(),
   title: z.string().min(5, 'Title must be at least 5 characters.'),
   description: z.string().min(10, 'Description must be at least 10 characters.'),
   category: z.string().min(1, 'Please select a category.'),
@@ -70,7 +75,7 @@ const quizFormSchema = z.object({
   timePerQuestion: z.coerce.number().min(5, 'Must be at least 5 seconds.'),
   aiSubTopics: z.array(z.string()).optional(),
   difficulty: z.enum(['EASY', 'MEDIUM', 'HARD', 'EXPERT']).default('MEDIUM'),
-  questions: z.array(QuizQuestionSchema).optional(),
+  questions: z.array(QuizQuestionSchema).min(1, "At least one question is required for the quiz."),
 }).refine(data => data.entryEnd > data.entryStart, {
     message: "Entry period end must be after the start date.",
     path: ["entryEnd"],
@@ -85,11 +90,12 @@ type QuizFormProps = {
 }
 
 export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [isGeneratingMeta, setIsGeneratingMeta] = useState(false);
   const { toast } = useToast();
   const [creationMethod, setCreationMethod] = useState<'AI' | 'MANUAL'>('AI');
-  const [formDefaultValues, setFormDefaultValues] = useState<Partial<z.infer<typeof quizFormSchema>>>();
+  const [formDefaultValues, setFormDefaultValues] = useState<Partial<z.infer<typeof quizFormSchema>> | undefined>(undefined);
 
   useEffect(() => {
     const initialValues = {
@@ -118,7 +124,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
     values: formDefaultValues,
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, update } = useFieldArray({
     control: form.control,
     name: "questions",
   });
@@ -172,13 +178,13 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
     startTransition(async () => {
        toast({
           title: 'Generating Questions...',
-          description: `The AI is creating ${questionCount} questions. This might take a moment.`,
+          description: `The AI is creating ${questionCount * 5} questions for your bank. This might take a moment.`,
         });
 
       const result = await suggestQuestionAction({
           category,
           subTopics: aiSubTopics,
-          questionCount,
+          questionCount: questionCount * 5,
           difficulty,
       });
 
@@ -200,6 +206,34 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
     });
   };
 
+  const handleRegenerateQuestion = (index: number) => {
+    const { category, aiSubTopics, difficulty } = form.getValues();
+     if (!category || !aiSubTopics || aiSubTopics.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Category and Sub-topics Required',
+        description: 'Please ensure category and sub-topics are selected to regenerate.',
+      });
+      return;
+    }
+    startTransition(async () => {
+       toast({ title: 'Regenerating Question...' });
+       const result = await suggestQuestionAction({
+          category,
+          subTopics: aiSubTopics,
+          questionCount: 1,
+          difficulty,
+      });
+
+      if (result.success && result.data && result.data.questions.length > 0) {
+        update(index, result.data.questions[0]);
+        toast({ title: 'Question Regenerated!' });
+      } else {
+        toast({ variant: 'destructive', title: 'Regeneration Failed', description: result.error || 'Could not regenerate question.' });
+      }
+    });
+  }
+
   function processSubmit(values: z.infer<typeof quizFormSchema>) {
     const result = quizFormSchema.safeParse(values);
     if (!result.success) {
@@ -207,33 +241,66 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
       toast({
         variant: "destructive",
         title: "Validation Error",
-        description: "Please check the form for errors.",
+        description: "Please check the form for errors. Make sure you have generated questions.",
       });
       return null;
     }
     return result.data;
   }
 
+  function saveQuiz(values: z.infer<typeof quizFormSchema>, status: 'DRAFT' | 'REGISTRATION_OPEN') {
+      const quizData = {
+          ...values,
+          id: values.id || `quiz-${Date.now()}`,
+          status,
+          createdBy: 'admin-1', // Assuming a logged in admin
+          participants: 0,
+          participantLimit: values.participantLimitType === 'unlimited' ? 'Unlimited' : values.participantLimit,
+          entryStart: values.entryStart.toISOString(),
+          entryEnd: values.entryEnd.toISOString(),
+          quizStart: values.quizStart.toISOString(),
+      };
+
+      const quizIndex = allQuizzes.findIndex(q => q.id === quizData.id);
+      const newQuizQuestions = quizData.questions.map(q => ({...q, quizId: quizData.id, id: `q-${Math.random()}`}));
+      
+      // Remove old questions for this quiz
+      const otherQuestions = allQuizQuestions.filter(q => q.quizId !== quizData.id);
+      allQuizQuestions.splice(0, allQuizQuestions.length, ...otherQuestions, ...newQuizQuestions);
+
+      if (quizIndex > -1) {
+          allQuizzes[quizIndex] = quizData;
+      } else {
+          allQuizzes.push(quizData);
+      }
+      saveData();
+      return quizData;
+  }
+
   function onSubmit(values: z.infer<typeof quizFormSchema>) {
     const validData = processSubmit(values);
     if (!validData) return;
     
-    console.log(validData);
+    saveQuiz(validData, 'DRAFT');
+
     toast({
         title: isEditing ? 'Quiz Updated!' : 'Quiz Saved as Draft!',
         description: isEditing ? 'Your quiz has been successfully updated.' : 'Your new quiz has been saved as a draft.'
     })
+    router.push('/admin/quizzes/drafts');
   }
 
   function onPublish(values: z.infer<typeof quizFormSchema>) {
     const validData = processSubmit(values);
     if (!validData) return;
 
-    console.log("Publishing: ", validData);
+    saveQuiz(validData, 'REGISTRATION_OPEN');
+    
     toast({
         title: isEditing ? 'Quiz Changes Published!' : 'Quiz Published!',
-        description: isEditing ? 'Your quiz updates are now live.' : 'Your new quiz is live for registration.'
+        description: isEditing ? 'Your quiz updates are now live for registration.' : 'Your new quiz is live for registration.'
     })
+    router.push('/admin/quizzes');
   }
 
   const DateTimePicker = ({ field }: { field: any }) => {
@@ -407,7 +474,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                     name="questionCount"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Total Questions</FormLabel>
+                        <FormLabel>Questions in Quiz</FormLabel>
                         <FormControl>
                             <Input type="number" {...field} />
                         </FormControl>
@@ -589,12 +656,18 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                     </div>
                      <Button type="button" variant="secondary" onClick={handleGenerateQuestions} disabled={isPending} className='w-full'>
                         {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                        Generate Full Question Set with AI
+                        Generate Full Question Bank with AI
                     </Button>
                      {fields.length > 0 && (
                         <div className="space-y-4">
                             <h4 className="font-semibold">Generated Questions</h4>
-                            <GeneratedQuestionsTable questions={fields as (QuizQuestion & {id: string})[]} onRemove={remove} />
+                             <GeneratedQuestionsTable 
+                                questions={fields as (QuizQuestion & {id: string})[]} 
+                                onRemove={remove} 
+                                onRegenerate={handleRegenerateQuestion}
+                                onUpdate={update}
+                                isPending={isPending}
+                             />
                         </div>
                      )}
                 </div>
@@ -629,7 +702,15 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
   );
 }
 
-function GeneratedQuestionsTable({ questions, onRemove }: { questions: (QuizQuestion & {id: string})[], onRemove: (index: number) => void }) {
+type GeneratedQuestionsTableProps = {
+    questions: (QuizQuestion & {id: string})[];
+    onRemove: (index: number) => void;
+    onRegenerate: (index: number) => void;
+    onUpdate: (index: number, value: QuizQuestion) => void;
+    isPending: boolean;
+}
+
+function GeneratedQuestionsTable({ questions, onRemove, onRegenerate, onUpdate, isPending }: GeneratedQuestionsTableProps) {
     return (
         <div className="w-full overflow-x-auto">
             <Table>
@@ -653,7 +734,15 @@ function GeneratedQuestionsTable({ questions, onRemove }: { questions: (QuizQues
                             <TableCell className="align-top">{q.options.C}</TableCell>
                             <TableCell className="align-top">{q.options.D}</TableCell>
                             <TableCell className="align-top text-center font-bold text-primary">{q.correctAnswer}</TableCell>
-                            <TableCell className="align-top">
+                            <TableCell className="align-top flex gap-1">
+                                <EditQuestionDialog question={q} onUpdate={(updatedQuestion) => onUpdate(index, updatedQuestion)}>
+                                    <Button variant="ghost" size="icon">
+                                        <Pencil className="h-4 w-4 text-blue-600" />
+                                    </Button>
+                                </EditQuestionDialog>
+                                <Button variant="ghost" size="icon" onClick={() => onRegenerate(index)} disabled={isPending}>
+                                    <RefreshCw className={`h-4 w-4 text-green-600 ${isPending && 'animate-spin'}`} />
+                                </Button>
                                 <Button variant="ghost" size="icon" onClick={() => onRemove(index)}>
                                     <Trash2 className="h-4 w-4 text-destructive" />
                                 </Button>
@@ -665,3 +754,75 @@ function GeneratedQuestionsTable({ questions, onRemove }: { questions: (QuizQues
         </div>
     )
 }
+
+type EditQuestionDialogProps = {
+    question: QuizQuestion;
+    onUpdate: (updatedQuestion: QuizQuestion) => void;
+    children: React.ReactNode;
+}
+
+function EditQuestionDialog({ question, onUpdate, children }: EditQuestionDialogProps) {
+    const [editedQuestion, setEditedQuestion] = useState(question);
+    const [open, setOpen] = useState(false);
+
+    const handleSave = () => {
+        onUpdate(editedQuestion);
+        setOpen(false);
+    }
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>{children}</DialogTrigger>
+            <DialogContent className="max-w-3xl">
+                <DialogHeader>
+                    <DialogTitle>Edit Question</DialogTitle>
+                    <DialogDescription>Make changes to the question, options, and correct answer.</DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="questionText">Question Text</Label>
+                        <Textarea id="questionText" value={editedQuestion.questionText} onChange={(e) => setEditedQuestion({...editedQuestion, questionText: e.target.value})} rows={3} />
+                    </div>
+                     <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="optionA">Option A</Label>
+                            <Input id="optionA" value={editedQuestion.options.A} onChange={(e) => setEditedQuestion({...editedQuestion, options: {...editedQuestion.options, A: e.target.value}})} />
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="optionB">Option B</Label>
+                            <Input id="optionB" value={editedQuestion.options.B} onChange={(e) => setEditedQuestion({...editedQuestion, options: {...editedQuestion.options, B: e.target.value}})} />
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="optionC">Option C</Label>
+                            <Input id="optionC" value={editedQuestion.options.C} onChange={(e) => setEditedQuestion({...editedQuestion, options: {...editedQuestion.options, C: e.target.value}})} />
+                        </div>
+                         <div className="space-y-2">
+                            <Label htmlFor="optionD">Option D</Label>
+                            <Input id="optionD" value={editedQuestion.options.D} onChange={(e) => setEditedQuestion({...editedQuestion, options: {...editedQuestion.options, D: e.target.value}})} />
+                        </div>
+                    </div>
+                     <div className="space-y-2">
+                        <Label>Correct Answer</Label>
+                        <Select onValueChange={(value) => setEditedQuestion({...editedQuestion, correctAnswer: value as 'A'|'B'|'C'|'D'})} defaultValue={editedQuestion.correctAnswer}>
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="A">A</SelectItem>
+                                <SelectItem value="B">B</SelectItem>
+                                <SelectItem value="C">C</SelectItem>
+                                <SelectItem value="D">D</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+                    <Button type="button" onClick={handleSave}>Save Changes</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    )
+}
+
+    
