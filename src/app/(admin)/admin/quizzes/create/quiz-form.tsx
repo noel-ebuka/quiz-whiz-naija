@@ -103,6 +103,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
         ...(defaultValues || {
           title: '',
           description: '',
+          category: '',
           entryFee: 100,
           prizePool: 1000,
           participantLimitType: 'limited',
@@ -507,7 +508,12 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                     <FormLabel>Participant Limit</FormLabel>
                     <FormControl>
                         <RadioGroup
-                        onValueChange={field.onChange}
+                        onValueChange={(value) => {
+                            field.onChange(value);
+                            if (value === 'unlimited') {
+                                form.setValue('participantLimit', 0);
+                            }
+                        }}
                         defaultValue={field.value}
                         className="flex items-center space-x-4"
                         >
@@ -825,3 +831,5 @@ function EditQuestionDialog({ question, onUpdate, children }: EditQuestionDialog
         </Dialog>
     )
 }
+
+    
