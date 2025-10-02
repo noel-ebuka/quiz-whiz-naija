@@ -1,6 +1,6 @@
 
 'use client';
-import { useForm } from 'react-hook-form';
+import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
@@ -11,13 +11,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon, Sparkles, Upload, Loader2, Wand2, Lightbulb, Send } from 'lucide-react';
+import { CalendarIcon, Sparkles, Upload, Loader2, Wand2, Lightbulb, Send, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { useTransition, useState, useEffect } from 'react';
 import { suggestQuestionAction } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
+import { QuizQuestion, QuizQuestionSchema } from '@/ai/flows/quiz-question-suggestion';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const topicHierarchy = {
     "Maths": ["Mathematical Marvels", "Algebra and equations", "Geometry and shapes", "Calculus concepts", "Mathematical history", "Numbers & Statistics", "Famous mathematical constants", "Statistical methods", "Probability theories", "Number theory", "Math in Daily Life", "Financial mathematics", "Measurements and units", "Time calculations", "Practical applications"],
@@ -49,13 +51,15 @@ const quizFormSchema = z.object({
   prizePool: z.coerce.number().min(0),
   participantLimitType: z.enum(['limited', 'unlimited']),
   participantLimit: z.coerce.number().optional(),
-  questionCount: z.coerce.number().min(5, 'Must have at least 5 questions.').max(150, 'Cannot exceed 150 questions for an AI quiz.'),
+  questionCount: z.coerce.number().min(5, 'Must have at least 5 questions.').max(50, 'Cannot exceed 50 questions for an AI quiz.'),
   entryStart: z.date({ required_error: "Entry start date is required."}),
   entryEnd: z.date({ required_error: "Entry end date is required."}),
   quizStart: z.date({ required_error: "Quiz start time is required."}),
   suggestedQuestion: z.string().optional(),
   timePerQuestion: z.coerce.number().min(5, 'Must be at least 5 seconds.'),
   aiSubTopics: z.array(z.string()).optional(),
+  difficulty: z.enum(['EASY', 'MEDIUM', 'HARD', 'EXPERT']).default('MEDIUM'),
+  questions: z.array(QuizQuestionSchema).optional(),
 }).refine(data => data.entryEnd > data.entryStart, {
     message: "Entry period end must be after the start date.",
     path: ["entryEnd"],
@@ -87,6 +91,8 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
           questionCount: 10,
           timePerQuestion: 15,
           aiSubTopics: [],
+          difficulty: 'MEDIUM',
+          questions: [],
           entryStart: new Date(),
         }),
         participantLimit: defaultValues?.participantLimitType === 'limited' ? defaultValues.participantLimit : 100,
@@ -97,6 +103,11 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
   const form = useForm<z.infer<typeof quizFormSchema>>({
     resolver: zodResolver(quizFormSchema),
     values: formDefaultValues,
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "questions",
   });
 
   const selectedCategory = form.watch('category');
@@ -135,9 +146,8 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
     }
 
   const handleGenerateQuestions = () => {
-    const category = form.getValues('category');
-     const subTopics = form.getValues('aiSubTopics');
-    if (!category || !subTopics || subTopics.length === 0) {
+    const { category, aiSubTopics, questionCount, difficulty } = form.getValues();
+    if (!category || !aiSubTopics || aiSubTopics.length === 0) {
       toast({
         variant: 'destructive',
         title: 'Category and Sub-topics Required',
@@ -147,20 +157,33 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
     }
 
     startTransition(async () => {
-       // Mock AI call
        toast({
           title: 'Generating Questions...',
-          description: 'The AI is creating 150 questions. This might take a moment.',
+          description: `The AI is creating ${questionCount} questions. This might take a moment.`,
         });
-      // In a real app, you would make an API call to your AI backend
-      // and then display the questions in a table.
-      // For now, we will just show a success toast.
-      setTimeout(() => {
+
+      const result = await suggestQuestionAction({
+          category,
+          subTopics: aiSubTopics,
+          questionCount,
+          difficulty,
+      });
+
+      if (result.success && result.data) {
+        // Clear existing questions before appending new ones
+        remove(); 
+        result.data.questions.forEach(q => append(q));
         toast({
           title: 'Questions Generated!',
-          description: '150 questions have been generated. Review them below before saving.',
+          description: `${result.data.questions.length} questions have been generated successfully.`,
         });
-      }, 2000)
+      } else {
+        toast({
+            variant: 'destructive',
+            title: 'Generation Failed',
+            description: result.error || 'An unknown error occurred while generating questions.',
+        })
+      }
     });
   };
 
@@ -355,7 +378,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                         <FormControl>
                             <Input type="number" {...field} />
                         </FormControl>
-                         {creationMethod === 'AI' && <FormDescription>AI generates 150 questions; select how many to use.</FormDescription>}
+                         {creationMethod === 'AI' && <FormDescription>Max 50 for AI generation.</FormDescription>}
                         <FormMessage />
                         </FormItem>
                     )}
@@ -507,26 +530,40 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                                 </FormItem>
                             )}
                         />
-                        <FormItem>
-                            <FormLabel>Difficulty Level</FormLabel>
-                            <Select defaultValue="MEDIUM">
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select difficulty" />
-                                </SelectTrigger>
+                        <FormField
+                            control={form.control}
+                            name="difficulty"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Difficulty Level</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select difficulty" />
+                                    </SelectTrigger>
+                                </FormControl>
                                 <SelectContent>
                                     <SelectItem value="EASY">Easy</SelectItem>
                                     <SelectItem value="MEDIUM">Medium</SelectItem>
                                     <SelectItem value="HARD">Hard</SelectItem>
                                     <SelectItem value="EXPERT">Expert</SelectItem>
                                 </SelectContent>
-                            </Select>
-                        </FormItem>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
                     </div>
                      <Button type="button" variant="secondary" onClick={handleGenerateQuestions} disabled={isPending} className='w-full'>
                         {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
                         Generate Full Question Set with AI
                     </Button>
-                     {/* Here you would render the table of generated questions */}
+                     {fields.length > 0 && (
+                        <div className="space-y-4">
+                            <h4 className="font-semibold">Generated Questions</h4>
+                            <GeneratedQuestionsTable questions={fields as (QuizQuestion & {id: string})[]} onRemove={remove} />
+                        </div>
+                     )}
                 </div>
             </div>
         )}
@@ -559,4 +596,39 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
   );
 }
 
-    
+function GeneratedQuestionsTable({ questions, onRemove }: { questions: (QuizQuestion & {id: string})[], onRemove: (index: number) => void }) {
+    return (
+        <div className="w-full overflow-x-auto">
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead className='min-w-[250px]'>Question</TableHead>
+                        <TableHead>A</TableHead>
+                        <TableHead>B</TableHead>
+                        <TableHead>C</TableHead>
+                        <TableHead>D</TableHead>
+                        <TableHead>Answer</TableHead>
+                        <TableHead>Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {questions.map((q, index) => (
+                        <TableRow key={q.id}>
+                            <TableCell className="font-medium align-top">{q.questionText}</TableCell>
+                            <TableCell className="align-top">{q.options.A}</TableCell>
+                            <TableCell className="align-top">{q.options.B}</TableCell>
+                            <TableCell className="align-top">{q.options.C}</TableCell>
+                            <TableCell className="align-top">{q.options.D}</TableCell>
+                            <TableCell className="align-top text-center font-bold text-primary">{q.correctAnswer}</TableCell>
+                            <TableCell className="align-top">
+                                <Button variant="ghost" size="icon" onClick={() => onRemove(index)}>
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </div>
+    )
+}
