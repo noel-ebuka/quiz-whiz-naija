@@ -13,12 +13,23 @@ import { Bell } from 'lucide-react';
 import Link from 'next/link';
 import { userNotifications } from '@/lib/data-manager';
 import { formatDistanceToNow } from 'date-fns';
+import { useNotificationSound } from '@/hooks/use-notification-sound';
+import { useEffect, useRef } from 'react';
 
 export function NotificationBell() {
-  const unreadCount = userNotifications.filter((n) => !n.read).length;
+  const { unreadCount, playSound } = useNotificationSound();
+  const prevUnreadCountRef = useRef(unreadCount);
+  
   const recentNotifications = userNotifications
     .sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 4);
+
+  useEffect(() => {
+    if (unreadCount > prevUnreadCountRef.current) {
+      playSound();
+    }
+    prevUnreadCountRef.current = unreadCount;
+  }, [unreadCount, playSound]);
 
   return (
     <DropdownMenu>
