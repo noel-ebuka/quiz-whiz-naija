@@ -43,14 +43,14 @@ const topicHierarchy = {
 topicHierarchy.General = Object.values(topicHierarchy).flat().filter(topic => topic.length > 0);
 
 const QuizQuestionSchema = z.object({
-  questionText: z.string().describe('The text of the quiz question.'),
+  questionText: z.string().min(1, "Question text cannot be empty."),
   options: z.object({
-    A: z.string(),
-    B: z.string(),
-    C: z.string(),
-    D: z.string(),
-  }).describe('The multiple-choice options for the question.'),
-  correctAnswer: z.enum(['A', 'B', 'C', 'D']).describe('The key of the correct option (A, B, C, or D).'),
+    A: z.string().min(1, "Option A cannot be empty."),
+    B: z.string().min(1, "Option B cannot be empty."),
+    C: z.string().min(1, "Option C cannot be empty."),
+    D: z.string().min(1, "Option D cannot be empty."),
+  }),
+  correctAnswer: z.enum(['A', 'B', 'C', 'D']),
 });
 type QuizQuestion = z.infer<typeof QuizQuestionSchema>;
 
@@ -200,8 +200,25 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
     });
   };
 
+  function processSubmit(values: z.infer<typeof quizFormSchema>) {
+    const result = quizFormSchema.safeParse(values);
+    if (!result.success) {
+      console.error("Form validation failed", result.error.flatten());
+      toast({
+        variant: "destructive",
+        title: "Validation Error",
+        description: "Please check the form for errors.",
+      });
+      return null;
+    }
+    return result.data;
+  }
+
   function onSubmit(values: z.infer<typeof quizFormSchema>) {
-    console.log(values);
+    const validData = processSubmit(values);
+    if (!validData) return;
+    
+    console.log(validData);
     toast({
         title: isEditing ? 'Quiz Updated!' : 'Quiz Saved as Draft!',
         description: isEditing ? 'Your quiz has been successfully updated.' : 'Your new quiz has been saved as a draft.'
@@ -209,7 +226,10 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
   }
 
   function onPublish(values: z.infer<typeof quizFormSchema>) {
-    console.log("Publishing: ", values);
+    const validData = processSubmit(values);
+    if (!validData) return;
+
+    console.log("Publishing: ", validData);
     toast({
         title: isEditing ? 'Quiz Changes Published!' : 'Quiz Published!',
         description: isEditing ? 'Your quiz updates are now live.' : 'Your new quiz is live for registration.'
