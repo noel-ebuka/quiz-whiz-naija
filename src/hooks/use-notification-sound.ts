@@ -28,20 +28,22 @@ export function useNotificationSound() {
     events.forEach(event => window.addEventListener(event, initializeAudioContext, { once: true }));
 
     loadData();
-    const initialUnread = userNotifications.filter(n => !n.read).length;
+    const userId = localStorage.getItem('loggedInUserId');
+    const initialUnread = userNotifications.filter(n => n.userId === userId && !n.read).length;
     setUnreadCount(initialUnread);
 
     // Poll for changes in notifications
     const interval = setInterval(() => {
         loadData();
-        const currentUnread = userNotifications.filter(n => !n.read).length;
+        const userId = localStorage.getItem('loggedInUserId');
+        const currentUnread = userNotifications.filter(n => n.userId === userId && !n.read).length;
         setUnreadCount(currentUnread);
     }, 2000); // Check every 2 seconds
 
     return () => {
         clearInterval(interval);
         events.forEach(event => window.removeEventListener(event, initializeAudioContext));
-        audioContextRef.current?.close();
+        audioContextRef.current?.close().catch(console.error);
     };
   }, []);
 
@@ -55,7 +57,7 @@ export function useNotificationSound() {
 
         oscillator.type = 'sine';
         oscillator.frequency.setValueAtTime(600, audioContext.currentTime); // High pitch
-        gainNode.gain.setValueAtTime(0.3, audio_context.currentTime); // Volume
+        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime); // Volume
 
         gainNode.gain.exponentialRampToValueAtTime(0.00001, audioContext.currentTime + 0.2); // Fade out quickly
         
@@ -69,5 +71,5 @@ export function useNotificationSound() {
     }
   };
 
-  return { unreadCount, playSound };
+  return { unreadCount, setUnreadCount, playSound };
 }

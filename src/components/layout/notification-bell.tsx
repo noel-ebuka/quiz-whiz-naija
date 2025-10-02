@@ -11,25 +11,49 @@ import {
 import { Button } from '@/components/ui/button';
 import { Bell } from 'lucide-react';
 import Link from 'next/link';
-import { userNotifications } from '@/lib/data-manager';
+import { userNotifications, saveData } from '@/lib/data-manager';
 import { formatDistanceToNow } from 'date-fns';
 import { useNotificationSound } from '@/hooks/use-notification-sound';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export function NotificationBell() {
-  const { unreadCount, playSound } = useNotificationSound();
+  const { unreadCount, setUnreadCount, playSound } = useNotificationSound();
   const prevUnreadCountRef = useRef(unreadCount);
-  
-  const recentNotifications = userNotifications
-    .sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 4);
+  const [currentNotifications, setCurrentNotifications] = useState(
+    userNotifications
+      .sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, 4)
+  );
 
   useEffect(() => {
     if (unreadCount > prevUnreadCountRef.current) {
       playSound();
     }
     prevUnreadCountRef.current = unreadCount;
+    // Also update the list when count changes
+    setCurrentNotifications(userNotifications
+        .sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        .slice(0, 4)
+    );
   }, [unreadCount, playSound]);
+
+  const handleMarkAllRead = () => {
+    const userId = localStorage.getItem('loggedInUserId');
+    if (!userId) return;
+
+    let changed = false;
+    userNotifications.forEach(n => {
+        if(n.userId === userId && !n.read) {
+            n.read = true;
+            changed = true;
+        }
+    });
+
+    if(changed) {
+        saveData();
+        setUnreadCount(0); // Immediately update UI
+    }
+  }
 
   return (
     <DropdownMenu>
@@ -49,17 +73,15 @@ export function NotificationBell() {
         <DropdownMenuLabel className="flex justify-between items-center">
           <span>Notifications</span>
           {unreadCount > 0 && (
-            <span className="text-xs bg-primary text-primary-foreground rounded-full px-2 py-0.5">
-              {unreadCount} New
-            </span>
+            <Button variant="link" className='p-0 h-auto text-xs' onClick={handleMarkAllRead}>Mark all as read</Button>
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <div className="p-1 max-h-80 overflow-y-auto">
-          {recentNotifications.length > 0 ? (
-            recentNotifications.map((notification) => (
+          {currentNotifications.length > 0 ? (
+            currentNotifications.map((notification) => (
               <DropdownMenuItem key={notification.id} asChild className='h-auto'>
-                <Link href="/dashboard/notifications" className="flex flex-col items-start gap-2 rounded-lg p-2 transition-colors hover:bg-muted/50 w-full">
+                <Link href="/dashboard/notifications" className={`flex flex-col items-start gap-2 rounded-lg p-2 transition-colors hover:bg-muted/50 w-full ${!notification.read && 'bg-primary/5'}`}>
                     <p className="font-semibold text-sm">{notification.title}</p>
                     <p className="text-xs text-muted-foreground line-clamp-2">{notification.message}</p>
                     <p className="text-xs text-muted-foreground/80">{formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}</p>
