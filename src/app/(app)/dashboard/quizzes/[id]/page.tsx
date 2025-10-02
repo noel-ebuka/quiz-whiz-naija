@@ -9,7 +9,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Clock, Users, Trophy, Hash, HelpCircle, Calendar, ShieldCheck, Wallet, Loader2 } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { format, subMinutes } from 'date-fns';
+import { format, subMinutes, isAfter } from 'date-fns';
 import { Countdown } from '@/components/countdown';
 import { useToast } from '@/hooks/use-toast';
 import type { User } from '@/lib/types';
@@ -21,8 +21,11 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
   const [isJoining, setIsJoining] = useState(false);
   const [hasJoined, setHasJoined] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [isClient, setIsClient] = useState(false);
+  const [isQuizTime, setIsQuizTime] = useState(false);
 
   useEffect(() => {
+    setIsClient(true);
     loadData();
     const userId = localStorage.getItem('loggedInUserId');
     if (userId) {
@@ -31,10 +34,30 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
        const alreadyJoined = userTransactions.some(t => t.userId === userId && t.quizId === params.id && t.type === 'Entry Fee');
       setHasJoined(alreadyJoined);
     }
-    setQuiz(allQuizzes.find((q) => q.id === params.id));
+    const currentQuiz = allQuizzes.find((q) => q.id === params.id)
+    setQuiz(currentQuiz);
+
+    if (currentQuiz) {
+        setIsQuizTime(isAfter(new Date(), new Date(currentQuiz.quizStart)));
+    }
   }, [params]);
 
-  if (!quiz) {
+  useEffect(() => {
+    if(!quiz) return;
+
+    const timer = setInterval(() => {
+        const now = new Date();
+        const quizStartTime = new Date(quiz.quizStart);
+        if (isAfter(now, quizStartTime)) {
+            setIsQuizTime(true);
+            clearInterval(timer);
+        }
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [quiz]);
+
+  if (!isClient || !quiz) {
     return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>;
   }
   
@@ -191,14 +214,14 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
                     <AlertDescription>This quiz has reached the maximum number of participants.</AlertDescription>
                 </Alert>
             )}
-            {quiz.status !== 'REGISTRATION_OPEN' && !hasJoined && (
+            {quiz.status !== 'REGISTRATION_OPEN' && !hasJoined && !isQuizTime &&(
                 <Alert>
                     <AlertTitle>Registration Closed</AlertTitle>
                     <AlertDescription>Registration for this quiz has ended. Check back for future quizzes!</AlertDescription>
                 </Alert>
             )}
             
-            {hasJoined && quiz.status !== 'LIVE' && (
+            {hasJoined && !isQuizTime && (
                 <Alert variant="default" className="border-green-500 bg-green-50 text-green-800 text-center">
                     <AlertTitle>✓ Successfully Joined!</AlertTitle>
                     <AlertDescription>
@@ -222,13 +245,13 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
               </>
             )}
 
-            {hasJoined && quiz.status === 'LIVE' && (
+            {hasJoined && isQuizTime && (
                 <Link href={`/dashboard/quizzes/${quiz.id}/play`} className="w-full">
-                    <Button size="lg" className="w-full animate-pulse">Go to Quiz!</Button>
+                    <Button size="lg" className="w-full animate-pulse">Start Quiz!</Button>
                 </Link>
             )}
 
-             {hasJoined && quiz.status !== 'LIVE' && (
+             {hasJoined && !isQuizTime && (
                 <Button size="lg" className="w-full" disabled>
                     <Clock className="mr-2 h-4 w-4" />
                     Quiz starts in <Countdown to={quiz.quizStart} />
