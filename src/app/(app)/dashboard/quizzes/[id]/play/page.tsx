@@ -100,12 +100,13 @@ export default function QuizPlayPage() {
   useEffect(() => {
     loadData();
     const userId = localStorage.getItem('loggedInUserId');
+    const quizId = params?.id as string;
+    
     if (userId) {
       setUser(allUsers.find(u => u.id === userId) || null);
     }
-    const quizId = params?.id;
     if (quizId) {
-      const currentQuiz = allQuizzes.find((q) => q.id === quizId as string);
+      const currentQuiz = allQuizzes.find((q) => q.id === quizId);
       if (currentQuiz) {
           setQuiz(currentQuiz);
           setTimeLeft(currentQuiz.timePerQuestion)
@@ -122,7 +123,7 @@ export default function QuizPlayPage() {
     const existingEntryIndex = leaderboardEntries.findIndex(e => e.userId === user.id && e.quizId === quiz.id);
 
     if (existingEntryIndex > -1) {
-        leaderboardEntries[existingEntryIndex].score = finalScore;
+        leaderboardEntries[existingEntryIndex].score = Math.max(leaderboardEntries[existingEntryIndex].score, finalScore);
         leaderboardEntries[existingEntryIndex].completedAt = new Date().toISOString();
     } else {
         leaderboardEntries.push({
@@ -224,20 +225,17 @@ export default function QuizPlayPage() {
   }, [quizStarted, currentQuestionIndex, quiz, toast, isDisqualified]);
 
   const resetQuiz = () => {
+    if(quiz) {
+        const originalQuestions = quizQuestions.filter(q => q.quizId === quiz.id);
+        shuffleQuiz(originalQuestions);
+        setTimeLeft(quiz.timePerQuestion);
+    }
     setCurrentQuestionIndex(0);
     setScore(0);
     setStreak(0);
     setSelectedAnswer(null);
     setIsAnswered(false);
-    if(quiz) {
-        setTimeLeft(quiz.timePerQuestion);
-    }
     setQuizComplete(false);
-    
-    if (quiz) {
-        const originalQuestions = quizQuestions.filter(q => q.quizId === quiz.id);
-        shuffleQuiz(originalQuestions);
-    }
   }
 
   const handleRetakeQuiz = () => {
