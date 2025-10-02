@@ -2,7 +2,7 @@
 
 'use client';
 import { useState, useEffect } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -14,14 +14,16 @@ import { Send, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 
-export default function MessageConversationPage({ params }: { params: { id: string } }) {
+export default function MessageConversationPage() {
+  const params = useParams();
   const [message, setMessage] = useState(() => userMessages.find(m => m.id === params.id));
   const [reply, setReply] = useState('');
   const { toast } = useToast();
 
   useEffect(() => {
-    if (params && params.id) {
-        const currentMessage = userMessages.find(m => m.id === params.id);
+    const messageId = params.id as string;
+    if (messageId) {
+        const currentMessage = userMessages.find(m => m.id === messageId);
         if(currentMessage) {
             setMessage(currentMessage);
         }

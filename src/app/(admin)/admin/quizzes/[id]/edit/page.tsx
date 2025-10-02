@@ -4,20 +4,22 @@
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { allQuizzes, loadData } from '@/lib/data-manager';
 import { QuizForm } from '../../create/quiz-form';
 import type { Quiz } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
-export default function EditQuizPage({ params }: { params: { id: string } }) {
+export default function EditQuizPage() {
+  const params = useParams();
   const [quiz, setQuiz] = useState<Quiz | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     loadData();
-    if (params && params.id) {
-      const foundQuiz = allQuizzes.find((q) => q.id === params.id);
+    const quizId = params.id as string;
+    if (quizId) {
+      const foundQuiz = allQuizzes.find((q) => q.id === quizId);
       setQuiz(foundQuiz);
     }
     setIsLoading(false);

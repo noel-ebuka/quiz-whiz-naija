@@ -3,7 +3,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { allQuizzes, leaderboardEntries, userTransactions, loadData } from '@/lib/data-manager';
@@ -15,7 +15,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 
-export default function LeaderboardPage({ params }: { params: { id: string } }) {
+export default function LeaderboardPage() {
+  const params = useParams();
   const [quiz, setQuiz] = useState<Quiz | undefined>(undefined);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -25,7 +26,7 @@ export default function LeaderboardPage({ params }: { params: { id: string } }) 
   useEffect(() => {
     loadData();
     const userId = localStorage.getItem('loggedInUserId');
-    const quizId = params?.id;
+    const quizId = params.id as string;
 
     if (quizId) {
       const foundQuiz = allQuizzes.find((q) => q.id === quizId);
@@ -45,7 +46,7 @@ export default function LeaderboardPage({ params }: { params: { id: string } }) 
       }
     }
     setIsLoading(false);
-  }, [params?.id]);
+  }, [params]);
 
   if (isLoading) {
     return (

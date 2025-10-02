@@ -5,26 +5,28 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { allQuizzes, leaderboardEntries, loadData } from '@/lib/data-manager';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { Trophy, CheckCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { Quiz, LeaderboardEntry } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
-export default function QuizStatsPage({ params }: { params: { id: string } }) {
+export default function QuizStatsPage() {
+  const params = useParams();
   const [quiz, setQuiz] = useState<Quiz | undefined>(undefined);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     loadData();
-    if (params && params.id) {
-      const foundQuiz = allQuizzes.find((q) => q.id === params.id);
+    const quizId = params.id as string;
+    if (quizId) {
+      const foundQuiz = allQuizzes.find((q) => q.id === quizId);
       if (foundQuiz) {
         setQuiz(foundQuiz);
         
         const entriesForQuiz = leaderboardEntries
-          .filter(entry => entry.quizId === params.id)
+          .filter(entry => entry.quizId === quizId)
           .sort((a, b) => b.score - a.score);
 
         setLeaderboard(entriesForQuiz);
