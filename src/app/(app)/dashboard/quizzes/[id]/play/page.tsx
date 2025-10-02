@@ -1,4 +1,5 @@
 
+
 'use client';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
@@ -58,6 +59,7 @@ export default function QuizPlayPage() {
 
     // 2. Shuffle options for each question
     const questionsWithOptionsShuffled = shuffledQuestionOrder.map(q => {
+      if (!q.options || !q.correctAnswer) return q;
       const originalCorrectValue = q.options[q.correctAnswer];
       const optionEntries = Object.entries(q.options);
       const shuffledOptionEntries = shuffleArray(optionEntries);
@@ -81,7 +83,7 @@ export default function QuizPlayPage() {
       };
     });
     
-    setShuffledQuestions(questionsWithOptionsShuffled);
+    setShuffledQuestions(questionsWithOptionsShuffled as Question[]);
   }, []);
 
 
@@ -91,8 +93,9 @@ export default function QuizPlayPage() {
     if (userId) {
       setUser(allUsers.find(u => u.id === userId) || null);
     }
-    if (params && params.id) {
-      const currentQuiz = allQuizzes.find((q) => q.id === params.id);
+    const quizId = params?.id;
+    if (quizId) {
+      const currentQuiz = allQuizzes.find((q) => q.id === quizId);
       setQuiz(currentQuiz);
       if (currentQuiz) {
         const originalQuestions = quizQuestions.filter(q => q.quizId === currentQuiz.id);
@@ -442,7 +445,7 @@ export default function QuizPlayPage() {
         </Card>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {Object.entries(currentQuestion.options).map(([key, value]) => (
+            {currentQuestion.options && Object.entries(currentQuestion.options).map(([key, value]) => (
                 <Button
                     key={key}
                     variant="outline"
@@ -462,6 +465,8 @@ export default function QuizPlayPage() {
     </div>
   );
 }
+
+    
 
     
 
