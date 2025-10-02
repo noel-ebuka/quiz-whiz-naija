@@ -6,19 +6,25 @@ import { useState, useEffect } from 'react';
 import { notFound } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { allQuizzes, leaderboardEntries, loadData } from '@/lib/data-manager';
+import { allQuizzes, leaderboardEntries, userTransactions, loadData } from '@/lib/data-manager';
 import type { Quiz, LeaderboardEntry } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import { Trophy } from 'lucide-react';
+import { Trophy, Lock } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 export default function LeaderboardPage({ params }: { params: { id: string } }) {
   const [quiz, setQuiz] = useState<Quiz | undefined>(undefined);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasJoined, setHasJoined] = useState(false);
+  const [canView, setCanView] = useState(false);
 
   useEffect(() => {
     loadData();
+    const userId = localStorage.getItem('loggedInUserId');
     if (params && params.id) {
       const foundQuiz = allQuizzes.find((q) => q.id === params.id);
       if (foundQuiz) {
@@ -27,6 +33,14 @@ export default function LeaderboardPage({ params }: { params: { id: string } }) 
           .filter(entry => entry.quizId === params.id)
           .sort((a, b) => b.score - a.score);
         setLeaderboard(entriesForQuiz);
+
+        const alreadyJoined = userTransactions.some(t => t.userId === userId && t.quizId === params.id && t.type === 'Entry Fee');
+        setHasJoined(alreadyJoined);
+        
+        if (foundQuiz.status === 'COMPLETED' || alreadyJoined) {
+            setCanView(true);
+        }
+
       }
     }
     setIsLoading(false);
@@ -48,16 +62,41 @@ export default function LeaderboardPage({ params }: { params: { id: string } }) 
     switch (rank) {
       case 1: return 'text-yellow-500';
       case 2: return 'text-gray-400';
-      case 3: return 'text-yellow-700';
+      case 3: return 'text-amber-700';
       default: return 'text-muted-foreground';
     }
+  }
+  
+  if (!canView) {
+    return (
+       <Card>
+            <CardHeader>
+                <CardTitle>Leaderboard: {quiz.title}</CardTitle>
+                <CardDescription>See who's at the top of their game.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Alert>
+                    <Lock className="h-4 w-4" />
+                    <AlertTitle>Competition In Progress</AlertTitle>
+                    <AlertDescription>
+                        The results for this leaderboard are not yet public. You can view them after the quiz is completed, or if you are a participant.
+                    </AlertDescription>
+                    <Link href={`/dashboard/quizzes/${quiz.id}`} className="mt-4 inline-block">
+                        <Button variant="outline">View Quiz</Button>
+                    </Link>
+                </Alert>
+            </CardContent>
+        </Card>
+    );
   }
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Leaderboard: {quiz.title}</CardTitle>
-        <CardDescription>See who's at the top of their game.</CardDescription>
+        <CardDescription>
+            {hasJoined ? "You are a participant. You can see results in real-time." : "The quiz has concluded. See the final results below."}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <Table>
