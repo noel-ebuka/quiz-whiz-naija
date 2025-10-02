@@ -74,23 +74,29 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
   const [isGeneratingMeta, setIsGeneratingMeta] = useState(false);
   const { toast } = useToast();
   const [creationMethod, setCreationMethod] = useState<'AI' | 'MANUAL'>('AI');
+  const [formDefaultValues, setFormDefaultValues] = useState<Partial<z.infer<typeof quizFormSchema>>>();
+
+  useEffect(() => {
+    const initialValues = {
+        ...(defaultValues || {
+          title: '',
+          description: '',
+          entryFee: 100,
+          prizePool: 1000,
+          participantLimitType: 'limited',
+          questionCount: 10,
+          timePerQuestion: 15,
+          aiSubTopics: [],
+          entryStart: new Date(),
+        }),
+        participantLimit: defaultValues?.participantLimitType === 'limited' ? defaultValues.participantLimit : 100,
+      };
+      setFormDefaultValues(initialValues);
+  }, [defaultValues]);
 
   const form = useForm<z.infer<typeof quizFormSchema>>({
     resolver: zodResolver(quizFormSchema),
-    defaultValues: {
-      ...(defaultValues || {
-        title: '',
-        description: '',
-        entryFee: 100,
-        prizePool: 1000,
-        participantLimitType: 'limited',
-        questionCount: 10,
-        timePerQuestion: 15,
-        aiSubTopics: [],
-        entryStart: new Date(),
-      }),
-      participantLimit: defaultValues?.participantLimitType === 'limited' ? defaultValues.participantLimit : 100,
-    },
+    values: formDefaultValues,
   });
 
   const selectedCategory = form.watch('category');
@@ -220,6 +226,10 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
       </Popover>
     );
   };
+
+  if (!form.formState.isDirty && !formDefaultValues) {
+    return null;
+  }
 
   return (
     <Form {...form}>
