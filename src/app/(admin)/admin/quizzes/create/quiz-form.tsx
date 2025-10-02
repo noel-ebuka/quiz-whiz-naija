@@ -100,23 +100,22 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
 
   useEffect(() => {
     const initialValues = {
-        ...(defaultValues || {
-          title: '',
-          description: '',
-          category: '',
-          entryFee: 100,
-          prizePool: 1000,
-          participantLimitType: 'limited',
-          questionCount: 10,
-          timePerQuestion: 15,
-          aiSubTopics: [],
-          difficulty: 'MEDIUM',
-          questions: [],
-        }),
+        title: '',
+        description: '',
+        category: '',
+        entryFee: 100,
+        prizePool: 1000,
+        participantLimitType: 'limited',
+        questionCount: 10,
+        timePerQuestion: 15,
+        aiSubTopics: [],
+        difficulty: 'MEDIUM',
+        questions: [],
+        ...defaultValues,
         participantLimit: defaultValues?.participantLimitType === 'limited' ? defaultValues.participantLimit : 100,
         entryStart: defaultValues?.entryStart ? new Date(defaultValues.entryStart) : new Date(),
-        entryEnd: defaultValues?.entryEnd ? new Date(defaultValues.entryEnd) : undefined,
-        quizStart: defaultValues?.quizStart ? new Date(defaultValues.quizStart) : undefined,
+        entryEnd: defaultValues?.entryEnd ? new Date(defaultValues.entryEnd) : new Date(new Date().getTime() + 24 * 60 * 60 * 1000),
+        quizStart: defaultValues?.quizStart ? new Date(defaultValues.quizStart) : new Date(new Date().getTime() + 2 * 24 * 60 * 60 * 1000),
       };
       setFormDefaultValues(initialValues);
   }, [defaultValues]);
@@ -831,5 +830,7 @@ function EditQuestionDialog({ question, onUpdate, children }: EditQuestionDialog
         </Dialog>
     )
 }
+
+    
 
     
