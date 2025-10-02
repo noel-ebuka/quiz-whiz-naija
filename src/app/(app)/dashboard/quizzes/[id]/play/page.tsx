@@ -1,24 +1,25 @@
 
-
 'use client';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { allQuizzes, quizQuestions, loadData, allUsers, userTransactions, leaderboardEntries, saveData } from '@/lib/data-manager';
-import { notFound, useRouter } from 'next/navigation';
+import { notFound, useRouter, useParams } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Check, X, Clock, Hourglass, Ban, RefreshCw } from 'lucide-react';
+import { Check, X, Clock, Hourglass, Ban, RefreshCw, BarChart } from 'lucide-react';
 import { isAfter, differenceInSeconds } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { PointsCalculator } from '@/lib/scoring';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import type { Quiz, User } from '@/lib/types';
+import Link from 'next/link';
 
 const QUESTION_TIME_SECONDS = 15;
 
-export default function QuizPlayPage({ params }: { params: { id: string } }) {
+export default function QuizPlayPage() {
   const router = useRouter();
+  const params = useParams();
   const { toast } = useToast();
   
   const [quiz, setQuiz] = useState<Quiz | undefined>(undefined);
@@ -45,7 +46,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     if (userId) {
       setUser(allUsers.find(u => u.id === userId) || null);
     }
-    if (params) {
+    if (params && params.id) {
       setQuiz(allQuizzes.find((q) => q.id === params.id));
     }
     setIsClient(true);
@@ -332,8 +333,11 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
             <p className="text-4xl font-bold text-primary">
               {score.toFixed(2)} / {pointsCalculator.calculateMaxScore(quiz.questionCount).toFixed(2)}
             </p>
-            <div className="flex gap-4 justify-center">
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Button onClick={() => router.push('/dashboard')}>Back to Dashboard</Button>
+                <Link href={`/dashboard/quizzes/${quiz.id}/leaderboard`}>
+                    <Button variant='outline'><BarChart className="mr-2 h-4 w-4" /> View Leaderboard</Button>
+                </Link>
                 <Button variant="secondary" onClick={handleRetakeQuiz} disabled={isRetaking}>
                     {isRetaking ? <LoadingSpinner /> : <RefreshCw className="mr-2 h-4 w-4" />}
                     Retake Quiz (₦{(quiz.entryFee * 2).toLocaleString()})
@@ -405,3 +409,5 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
+
+    
