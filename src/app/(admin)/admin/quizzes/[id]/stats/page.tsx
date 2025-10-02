@@ -4,16 +4,16 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { allQuizzes, allUsers, loadData } from '@/lib/data-manager';
+import { allQuizzes, leaderboardEntries, loadData } from '@/lib/data-manager';
 import { notFound } from 'next/navigation';
 import { Trophy, CheckCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { Quiz } from '@/lib/types';
+import type { Quiz, LeaderboardEntry } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 export default function QuizStatsPage({ params }: { params: { id: string } }) {
   const [quiz, setQuiz] = useState<Quiz | undefined>(undefined);
-  const [leaderboard, setLeaderboard] = useState<any[]>([]);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -23,18 +23,11 @@ export default function QuizStatsPage({ params }: { params: { id: string } }) {
       if (foundQuiz) {
         setQuiz(foundQuiz);
         
-        const mockLeaderboard = allUsers
-          .slice(0, Math.min(allUsers.length, 10)) // Take up to 10 users
-          .map((user, index) => ({
-            rank: index + 1,
-            username: user.username,
-            score: Math.floor(Math.random() * (foundQuiz.questionCount + 1)),
-            completedAt: new Date(new Date(foundQuiz.quizStart).getTime() + (index + 1) * 60000).toISOString(),
-          }))
-          .sort((a, b) => b.score - a.score || new Date(a.completedAt).getTime() - new Date(b.completedAt).getTime())
-          .map((user, index) => ({...user, rank: index + 1})); // Re-assign rank after sorting
+        const entriesForQuiz = leaderboardEntries
+          .filter(entry => entry.quizId === params.id)
+          .sort((a, b) => b.score - a.score);
 
-        setLeaderboard(mockLeaderboard);
+        setLeaderboard(entriesForQuiz);
       }
     }
     setIsLoading(false);
@@ -50,6 +43,15 @@ export default function QuizStatsPage({ params }: { params: { id: string } }) {
 
   if (!quiz) {
     notFound();
+  }
+
+   const getTrophyColor = (rank: number) => {
+    switch (rank) {
+      case 1: return 'text-yellow-500';
+      case 2: return 'text-gray-400';
+      case 3: return 'text-amber-700'; // Darker gold/bronze for 3rd
+      default: return 'text-muted-foreground';
+    }
   }
 
   return (
@@ -71,18 +73,14 @@ export default function QuizStatsPage({ params }: { params: { id: string } }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {leaderboard.map((entry) => (
+            {leaderboard.map((entry, index) => (
               <TableRow key={entry.username}>
                 <TableCell className="font-medium flex items-center">
-                    {entry.rank <= 3 && <Trophy className={`mr-2 h-4 w-4 ${
-                        entry.rank === 1 ? 'text-yellow-500' :
-                        entry.rank === 2 ? 'text-gray-400' :
-                        'text-yellow-700'
-                    }`} />}
-                    {entry.rank}
+                    <Trophy className={`mr-2 h-4 w-4 ${getTrophyColor(index + 1)}`} />
+                    {index + 1}
                 </TableCell>
                 <TableCell>{entry.username}</TableCell>
-                <TableCell className="text-right">{entry.score} / {quiz.questionCount}</TableCell>
+                <TableCell className="text-right">{entry.score.toFixed(2)} / {quiz.questionCount * 100}</TableCell>
                 <TableCell>
                     <div className='flex items-center gap-2'>
                         <CheckCircle className="h-4 w-4 text-green-600" /> Completed
