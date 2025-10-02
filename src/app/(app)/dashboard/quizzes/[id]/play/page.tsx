@@ -45,7 +45,7 @@ export default function QuizPlayPage({ params }: { params: { id: string } }) {
     }
     setQuiz(allQuizzes.find((q) => q.id === params.id));
     setIsClient(true);
-  }, [params]);
+  }, [params.id]);
 
   const handleNextQuestion = useCallback(() => {
     if (isAnswered) return; // Prevent moving on if already handled
