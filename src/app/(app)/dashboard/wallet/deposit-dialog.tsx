@@ -18,13 +18,13 @@ import { Terminal, AlertCircle, Copy, Check } from 'lucide-react';
 import { Countdown } from '@/components/countdown';
 import { isAfter } from 'date-fns';
 import type { User } from '@/lib/types';
-import { pendingTransactions } from '@/lib/placeholder-data';
+import { pendingTransactions, saveData } from '@/lib/data-manager';
 import { useToast } from '@/hooks/use-toast';
 
 
 type DepositDialogProps = {
   user: User;
-  onDepositSuccess: (amount: number) => void;
+  onDepositSuccess: () => void;
 };
 
 export function DepositDialog({ user, onDepositSuccess }: DepositDialogProps) {
@@ -83,8 +83,7 @@ export function DepositDialog({ user, onDepositSuccess }: DepositDialogProps) {
       expiresAt: expiresAt!,
     };
     pendingTransactions.push(newTransaction);
-    // In a real app, you'd also update the main transactions list
-    // For now, this just goes to admin for approval.
+    saveData();
     setStep(3);
   };
 

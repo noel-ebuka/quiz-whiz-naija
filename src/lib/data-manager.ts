@@ -1,0 +1,84 @@
+
+'use client';
+
+import { allUsers as initialUsers, allQuizzes as initialQuizzes, userTransactions as initialUserTransactions, pendingTransactions as initialPendingTransactions, userNotifications as initialUserNotifications, userMessages as initialUserMessages, platformStats as initialPlatformStats } from '@/lib/placeholder-data';
+import type { User, Quiz, Transaction, Notification, Message } from './types';
+
+let allUsers: User[] = [];
+let allQuizzes: Quiz[] = [];
+let userTransactions: Transaction[] = [];
+let pendingTransactions: Transaction[] = [];
+let userNotifications: Notification[] = [];
+let userMessages: Message[] = [];
+let platformStats = {...initialPlatformStats};
+
+
+const isBrowser = typeof window !== 'undefined';
+
+function loadData() {
+    if (!isBrowser) return;
+    try {
+        const storedUsers = localStorage.getItem('allUsers');
+        allUsers = storedUsers ? JSON.parse(storedUsers) : [...initialUsers];
+
+        const storedQuizzes = localStorage.getItem('allQuizzes');
+        allQuizzes = storedQuizzes ? JSON.parse(storedQuizzes) : [...initialQuizzes];
+
+        const storedUserTransactions = localStorage.getItem('userTransactions');
+        userTransactions = storedUserTransactions ? JSON.parse(storedUserTransactions) : [...initialUserTransactions];
+        
+        const storedPendingTransactions = localStorage.getItem('pendingTransactions');
+        pendingTransactions = storedPendingTransactions ? JSON.parse(storedPendingTransactions) : [...initialPendingTransactions];
+
+        const storedUserNotifications = localStorage.getItem('userNotifications');
+        userNotifications = storedUserNotifications ? JSON.parse(storedUserNotifications) : [...initialUserNotifications];
+
+        const storedUserMessages = localStorage.getItem('userMessages');
+        userMessages = storedUserMessages ? JSON.parse(storedUserMessages) : [...initialUserMessages];
+        
+        const storedPlatformStats = localStorage.getItem('platformStats');
+        platformStats = storedPlatformStats ? JSON.parse(storedPlatformStats) : {...initialPlatformStats};
+
+    } catch (error) {
+        console.error("Failed to load data from localStorage", error);
+        allUsers = [...initialUsers];
+        allQuizzes = [...initialQuizzes];
+        userTransactions = [...initialUserTransactions];
+        pendingTransactions = [...initialPendingTransactions];
+        userNotifications = [...initialUserNotifications];
+        userMessages = [...initialUserMessages];
+        platformStats = {...initialPlatformStats};
+    }
+}
+
+function saveData() {
+    if (!isBrowser) return;
+    try {
+        localStorage.setItem('allUsers', JSON.stringify(allUsers));
+        localStorage.setItem('allQuizzes', JSON.stringify(allQuizzes));
+        localStorage.setItem('userTransactions', JSON.stringify(userTransactions));
+        localStorage.setItem('pendingTransactions', JSON.stringify(pendingTransactions));
+        localStorage.setItem('userNotifications', JSON.stringify(userNotifications));
+        localStorage.setItem('userMessages', JSON.stringify(userMessages));
+        localStorage.setItem('platformStats', JSON.stringify(platformStats));
+    } catch (error) {
+        console.error("Failed to save data to localStorage", error);
+    }
+}
+
+// Initial load
+loadData();
+
+
+// Export managed data and a function to save it
+export {
+    allUsers,
+    allQuizzes,
+    userTransactions,
+    pendingTransactions,
+    userNotifications,
+    userMessages,
+    platformStats,
+    saveData,
+    loadData
+};

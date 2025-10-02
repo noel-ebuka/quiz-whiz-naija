@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { allUsers, userMessages, userNotifications } from '@/lib/placeholder-data';
+import { allUsers, userMessages, userNotifications, saveData } from '@/lib/data-manager';
 import { Send, ChevronsUpDown, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -60,13 +60,10 @@ export default function NewMessagePage() {
             userAvatar: `https://avatar.vercel.sh/${user.username}.png`,
             subject,
             body: message,
-            isRead: false, // For the user receiving it
+            isRead: false,
             createdAt: new Date().toISOString(),
             replies: [],
         };
-        // For simplicity, we'll imagine a system where admin-sent messages
-        // create a new message thread for the user.
-        // A more complex system might differentiate between broadcast and direct messages.
         userMessages.unshift(newMessage);
 
         const newNotification = {
@@ -79,6 +76,8 @@ export default function NewMessagePage() {
         };
         userNotifications.unshift(newNotification);
     });
+
+    saveData();
 
     toast({
       title: 'Message Sent!',

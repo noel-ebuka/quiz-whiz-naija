@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { pendingTransactions, allUsers, userTransactions, type Transaction } from '@/lib/placeholder-data';
+import { allUsers, userTransactions, pendingTransactions, saveData, loadData } from '@/lib/data-manager';
 import { CheckCircle, XCircle } from 'lucide-react';
 import {
   AlertDialog,
@@ -30,6 +30,8 @@ export default function AdminPaymentsPage() {
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
+    loadData();
+    setTransactions([...pendingTransactions]);
     setIsClient(true);
   }, []);
 
@@ -49,9 +51,9 @@ export default function AdminPaymentsPage() {
       userTransactions.unshift(newCompletedTx);
     }
     
-    // Remove from pending transactions
     pendingTransactions.splice(txIndex, 1);
     setTransactions([...pendingTransactions]);
+    saveData();
     
     toast({
       title: `Payment ${action === 'approve' ? 'Approved' : 'Rejected'}`,

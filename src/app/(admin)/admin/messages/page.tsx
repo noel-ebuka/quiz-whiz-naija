@@ -1,17 +1,22 @@
 
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { userMessages, type Message } from '@/lib/placeholder-data';
+import { userMessages, type Message, loadData } from '@/lib/data-manager';
 import { Mail, MailOpen, PlusCircle } from 'lucide-react';
 import { format } from 'date-fns';
 
 export default function AdminMessagesPage() {
-  const [messages, setMessages] = useState<Message[]>(userMessages.sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+  const [messages, setMessages] = useState<Message[]>([]);
+
+  useEffect(() => {
+    loadData();
+    setMessages(userMessages.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+  }, []);
 
   return (
     <Card>

@@ -6,8 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { allUsers, userNotifications } from '@/lib/placeholder-data';
+import { useState, useEffect } from 'react';
+import { allUsers, userNotifications, saveData, loadData } from '@/lib/data-manager';
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
@@ -22,6 +22,10 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  useEffect(() => {
+    loadData();
+  }, []);
 
 
   const handleRegister = () => {
@@ -98,6 +102,8 @@ export default function RegisterPage() {
         };
         userNotifications.unshift(newAdminNotification);
     });
+
+    saveData();
 
     toast({
       title: 'Registration Successful!',

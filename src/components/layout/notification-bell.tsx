@@ -1,3 +1,4 @@
+
 'use client';
 import {
   DropdownMenu,
@@ -10,7 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Bell } from 'lucide-react';
 import Link from 'next/link';
-import { userNotifications } from '@/lib/placeholder-data';
+import { userNotifications } from '@/lib/data-manager';
 import { formatDistanceToNow } from 'date-fns';
 
 export function NotificationBell() {

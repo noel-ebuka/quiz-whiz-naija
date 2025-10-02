@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { allQuizzes, allUsers, userTransactions } from '@/lib/placeholder-data';
+import { allQuizzes, allUsers, userTransactions, saveData, loadData } from '@/lib/data-manager';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Clock, Users, Trophy, Hash, HelpCircle, Calendar, ShieldCheck, Wallet, Loader2 } from 'lucide-react';
 import { notFound } from 'next/navigation';
@@ -16,22 +16,24 @@ import type { User } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 export default function QuizLobbyPage({ params }: { params: { id: string } }) {
-  const quiz = allQuizzes.find((q) => q.id === params.id);
+  const [quiz, setQuiz] = useState(allQuizzes.find((q) => q.id === params.id));
   const { toast } = useToast();
   const [isJoining, setIsJoining] = useState(false);
   const [hasJoined, setHasJoined] = useState(false);
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
+    loadData();
     const userId = localStorage.getItem('loggedInUserId');
     if (userId) {
       const currentUser = allUsers.find(u => u.id === userId);
       setUser(currentUser || null);
     }
-  }, []);
+    setQuiz(allQuizzes.find((q) => q.id === params.id));
+  }, [params.id]);
 
   if (!quiz) {
-    notFound();
+    return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>;
   }
   
   if (!user) {
@@ -57,16 +59,13 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
     
     setIsJoining(true);
     
-    // Simulate API call and data update
     setTimeout(() => {
-      // Deduct entry fee
       const userIndex = allUsers.findIndex(u => u.id === user.id);
       if (userIndex > -1) {
         allUsers[userIndex].balance -= quiz.entryFee;
-        setUser(allUsers[userIndex]);
+        setUser({...allUsers[userIndex]});
       }
       
-      // Add transaction record
       userTransactions.unshift({
         id: `tx-join-${Date.now()}`,
         userId: user.id,
@@ -77,14 +76,16 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
         username: user.username,
       });
 
-      // Increment participant count
       const quizIndex = allQuizzes.findIndex(q => q.id === quiz.id);
       if(quizIndex > -1) {
           allQuizzes[quizIndex].participants++;
+          setQuiz({...allQuizzes[quizIndex]});
       }
 
+      saveData();
       setHasJoined(true);
       setIsJoining(false);
+
       toast({
           title: 'Successfully Joined!',
           description: `Quiz starts on ${format(new Date(quiz.quizStart), 'MMM d, yyyy h:mm a')}`,

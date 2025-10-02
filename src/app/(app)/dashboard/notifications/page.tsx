@@ -1,7 +1,7 @@
 
 'use client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { userNotifications } from '@/lib/placeholder-data';
+import { userNotifications, loadData } from '@/lib/data-manager';
 import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
 import { Bell } from 'lucide-react';
@@ -12,7 +12,11 @@ export default function NotificationsPage() {
   const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    setUserId(localStorage.getItem('loggedInUserId'));
+    const loggedInUserId = localStorage.getItem('loggedInUserId');
+    if(loggedInUserId) {
+        setUserId(loggedInUserId);
+        loadData();
+    }
   }, []);
 
   if (userId === null) {

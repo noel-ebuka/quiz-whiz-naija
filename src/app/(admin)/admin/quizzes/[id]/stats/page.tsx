@@ -1,7 +1,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { allQuizzes, allUsers } from '@/lib/placeholder-data';
+import { allQuizzes, allUsers } from '@/lib/data-manager';
 import { notFound } from 'next/navigation';
 import { Trophy, CheckCircle, XCircle } from 'lucide-react';
 

@@ -5,7 +5,8 @@ import { notFound } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { userMessages, mockAdminUser, userNotifications } from '@/lib/placeholder-data';
+import { userMessages, userNotifications, saveData } from '@/lib/data-manager';
+import { mockAdminUser } from '@/lib/placeholder-data';
 import { format } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Send, ArrowLeft } from 'lucide-react';
@@ -30,8 +31,6 @@ export default function MessageConversationPage({ params }: { params: { id: stri
       createdAt: new Date().toISOString(),
     };
     
-    // In a real app, this would be an API call.
-    // For this demo, we'll update the mock data directly.
     const messageIndex = userMessages.findIndex(m => m.id === params.id);
     if (messageIndex > -1) {
         const updatedMessage = {
@@ -40,10 +39,8 @@ export default function MessageConversationPage({ params }: { params: { id: stri
         };
         userMessages[messageIndex] = updatedMessage;
         
-        // Update the local state to re-render the UI
         setMessage(updatedMessage);
 
-        // Also create a notification for the user
         const notification = {
             id: `notif-${Date.now()}`,
             userId: updatedMessage.userId,
@@ -53,6 +50,8 @@ export default function MessageConversationPage({ params }: { params: { id: stri
             createdAt: new Date().toISOString(),
         };
         userNotifications.unshift(notification);
+
+        saveData();
 
         toast({
             title: 'Reply Sent!',

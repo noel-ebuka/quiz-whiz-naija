@@ -6,8 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { allUsers } from '@/lib/placeholder-data';
+import { useState, useEffect } from 'react';
+import { allUsers, loadData } from '@/lib/data-manager';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
 
@@ -17,6 +17,10 @@ export default function LoginPage() {
   const [email, setEmail] = useState('admin@quizwhiz.com');
   const [password, setPassword] = useState('password');
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    loadData();
+  }, []);
 
   const handleLogin = (isAdminLogin: boolean) => {
     const user = allUsers.find(u => u.email === email);

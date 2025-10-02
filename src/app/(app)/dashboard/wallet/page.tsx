@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { allUsers, userTransactions } from '@/lib/placeholder-data';
+import { allUsers, userTransactions, loadData, saveData } from '@/lib/data-manager';
 import { format } from 'date-fns';
 import { DepositDialog } from './deposit-dialog';
 import { useEffect, useState } from 'react';
@@ -15,15 +15,18 @@ export default function WalletPage() {
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
+    loadData();
     const userId = localStorage.getItem('loggedInUserId');
     if (userId) {
       setUser(allUsers.find(u => u.id === userId) || null);
     }
   }, []);
 
-  const handleDepositSuccess = (amount: number) => {
-    if (user) {
-      setUser({ ...user, balance: user.balance + amount });
+  const handleBalanceUpdate = () => {
+    loadData();
+    const userId = localStorage.getItem('loggedInUserId');
+    if (userId) {
+      setUser(allUsers.find(u => u.id === userId) || null);
     }
   };
 
@@ -41,7 +44,7 @@ export default function WalletPage() {
             <CardTitle>My Wallet</CardTitle>
             <CardDescription>Manage your funds and view your transaction history.</CardDescription>
           </div>
-          <DepositDialog user={user} onDepositSuccess={handleDepositSuccess} />
+          <DepositDialog user={user} onDepositSuccess={handleBalanceUpdate} />
         </CardHeader>
         <CardContent>
           <div className="text-4xl font-bold text-primary">₦{user.balance.toLocaleString('en-NG')}</div>

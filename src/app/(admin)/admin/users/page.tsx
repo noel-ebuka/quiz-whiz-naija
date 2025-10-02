@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { allUsers, type User } from '@/lib/placeholder-data';
+import { allUsers, saveData, loadData, type User } from '@/lib/data-manager';
 import { MoreHorizontal, MessageSquare, Upload, Download } from 'lucide-react';
 import {
   DropdownMenu,
@@ -25,6 +25,7 @@ export default function AdminUsersPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    loadData();
     setUsers([...allUsers]);
   }, []);
 
@@ -33,6 +34,7 @@ export default function AdminUsersPage() {
     if (userIndex > -1) {
       allUsers[userIndex].isAdmin = !allUsers[userIndex].isAdmin;
       setUsers([...allUsers]);
+      saveData();
       toast({
         title: 'User Role Updated',
         description: `${allUsers[userIndex].username} has been ${allUsers[userIndex].isAdmin ? 'promoted to Admin' : 'demoted to User'}.`
@@ -45,6 +47,7 @@ export default function AdminUsersPage() {
     if (userIndex > -1) {
         allUsers[userIndex].accountStatus = allUsers[userIndex].accountStatus === 'Active' ? 'Inactive' : 'Active';
         setUsers([...allUsers]);
+        saveData();
         toast({
           title: 'User Status Updated',
           description: `${allUsers[userIndex].username}'s account has been set to ${allUsers[userIndex].accountStatus}.`
@@ -53,7 +56,7 @@ export default function AdminUsersPage() {
   };
 
   const handleExportCSV = () => {
-    const csv = Papa.unparse(allUsers.map(user => ({
+    const csv = Papa.unparse(users.map(user => ({
       id: user.id,
       username: user.username,
       email: user.email,
@@ -105,6 +108,7 @@ export default function AdminUsersPage() {
               createdAt: new Date().toISOString(),
               lastLogin: new Date().toISOString(),
               whatsappNumber: newUser.whatsappNumber,
+              password_hash: 'password'
             };
             allUsers.push(user);
             addedCount++;
@@ -114,6 +118,7 @@ export default function AdminUsersPage() {
         });
         
         setUsers([...allUsers]);
+        saveData();
 
         toast({
           title: 'Import Complete',
@@ -129,7 +134,6 @@ export default function AdminUsersPage() {
       }
     });
 
-    // Reset file input
     if(event.target) {
         event.target.value = '';
     }

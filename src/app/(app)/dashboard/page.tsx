@@ -3,7 +3,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { allQuizzes, allUsers } from '@/lib/placeholder-data';
+import { allQuizzes, allUsers, loadData } from '@/lib/data-manager';
 import { ArrowRight, Trophy, BarChart2 } from 'lucide-react';
 import Link from 'next/link';
 import { Countdown } from '@/components/countdown';
@@ -14,14 +14,23 @@ import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 export default function DashboardPage() {
   const [user, setUser] = useState<User | null>(null);
-  const activeQuizzes = allQuizzes.filter((q) => q.status === 'REGISTRATION_OPEN' || q.status === 'LIVE');
+  const [activeQuizzes, setActiveQuizzes] = useState(allQuizzes.filter((q) => q.status === 'REGISTRATION_OPEN' || q.status === 'LIVE'));
   
   useEffect(() => {
+    loadData();
     const userId = localStorage.getItem('loggedInUserId');
     if (userId) {
       setUser(allUsers.find(u => u.id === userId) || null);
     }
+    setActiveQuizzes(allQuizzes.filter((q) => q.status === 'REGISTRATION_OPEN' || q.status === 'LIVE'));
   }, []);
+
+  const handleBalanceUpdate = () => {
+    const userId = localStorage.getItem('loggedInUserId');
+    if (userId) {
+      setUser(allUsers.find(u => u.id === userId) || null);
+    }
+  }
 
   if (!user) {
     return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>
@@ -39,7 +48,7 @@ export default function DashboardPage() {
             <div className="text-2xl font-bold">₦{user.balance.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">Your current available balance</p>
              <div className="mt-4">
-              <DepositDialog user={user} onDepositSuccess={(amount) => setUser({...user, balance: user.balance + amount })} />
+              <DepositDialog user={user} onDepositSuccess={handleBalanceUpdate} />
             </div>
           </CardContent>
         </Card>

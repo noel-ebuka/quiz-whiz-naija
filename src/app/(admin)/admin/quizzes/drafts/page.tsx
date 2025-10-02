@@ -4,7 +4,8 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { allQuizzes, type Quiz } from '@/lib/placeholder-data';
+import { allQuizzes, saveData } from '@/lib/data-manager';
+import type { Quiz } from '@/lib/placeholder-data';
 import { PlusCircle, Pencil, AreaChart, FolderArchive, Send, Trash2, Users } from 'lucide-react';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
@@ -27,22 +28,28 @@ export default function AdminDraftQuizzesPage() {
     const { toast } = useToast();
 
     const handlePublish = (quizId: string) => {
-        const quiz = draftQuizzes.find(q => q.id === quizId);
-        if (!quiz) return;
+        const quizIndex = allQuizzes.findIndex(q => q.id === quizId);
+        if (quizIndex === -1) return;
+        
+        allQuizzes[quizIndex].status = 'REGISTRATION_OPEN';
+        saveData();
 
-        // In a real app, this would be an API call to change the quiz status
+        const quiz = allQuizzes[quizIndex];
         setDraftQuizzes(prevQuizzes => prevQuizzes.filter(q => q.id !== quizId));
 
         toast({
             title: "Quiz Published!",
             description: `"${quiz.title}" is now open for registration.`
         });
-        // Here you might want to refetch the data or optimistically update the UI
     }
     
     const handleDelete = (quizId: string) => {
-        const quiz = draftQuizzes.find(q => q.id === quizId);
-        if (!quiz) return;
+        const quizIndex = allQuizzes.findIndex(q => q.id === quizId);
+        if (quizIndex === -1) return;
+        
+        const quiz = allQuizzes[quizIndex];
+        allQuizzes.splice(quizIndex, 1);
+        saveData();
 
         setDraftQuizzes(prevQuizzes => prevQuizzes.filter(q => q.id !== quizId));
 

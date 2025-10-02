@@ -1,7 +1,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { notFound } from 'next/navigation';
-import { allQuizzes } from '@/lib/placeholder-data';
+import { allQuizzes } from '@/lib/data-manager';
 import { QuizForm } from '../../create/quiz-form';
 
 export default function EditQuizPage({ params }: { params: { id: string } }) {

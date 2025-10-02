@@ -1,14 +1,21 @@
 
 'use client';
-
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { allQuizzes, type Quiz } from '@/lib/placeholder-data';
+import { allQuizzes, type Quiz, loadData } from '@/lib/data-manager';
 import { PlusCircle, CheckCircle, Clock, Users, XCircle, BarChart2, Pencil, AreaChart, FolderArchive } from 'lucide-react';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 
 export default function AdminQuizzesPage() {
+    const [quizzes, setQuizzes] = useState<Quiz[]>([]);
+
+    useEffect(() => {
+        loadData();
+        setQuizzes([...allQuizzes]);
+    }, []);
+
     const statusInfo: { [key: string]: { icon: React.ReactNode; text: string; className: string; } } = {
         REGISTRATION_OPEN: {
             icon: <CheckCircle className="h-4 w-4" />,
@@ -120,7 +127,7 @@ export default function AdminQuizzesPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {allQuizzes.map((quiz) => (
+            {quizzes.map((quiz) => (
                 <QuizCard key={quiz.id} quiz={quiz} />
             ))}
         </div>

@@ -22,7 +22,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Mail, MessageCircle, Send } from 'lucide-react';
-import { userMessages, allUsers } from '@/lib/placeholder-data';
+import { allUsers, userMessages, saveData, loadData } from '@/lib/data-manager';
 import type { User } from '@/lib/types';
 
 export default function SupportPage() {
@@ -32,6 +32,7 @@ export default function SupportPage() {
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
+    loadData();
     const userId = localStorage.getItem('loggedInUserId');
     if (userId) {
       setUser(allUsers.find(u => u.id === userId) || null);
@@ -89,6 +90,7 @@ export default function SupportPage() {
       replies: [],
     };
     userMessages.unshift(newMessage);
+    saveData();
 
     toast({
       title: 'Message Sent!',

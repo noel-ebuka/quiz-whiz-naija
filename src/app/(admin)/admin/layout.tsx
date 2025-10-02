@@ -1,8 +1,10 @@
 
 import { AppShell } from '@/components/layout/app-shell';
-import { mockAdminUser, userMessages } from '@/lib/placeholder-data';
+import { userMessages } from '@/lib/data-manager';
 import { LayoutDashboard, Users, CreditCard, BookCopy, Settings, MessageSquare } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { mockAdminUser } from '@/lib/placeholder-data';
+
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
     const unreadMessages = userMessages.filter(m => !m.isRead).length;
