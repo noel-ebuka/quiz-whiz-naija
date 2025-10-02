@@ -41,7 +41,7 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
     if (currentQuiz) {
         setIsQuizTime(isAfter(new Date(), new Date(currentQuiz.quizStart)));
     }
-  }, [params]);
+  }, [params.id]);
 
   useEffect(() => {
     if(!quiz) return;
