@@ -1,6 +1,6 @@
 
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { notFound } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,13 @@ export default function MessageConversationPage({ params }: { params: { id: stri
   const [message, setMessage] = useState(() => userMessages.find(m => m.id === params.id));
   const [reply, setReply] = useState('');
   const { toast } = useToast();
+
+  useEffect(() => {
+    const currentMessage = userMessages.find(m => m.id === params.id);
+    if(currentMessage) {
+        setMessage(currentMessage);
+    }
+  }, [params]);
 
   if (!message) {
     notFound();

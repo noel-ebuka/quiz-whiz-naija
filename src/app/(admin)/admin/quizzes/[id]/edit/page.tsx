@@ -18,7 +18,7 @@ export default function EditQuizPage({ params }: { params: { id: string } }) {
     const foundQuiz = allQuizzes.find((q) => q.id === params.id);
     setQuiz(foundQuiz);
     setIsLoading(false);
-  }, [params.id]);
+  }, [params]);
 
   if (isLoading) {
     return (

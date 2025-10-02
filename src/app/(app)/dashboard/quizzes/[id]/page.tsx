@@ -30,7 +30,7 @@ export default function QuizLobbyPage({ params }: { params: { id: string } }) {
       setUser(currentUser || null);
     }
     setQuiz(allQuizzes.find((q) => q.id === params.id));
-  }, [params.id]);
+  }, [params]);
 
   if (!quiz) {
     return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>;

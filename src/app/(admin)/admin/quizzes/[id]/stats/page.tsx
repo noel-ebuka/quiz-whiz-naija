@@ -35,7 +35,7 @@ export default function QuizStatsPage({ params }: { params: { id: string } }) {
       setLeaderboard(mockLeaderboard);
     }
     setIsLoading(false);
-  }, [params.id]);
+  }, [params]);
 
   if (isLoading) {
     return (
