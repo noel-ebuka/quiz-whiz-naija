@@ -103,6 +103,18 @@ export let allPosts: Post[] = [
         content: 'Just aced the Nigerian History quiz! Who knew I remembered so much from secondary school? ₦5,000 richer!',
         createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
         likes: ['user-1', 'user-3'],
+        comments: [
+            {
+                id: 'comment-1-1',
+                userId: 'user-1',
+                username: 'john_doe',
+                userAvatar: 'https://avatar.vercel.sh/john_doe.png',
+                content: 'Congrats! I need to try that one.',
+                createdAt: new Date(Date.now() - 1.5 * 60 * 60 * 1000).toISOString(),
+            }
+        ],
+        views: 153,
+        shares: 2,
     },
     {
         id: 'post-2',
@@ -112,6 +124,9 @@ export let allPosts: Post[] = [
         content: 'The "Afrobeats Legends" quiz was tough but so much fun. Can\'t wait for the next one. Any suggestions for a new quiz category?',
         createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
         likes: ['user-2'],
+        comments: [],
+        views: 88,
+        shares: 1,
     },
     {
         id: 'post-3',
@@ -121,5 +136,8 @@ export let allPosts: Post[] = [
         content: 'Just joined the platform. Looks great! Ready to win some cash. What quiz should I start with?',
         createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
         likes: [],
+        comments: [],
+        views: 45,
+        shares: 0,
     }
 ];

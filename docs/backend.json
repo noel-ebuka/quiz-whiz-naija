@@ -107,14 +107,68 @@
           "description": "The timestamp when the post was created."
         },
         "likes": {
-            "type": "array",
-            "items": {
-                "type": "string"
-            },
-            "description": "An array of user IDs who have liked the post."
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "An array of user IDs who have liked the post."
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/entities/comment"
+          },
+          "description": "An array of comments on the post."
+        },
+        "views": {
+          "type": "number",
+          "description": "The number of times the post has been viewed."
+        },
+        "shares": {
+          "type": "number",
+          "description": "The number of times the post has been shared."
         }
       },
-      "required": ["id", "userId", "username", "content", "createdAt"]
+      "required": [
+        "id",
+        "userId",
+        "username",
+        "content",
+        "createdAt"
+      ]
+    },
+    "comment": {
+      "title": "Comment",
+      "description": "A comment on a social feed post.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        },
+        "userAvatar": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "username",
+        "content",
+        "createdAt"
+      ]
     }
   },
   "firestore": {

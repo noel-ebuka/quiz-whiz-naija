@@ -115,6 +115,15 @@ export type LeaderboardEntry = {
     completedAt: string;
 };
 
+export type Comment = {
+  id: string;
+  userId: string;
+  username: string;
+  userAvatar: string;
+  content: string;
+  createdAt: string;
+};
+
 export type Post = {
   id: string;
   userId: string;
@@ -122,5 +131,8 @@ export type Post = {
   userAvatar: string;
   content: string;
   createdAt: string;
-  likes: string[]; // Array of userIds who liked the post
+  likes: string[];
+  comments: Comment[];
+  views: number;
+  shares: number;
 };

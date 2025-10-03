@@ -3,17 +3,16 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { allQuizzes, allUsers, loadData, allPosts, saveData } from '@/lib/data-manager';
-import { ArrowRight, Trophy, ThumbsUp } from 'lucide-react';
-import Link from 'next/link';
-import { Countdown } from '@/components/countdown';
+import { allUsers, loadData, allPosts, saveData } from '@/lib/data-manager';
+import { ThumbsUp, MessageSquare, Share2, Eye } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { User, Post } from '@/lib/types';
+import type { User, Post, Comment } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
+import { Separator } from '@/components/ui/separator';
 
 export default function SocialPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -25,30 +24,27 @@ export default function SocialPage() {
     if (userId) {
       setUser(allUsers.find(u => u.id === userId) || null);
     }
-    setPosts([...allPosts].sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+    const postsWithViews = allPosts.map(p => ({...p, views: (p.views || 0) + 1 }));
+    saveData();
+    setPosts(postsWithViews.sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+
   }, []);
 
   const handlePostCreated = (newPost: Post) => {
     setPosts(prevPosts => [newPost, ...prevPosts]);
   }
 
-  const handleLike = (postId: string) => {
-    if (!user) return;
-    const postIndex = allPosts.findIndex(p => p.id === postId);
-    if(postIndex > -1) {
-        const post = allPosts[postIndex];
-        const userLikeIndex = post.likes.indexOf(user.id);
-
-        if(userLikeIndex > -1) {
-            post.likes.splice(userLikeIndex, 1);
-        } else {
-            post.likes.push(user.id);
-        }
-        allPosts[postIndex] = post;
-        saveData();
-        setPosts([...allPosts].sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
-    }
-  }
+  const handlePostUpdate = (updatedPost: Post) => {
+    setPosts(prevPosts => {
+      const index = prevPosts.findIndex(p => p.id === updatedPost.id);
+      if (index > -1) {
+        const newPosts = [...prevPosts];
+        newPosts[index] = updatedPost;
+        return newPosts;
+      }
+      return prevPosts;
+    });
+  };
 
   if (!user) {
     return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>
@@ -58,33 +54,11 @@ export default function SocialPage() {
     <div className="space-y-6 max-w-3xl mx-auto">
         <CreatePost user={user} onPostCreated={handlePostCreated}/>
         {posts.map(post => (
-            <Card key={post.id}>
-                <CardHeader className="flex flex-row items-center gap-4">
-                     <Avatar>
-                        <AvatarImage src={post.userAvatar} alt={`@${post.username}`} />
-                        <AvatarFallback>{post.username.charAt(0).toUpperCase()}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                        <CardTitle className="text-base">{post.username}</CardTitle>
-                        <CardDescription>{formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}</CardDescription>
-                    </div>
-                </CardHeader>
-                <CardContent>
-                    <p className="whitespace-pre-wrap">{post.content}</p>
-                </CardContent>
-                <CardFooter className="border-t pt-4">
-                    <Button variant="ghost" size="sm" onClick={() => handleLike(post.id)}>
-                        <ThumbsUp className={`mr-2 h-4 w-4 ${post.likes.includes(user.id) ? 'text-primary fill-current' : ''}`} />
-                        {post.likes.length > 0 && <span>{post.likes.length}</span>}
-                        <span className="sr-only">Like</span>
-                    </Button>
-                </CardFooter>
-            </Card>
+            <PostCard key={post.id} post={post} currentUser={user} onPostUpdate={handlePostUpdate} />
         ))}
     </div>
   );
 }
-
 
 function CreatePost({ user, onPostCreated }: { user: User, onPostCreated: (post: Post) => void }) {
     const [content, setContent] = useState('');
@@ -108,6 +82,9 @@ function CreatePost({ user, onPostCreated }: { user: User, onPostCreated: (post:
             content: content.trim(),
             createdAt: new Date().toISOString(),
             likes: [],
+            comments: [],
+            views: 0,
+            shares: 0,
         };
         
         allPosts.unshift(newPost);
@@ -147,4 +124,152 @@ function CreatePost({ user, onPostCreated }: { user: User, onPostCreated: (post:
             </CardFooter>
         </Card>
     );
+}
+
+function PostCard({ post, currentUser, onPostUpdate }: { post: Post, currentUser: User, onPostUpdate: (post: Post) => void }) {
+    const [showComments, setShowComments] = useState(false);
+
+    const handleLike = () => {
+        const postIndex = allPosts.findIndex(p => p.id === post.id);
+        if(postIndex > -1) {
+            const currentPost = allPosts[postIndex];
+            const userLikeIndex = currentPost.likes.indexOf(currentUser.id);
+
+            if(userLikeIndex > -1) {
+                currentPost.likes.splice(userLikeIndex, 1);
+            } else {
+                currentPost.likes.push(currentUser.id);
+            }
+            allPosts[postIndex] = currentPost;
+            saveData();
+            onPostUpdate(currentPost);
+        }
+    }
+
+    const handleShare = () => {
+        const postIndex = allPosts.findIndex(p => p.id === post.id);
+        if(postIndex > -1) {
+            const currentPost = allPosts[postIndex];
+            currentPost.shares = (currentPost.shares || 0) + 1;
+            allPosts[postIndex] = currentPost;
+            saveData();
+            onPostUpdate(currentPost);
+            // In a real app, this would trigger a share dialog
+        }
+    }
+    
+    const handleCommentCreated = (newComment: Comment) => {
+        const postIndex = allPosts.findIndex(p => p.id === post.id);
+        if(postIndex > -1) {
+            const currentPost = allPosts[postIndex];
+            currentPost.comments.push(newComment);
+            allPosts[postIndex] = currentPost;
+            saveData();
+            onPostUpdate(currentPost);
+        }
+    }
+
+    return (
+        <Card>
+            <CardHeader className="flex flex-row items-center gap-4">
+                 <Avatar>
+                    <AvatarImage src={post.userAvatar} alt={`@${post.username}`} />
+                    <AvatarFallback>{post.username.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div>
+                    <CardTitle className="text-base">{post.username}</CardTitle>
+                    <CardDescription>{formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}</CardDescription>
+                </div>
+            </CardHeader>
+            <CardContent>
+                <p className="whitespace-pre-wrap">{post.content}</p>
+            </CardContent>
+            <CardFooter className="flex justify-between border-t pt-2 pb-2">
+                <div className='flex items-center text-xs text-muted-foreground'>
+                    <Eye className="mr-1 h-4 w-4" />
+                    {post.views || 1}
+                </div>
+                <div className="flex items-center">
+                    <Button variant="ghost" size="sm" onClick={handleLike}>
+                        <ThumbsUp className={`mr-2 h-4 w-4 ${post.likes.includes(currentUser.id) ? 'text-primary fill-current' : ''}`} />
+                        {post.likes.length > 0 && <span>{post.likes.length}</span>}
+                        <span className="sr-only">Like</span>
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => setShowComments(s => !s)}>
+                        <MessageSquare className={`mr-2 h-4 w-4`} />
+                        {post.comments.length > 0 && <span>{post.comments.length}</span>}
+                        <span className="sr-only">Comment</span>
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={handleShare}>
+                        <Share2 className={`mr-2 h-4 w-4`} />
+                        {post.shares > 0 && <span>{post.shares}</span>}
+                        <span className="sr-only">Share</span>
+                    </Button>
+                </div>
+            </CardFooter>
+            {showComments && (
+                <div className="p-4 border-t">
+                    <CommentSection post={post} currentUser={currentUser} onCommentCreated={handleCommentCreated}/>
+                </div>
+            )}
+        </Card>
+    );
+}
+
+function CommentSection({ post, currentUser, onCommentCreated }: { post: Post, currentUser: User, onCommentCreated: (comment: Comment) => void }) {
+    const [comment, setComment] = useState('');
+
+    const handlePostComment = () => {
+        if(comment.trim() === '') return;
+        const newComment: Comment = {
+            id: `comment-${Date.now()}`,
+            userId: currentUser.id,
+            username: currentUser.username,
+            userAvatar: `https://avatar.vercel.sh/${currentUser.username}.png`,
+            content: comment.trim(),
+            createdAt: new Date().toISOString(),
+        };
+        onCommentCreated(newComment);
+        setComment('');
+    }
+
+    return (
+        <div className="space-y-4">
+            <h4 className="text-sm font-semibold">Comments</h4>
+            <div className="flex gap-4">
+                 <Avatar>
+                    <AvatarImage src={`https://avatar.vercel.sh/${currentUser.username}.png`} alt={`@${currentUser.username}`} />
+                    <AvatarFallback>{currentUser.username.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1 space-y-2">
+                    <Textarea 
+                        placeholder="Write a comment..."
+                        rows={2}
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
+                    />
+                    <Button size="sm" onClick={handlePostComment}>Post Comment</Button>
+                </div>
+            </div>
+            <Separator />
+            <div className="space-y-4 max-h-60 overflow-y-auto pr-2">
+                {post.comments.sort((a,b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()).map(c => (
+                    <div key={c.id} className="flex gap-3">
+                         <Avatar className="h-8 w-8">
+                            <AvatarImage src={c.userAvatar} alt={`@${c.username}`} />
+                            <AvatarFallback>{c.username.charAt(0).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 bg-muted p-3 rounded-lg">
+                            <div className="flex justify-between items-center">
+                                <p className="font-semibold text-sm">{c.username}</p>
+                                <p className="text-xs text-muted-foreground">{formatDistanceToNow(new Date(c.createdAt), { addSuffix: true })}</p>
+                            </div>
+                            <p className="text-sm">{c.content}</p>
+                        </div>
+                    </div>
+                ))}
+                {post.comments.length === 0 && <p className="text-xs text-muted-foreground text-center">No comments yet.</p>}
+            </div>
+        </div>
+    )
 }
