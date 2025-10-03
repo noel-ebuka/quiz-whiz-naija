@@ -79,7 +79,7 @@ export default function SupportPage() {
     }
     
     const newMessage = {
-      id: `msg-${Date.now()}`,
+      id: `msg-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
       userId: user.id,
       username: user.username,
       userAvatar: `https://avatar.vercel.sh/${user.username}.png`,
