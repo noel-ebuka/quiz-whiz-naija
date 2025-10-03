@@ -148,7 +148,7 @@ export default function SecurityQuestionsPage() {
           <Select onValueChange={setQ2} value={q2}>
             <SelectTrigger id="q2">
               <SelectValue placeholder="Select a question" />
-            </SelectTrigger>
+            </Trigger>
             <SelectContent>
               {getAvailableOptions([q1, q3]).map(opt => (
                 <SelectItem key={opt} value={opt}>{opt}</SelectItem>
