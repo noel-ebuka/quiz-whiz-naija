@@ -1,0 +1,202 @@
+/**
+ * @file Firestore Security Rules
+ * @version 2
+ *
+ * @description
+ * This ruleset enforces a strict user-ownership model for user-specific data
+ * while providing controlled access to quiz data and administrative functions.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profiles, accessible only by the user or an admin.
+ * - /quizzes/{quizId}: Stores quiz information, manageable by admins.
+ * - /quizzes/{quizId}/questions/{questionId}: Stores questions for a specific quiz.
+ * - /users/{userId}/quizSessions/{quizSessionId}: Stores quiz session data for a user.
+ * - /users/{userId}/transactions/{transactionId}: Stores transaction history for a user.
+ * - /quizzes/{quizId}/participants/{participantId}: Stores participant information for a quiz.
+ * - /roles_admin/{userId}: Indicates admin privileges through document existence.
+ *
+ * Key Security Decisions:
+ * - User data is strictly controlled by the user-ownership model.
+ * - Quiz creation and management are restricted to admins.
+ * - Listing of user-specific subcollections is allowed only for the owner.
+ * - Admin privileges are determined by the presence of a document in the `roles_admin` collection.
+ *
+ * Denormalization for Authorization:
+ * - Admin status is checked by verifying the existence of a document in the `/roles_admin/{userId}` collection.
+ *   This avoids the need to store admin status directly in the user document, simplifying rules and improving performance.
+ *
+ * Structural Segregation:
+ * - Private user data is stored under `/users/{userId}`, while public quiz data is stored under `/quizzes/{quizId}`.
+ *   This separation simplifies access control and improves query performance.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Protects user profiles, allowing only the user or an admin to access the data.
+     * @path /users/{userId}
+     * @allow (create) User with ID matching auth.uid can create their profile.
+     * @allow (get, update, delete) User with ID matching auth.uid can get, update, or delete their profile.
+     * @deny (create) User attempts to create a profile with an ID that doesn't match their auth.uid.
+     * @deny (get, update, delete) User attempts to access another user's profile.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data.
+     */
+    match /users/{userId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isAdmin() {
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if false;
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId) || isAdmin();
+      allow delete: if isExistingOwner(userId) || isAdmin();
+    }
+
+    /**
+     * @description Manages quiz information, allowing admins to create, update, and delete quizzes.
+     * @path /quizzes/{quizId}
+     * @allow (create) Admin can create a quiz.
+     * @allow (get, list) Anyone can get or list quizzes.
+     * @allow (update, delete) Admin can update or delete a quiz.
+     * @deny (create, update, delete) Non-admin attempts to create, update, or delete a quiz.
+     * @principle Restricts quiz management to admins and allows public read access.
+     */
+    match /quizzes/{quizId} {
+      function isAdmin() {
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      }
+
+      allow get, list: if true;
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    /**
+     * @description Stores questions for a specific quiz, allowing admins to manage questions.
+     * @path /quizzes/{quizId}/questions/{questionId}
+     * @allow (create) Admin can create a question for a quiz.
+     * @allow (get, list) Anyone can get or list questions for a quiz.
+     * @allow (update, delete) Admin can update or delete a question for a quiz.
+     * @deny (create, update, delete) Non-admin attempts to create, update, or delete a question.
+     * @principle Restricts question management to admins and allows public read access.
+     */
+    match /quizzes/{quizId}/questions/{questionId} {
+      function isAdmin() {
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      }
+
+      allow get, list: if true;
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    /**
+     * @description Stores quiz session data for a user, allowing only the user or an admin to access the data.
+     * @path /users/{userId}/quizSessions/{quizSessionId}
+     * @allow (create) User with ID matching auth.uid can create a quiz session.
+     * @allow (get, update, delete) User with ID matching auth.uid can get, update, or delete their quiz session.
+     * @deny (create) User attempts to create a quiz session with an ID that doesn't match their auth.uid.
+     * @deny (get, update, delete) User attempts to access another user's quiz session.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data.
+     */
+    match /users/{userId}/quizSessions/{quizSessionId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isAdmin() {
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId) || isAdmin();
+      allow delete: if isExistingOwner(userId) || isAdmin();
+    }
+
+    /**
+     * @description Stores transaction history for a user, allowing only the user or an admin to access the data.
+     * @path /users/{userId}/transactions/{transactionId}
+     * @allow (create) User with ID matching auth.uid can create a transaction.
+     * @allow (get, update, delete) User with ID matching auth.uid can get, update, or delete their transaction.
+     * @deny (create) User attempts to create a transaction with an ID that doesn't match their auth.uid.
+     * @deny (get, update, delete) User attempts to access another user's transaction.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data.
+     */
+    match /users/{userId}/transactions/{transactionId} {
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isAdmin() {
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId) || isAdmin();
+      allow delete: if isExistingOwner(userId) || isAdmin();
+    }
+
+    /**
+     * @description Stores participant information for a quiz, allowing admins to manage participants.
+     * @path /quizzes/{quizId}/participants/{participantId}
+     * @allow (create) Any signed in user can become a participant
+     * @allow (get, list) Anyone can get or list particpants.
+     * @allow (update, delete) Admin can update or delete a participant record.
+     * @deny (update, delete) Non-admin attempts to update or delete a participant record.
+     * @principle Restricts participant management to admins and allows public read access.
+     */
+    match /quizzes/{quizId}/participants/{participantId} {
+      function isAdmin() {
+        return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+      }
+       function isSignedIn() {
+         return request.auth != null;
+       }
+      allow get, list: if true;
+      allow create: if isSignedIn();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    /**
+     * @description Grants admin privileges based on document existence.
+     * @path /roles_admin/{userId}
+     * @allow (get) Anyone can check for admin status.
+     * @allow (create) No one can create an admin role via the client.  This should be done via the server SDK.
+     * @allow (update) No one can update an admin role via the client.  This should be done via the server SDK.
+     * @allow (delete) No one can delete an admin role via the client.  This should be done via the server SDK.
+     * @principle Uses document existence to grant admin privileges.
+     */
+    match /roles_admin/{userId} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
