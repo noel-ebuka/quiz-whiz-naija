@@ -27,6 +27,23 @@ export default function LoginPage() {
     loadData();
   }, []);
 
+  const handleSuccessfulLogin = (user: User) => {
+    user.lastLogin = new Date().toISOString();
+    saveData();
+    localStorage.setItem('loggedInUserId', user.id);
+
+    toast({
+      title: 'Login Successful',
+      description: `Welcome back, ${user.username}!`,
+    });
+
+    if (user.isAdmin) {
+      router.push('/admin');
+    } else {
+      router.push('/dashboard');
+    }
+  };
+
   const handleGoogleSignIn = async () => {
     if (!auth) {
         toast({
@@ -55,6 +72,7 @@ export default function LoginPage() {
           createdAt: new Date().toISOString(),
           lastLogin: new Date().toISOString(),
           isAdmin: false,
+          securityQuestions: [],
         };
         allUsers.push(newUser);
         user = newUser;
@@ -68,23 +86,13 @@ export default function LoginPage() {
             read: false,
             createdAt: new Date().toISOString(),
         });
-      } else {
-        // Update last login for existing user
-        user.lastLogin = new Date().toISOString();
-      }
-      
-      saveData();
-      localStorage.setItem('loggedInUserId', user.id);
+        saveData();
+        // New user must set security questions
+        localStorage.setItem('loggedInUserId', user.id);
+        router.push('/auth/security-questions');
 
-      toast({
-        title: 'Login Successful',
-        description: `Welcome back, ${user.username}!`,
-      });
-
-      if (user.isAdmin) {
-        router.push('/admin');
       } else {
-        router.push('/dashboard');
+        handleSuccessfulLogin(user);
       }
 
     } catch (error: any) {
@@ -114,14 +122,7 @@ export default function LoginPage() {
         return;
       }
       
-      localStorage.setItem('loggedInUserId', user.id);
-      
-      toast({
-        title: 'Login Successful',
-        description: `Welcome back, ${user.username}!`,
-      });
-
-      router.push(isAdminLogin ? '/admin' : '/dashboard');
+      handleSuccessfulLogin(user);
 
     } else {
       toast({

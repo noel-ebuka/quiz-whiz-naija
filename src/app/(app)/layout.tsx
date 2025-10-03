@@ -25,8 +25,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!isLoading && !user && pathname !== '/login' && pathname !== '/register') {
-      router.push('/login');
+    if (!isLoading) {
+      if (!user && pathname !== '/login' && pathname !== '/register') {
+        router.push('/login');
+      } else if (user && (!user.securityQuestions || user.securityQuestions.length === 0)) {
+        // If user is logged in but has no security questions, redirect them.
+        router.push('/auth/security-questions');
+      }
     }
   }, [isLoading, user, pathname, router]);
 
@@ -63,7 +68,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     },
   ];
 
-  if (isLoading || !user) {
+  if (isLoading || !user || (!user.securityQuestions || user.securityQuestions.length === 0)) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <LoadingSpinner />
