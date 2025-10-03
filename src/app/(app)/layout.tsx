@@ -1,18 +1,20 @@
 
 'use client';
 import { AppShell } from '@/components/layout/app-shell';
-import { allUsers, loadData } from '@/lib/data-manager';
-import { LayoutDashboard, LifeBuoy, BrainCircuit, Wallet, Bell, Trophy, Settings } from 'lucide-react';
+import { allUsers, loadData, userMessages } from '@/lib/data-manager';
+import { LayoutDashboard, LifeBuoy, BrainCircuit, Wallet, Bell, Trophy, Settings, MessageSquare } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
-import type { User } from '@/lib/types';
+import type { User, Message } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { usePathname, useRouter } from 'next/navigation';
+import { Badge } from '@/components/ui/badge';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [messages, setMessages] = useState<Message[]>([]);
 
   useEffect(() => {
     loadData();
@@ -20,6 +22,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (userId) {
       const currentUser = allUsers.find(u => u.id === userId);
       setUser(currentUser || null);
+      if (currentUser) {
+        setMessages(userMessages.filter(m => m.userId === currentUser.id));
+      }
     }
     setIsLoading(false);
   }, []);
@@ -34,6 +39,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       }
     }
   }, [isLoading, user, pathname, router]);
+
+  const unreadMessages = messages.filter(m => !m.isRead).length;
 
   const navItems = [
     {
@@ -55,6 +62,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       href: '/dashboard/wallet',
       title: 'Wallet',
       icon: <Wallet className="h-4 w-4" />,
+    },
+     {
+      href: '/dashboard/messages',
+      title: 'Messages',
+      icon: <MessageSquare className="h-4 w-4" />,
+      badge: unreadMessages > 0 ? (
+        <Badge className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
+            {unreadMessages}
+        </Badge>
+      ) : null,
     },
     {
       href: '/dashboard/notifications',
