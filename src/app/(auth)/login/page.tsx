@@ -152,7 +152,7 @@ export default function LoginPage() {
             <div className="flex items-center">
               <Label htmlFor="password">Password</Label>
               <Link href="/auth/forgot-password" passHref>
-                <span className="ml-auto inline-block text-sm underline cursor-pointer">
+                <span className="ml-auto inline-block text-xs underline cursor-pointer">
                   Forgot your password?
                 </span>
               </Link>
