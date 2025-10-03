@@ -109,21 +109,11 @@ export default function LoginPage() {
     }
   };
 
-  const handleLogin = (isAdminLogin: boolean) => {
+  const handleLogin = () => {
     const user = allUsers.find(u => u.email === email);
 
     if (user && user.password_hash === password) {
-      if (isAdminLogin && !user.isAdmin) {
-        toast({
-          variant: 'destructive',
-          title: 'Login Failed',
-          description: 'You are not authorized to access the admin panel.',
-        });
-        return;
-      }
-      
       handleSuccessfulLogin(user);
-
     } else {
       toast({
         variant: 'destructive',
@@ -175,8 +165,7 @@ export default function LoginPage() {
         </div>
       </CardContent>
       <CardFooter className="flex flex-col gap-4">
-        <Button className="w-full" onClick={() => handleLogin(false)}>Login as User</Button>
-        <Button className="w-full" variant="outline" onClick={() => handleLogin(true)}>Login as Admin</Button>
+        <Button className="w-full" onClick={handleLogin}>Login</Button>
         <div className="text-sm text-muted-foreground">
           Don&apos;t have an account?{' '}
           <Link href="/register" className="text-primary underline">
