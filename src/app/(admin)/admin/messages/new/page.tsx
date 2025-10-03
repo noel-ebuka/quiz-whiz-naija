@@ -1,6 +1,6 @@
 
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -20,16 +20,24 @@ import type { User } from '@/lib/types';
 export default function NewMessagePage() {
   const searchParams = useSearchParams();
   const userId = searchParams.get('userId');
+  const initialSubject = searchParams.get('subject');
   const { toast } = useToast();
   
-  const [subject, setSubject] = useState('');
+  const [subject, setSubject] = useState(initialSubject || '');
   const [message, setMessage] = useState('');
   const [sendToAll, setSendToAll] = useState(false);
-  const [selectedUsers, setSelectedUsers] = useState<User[]>(() => {
-    const user = allUsers.find(u => u.id === userId);
-    return user ? [user] : [];
-  });
+  const [selectedUsers, setSelectedUsers] = useState<User[]>([]);
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (userId) {
+      const user = allUsers.find(u => u.id === userId);
+      if (user && !selectedUsers.some(su => su.id === user.id)) {
+        setSelectedUsers(prev => [...prev, user]);
+      }
+    }
+  }, [userId, selectedUsers]);
+
 
   const handleSendMessage = () => {
     if (!subject.trim() || !message.trim()) {

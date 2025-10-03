@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { allUsers, userTransactions, pendingTransactions, saveData, loadData } from '@/lib/data-manager';
-import { CheckCircle, XCircle } from 'lucide-react';
+import { CheckCircle, XCircle, Pencil, MessageSquare } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,10 +18,10 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Countdown } from '@/components/countdown';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import { isAfter } from 'date-fns';
-import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import Link from 'next/link';
 
 
 export default function AdminPaymentsPage() {
@@ -35,19 +35,20 @@ export default function AdminPaymentsPage() {
     setIsClient(true);
   }, []);
 
-  const handleAction = (txId: string, action: 'approve' | 'reject') => {
+  const handleAction = (txId: string, action: 'approve' | 'reject', approvedAmount?: number) => {
     const txIndex = transactions.findIndex(t => t.id === txId);
     if (txIndex === -1) return;
     
     const tx = transactions[txIndex];
+    const finalAmount = approvedAmount ?? tx.amount;
 
     if (action === 'approve') {
       const userIndex = allUsers.findIndex(u => u.id === tx.userId);
       if (userIndex > -1) {
-        allUsers[userIndex].balance += tx.amount;
+        allUsers[userIndex].balance += finalAmount;
       }
       
-      const newCompletedTx = { ...tx, status: 'COMPLETED' as const, processedAt: new Date().toISOString() };
+      const newCompletedTx = { ...tx, amount: finalAmount, status: 'COMPLETED' as const, processedAt: new Date().toISOString() };
       userTransactions.unshift(newCompletedTx);
     }
     
@@ -58,10 +59,50 @@ export default function AdminPaymentsPage() {
     toast({
       title: `Payment ${action === 'approve' ? 'Approved' : 'Rejected'}`,
       description: action === 'approve'
-        ? `User ${tx.username}'s deposit of ₦${tx.amount.toLocaleString()} has been confirmed and their balance updated.`
+        ? `User ${tx.username}'s deposit of ₦${finalAmount.toLocaleString()} has been confirmed and their balance updated.`
         : `The transaction for ₦${tx.amount.toLocaleString()} has been rejected.`,
     });
   };
+
+  const ApprovePaymentDialog = ({ tx, onApprove }: { tx: typeof transactions[0], onApprove: (txId: string, action: 'approve', amount: number) => void }) => {
+    const [amount, setAmount] = useState(tx.amount);
+    
+    const handleApproveClick = () => {
+        onApprove(tx.id, 'approve', amount);
+    }
+    
+    return (
+        <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <Button variant="ghost" size="icon" className="text-green-600 hover:text-green-700">
+                    <CheckCircle className="h-5 w-5" />
+                    <span className="sr-only">Approve</span>
+                </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Approve Payment</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Confirm or edit the deposit amount for {tx.username}. This action cannot be undone.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <div className="py-4">
+                    <Label htmlFor="amount">Amount (₦)</Label>
+                    <Input 
+                        id="amount"
+                        type="number"
+                        value={amount}
+                        onChange={(e) => setAmount(Number(e.target.value))}
+                    />
+                </div>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleApproveClick} className='bg-primary hover:bg-primary/90'>Approve ₦{amount.toLocaleString()}</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+    );
+  }
 
   return (
     <Card>
@@ -76,50 +117,22 @@ export default function AdminPaymentsPage() {
               <TableHead>User</TableHead>
               <TableHead>Amount (₦)</TableHead>
               <TableHead>Hash</TableHead>
-              <TableHead>Time Remaining</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isClient && transactions.map((tx) => {
-              const isExpired = tx.expiresAt && isAfter(new Date(), new Date(tx.expiresAt));
               return (
-              <TableRow key={tx.id} className={isExpired ? 'bg-muted/50' : ''}>
+              <TableRow key={tx.id}>
                 <TableCell className="font-medium">{tx.username}</TableCell>
                 <TableCell>{tx.amount.toLocaleString()}</TableCell>
                 <TableCell className="font-mono text-xs">{tx.transactionHash}</TableCell>
-                <TableCell>
-                  {isExpired ? (
-                      <Badge variant="destructive">Expired</Badge>
-                  ) : tx.expiresAt ? (
-                      <Countdown to={tx.expiresAt} />
-                  ) : null}
-                </TableCell>
                 <TableCell className="text-right">
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                       <Button variant="ghost" size="icon" className="text-green-600 hover:text-green-700" disabled={isExpired}>
-                        <CheckCircle className="h-5 w-5" />
-                        <span className="sr-only">Approve</span>
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Are you sure you want to approve?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          This will approve the deposit of ₦{tx.amount.toLocaleString()} for {tx.username}. This action cannot be undone.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => handleAction(tx.id, 'approve')} className='bg-primary hover:bg-primary/90'>Approve</AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                  <ApprovePaymentDialog tx={tx} onApprove={handleAction} />
                   
                    <AlertDialog>
                     <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="icon" className="text-red-600 hover:text-red-700" disabled={isExpired}>
+                      <Button variant="ghost" size="icon" className="text-red-600 hover:text-red-700">
                         <XCircle className="h-5 w-5" />
                         <span className="sr-only">Reject</span>
                       </Button>
@@ -138,19 +151,26 @@ export default function AdminPaymentsPage() {
                     </AlertDialogContent>
                   </AlertDialog>
 
+                  <Link href={`/admin/messages/new?userId=${tx.userId}&subject=Regarding your payment`}>
+                      <Button variant="ghost" size="icon">
+                        <MessageSquare className="h-5 w-5" />
+                        <span className="sr-only">Message User</span>
+                      </Button>
+                  </Link>
+
                 </TableCell>
               </TableRow>
             )})}
              {isClient && transactions.length === 0 && (
                 <TableRow>
-                    <TableCell colSpan={5} className="text-center py-10">
+                    <TableCell colSpan={4} className="text-center py-10">
                         No pending transactions.
                     </TableCell>
                 </TableRow>
             )}
              {!isClient && (
                 <TableRow>
-                    <TableCell colSpan={5} className="text-center py-10">
+                    <TableCell colSpan={4} className="text-center py-10">
                         <LoadingSpinner />
                     </TableCell>
                 </TableRow>
