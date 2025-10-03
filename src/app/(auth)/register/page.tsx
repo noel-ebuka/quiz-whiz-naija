@@ -11,8 +11,8 @@ import { allUsers, userNotifications, saveData, loadData } from '@/lib/data-mana
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-import { useFirebase } from '@/firebase';
+import { GoogleAuthProvider, signInWithPopup, Auth } from 'firebase/auth';
+import { initializeFirebase } from '@/firebase';
 import { Icons } from '@/components/icons';
 
 export default function RegisterPage() {
@@ -25,13 +25,23 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const { auth } = useFirebase();
+  const [auth, setAuth] = useState<Auth | null>(null);
 
   useEffect(() => {
     loadData();
+    const { auth: firebaseAuth } = initializeFirebase();
+    setAuth(firebaseAuth);
   }, []);
 
   const handleGoogleSignIn = async () => {
+    if (!auth) {
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'Firebase is not initialized. Please try again.',
+        });
+        return;
+    }
     const provider = new GoogleAuthProvider();
     try {
       const result = await signInWithPopup(auth, provider);
@@ -182,7 +192,7 @@ export default function RegisterPage() {
         <CardDescription>Enter your details below to create your account</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
-        <Button variant="outline" onClick={handleGoogleSignIn}>
+        <Button variant="outline" onClick={handleGoogleSignIn} disabled={!auth}>
           <Icons.google className="mr-2 h-4 w-4" />
           Sign up with Google
         </Button>

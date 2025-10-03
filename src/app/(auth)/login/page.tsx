@@ -10,8 +10,8 @@ import { useState, useEffect } from 'react';
 import { allUsers, loadData, userNotifications, saveData } from '@/lib/data-manager';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-import { useFirebase } from '@/firebase';
+import { GoogleAuthProvider, signInWithPopup, Auth } from 'firebase/auth';
+import { initializeFirebase } from '@/firebase';
 import { Icons } from '@/components/icons';
 import type { User } from '@/lib/types';
 
@@ -21,13 +21,23 @@ export default function LoginPage() {
   const [email, setEmail] = useState('admin@quizwhiz.com');
   const [password, setPassword] = useState('password');
   const [showPassword, setShowPassword] = useState(false);
-  const { auth } = useFirebase();
+  const [auth, setAuth] = useState<Auth | null>(null);
 
   useEffect(() => {
     loadData();
+    const { auth: firebaseAuth } = initializeFirebase();
+    setAuth(firebaseAuth);
   }, []);
 
   const handleGoogleSignIn = async () => {
+    if (!auth) {
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'Firebase is not initialized. Please try again.',
+        });
+        return;
+    }
     const provider = new GoogleAuthProvider();
     try {
       const result = await signInWithPopup(auth, provider);
@@ -73,7 +83,11 @@ export default function LoginPage() {
         description: `Welcome back, ${user.username}!`,
       });
 
-      router.push('/dashboard');
+      if (user.isAdmin) {
+        router.push('/admin');
+      } else {
+        router.push('/dashboard');
+      }
 
     } catch (error) {
       console.error(error);
@@ -123,8 +137,8 @@ export default function LoginPage() {
         <CardDescription>Enter your email below to login to your account</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
-        <Button variant="outline" onClick={handleGoogleSignIn}>
-          <Icons.logo className="mr-2 h-4 w-4" />
+        <Button variant="outline" onClick={handleGoogleSignIn} disabled={!auth}>
+          <Icons.google className="mr-2 h-4 w-4" />
           Sign in with Google
         </Button>
         <div className="relative">
