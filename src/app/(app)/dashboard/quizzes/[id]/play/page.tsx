@@ -8,7 +8,7 @@ import { Progress } from '@/components/ui/progress';
 import { allQuizzes, quizQuestions, loadData, allUsers, userTransactions, leaderboardEntries, saveData } from '@/lib/data-manager';
 import { notFound, useRouter, useParams } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Check, X, Clock, Hourglass, Ban, RefreshCw, BarChart } from 'lucide-react';
+import { Check, X, Clock, Hourglass, Ban, RefreshCw, BarChart, Share2, Download, Copy } from 'lucide-react';
 import { isAfter, differenceInSeconds } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { PointsCalculator } from '@/lib/scoring';
@@ -26,6 +26,16 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import Image from 'next/image';
+import { generateShareableImage } from '@/ai/flows/generate-shareable-image';
 
 
 // Fisher-Yates shuffle algorithm
@@ -407,6 +417,12 @@ export default function QuizPlayPage() {
                 <Link href={`/dashboard/quizzes/${quiz.id}/leaderboard`}>
                     <Button variant='outline'><BarChart className="mr-2 h-4 w-4" /> View Leaderboard</Button>
                 </Link>
+                <ShareScoreDialog 
+                    user={user!} 
+                    quiz={quiz} 
+                    score={score} 
+                    maxScore={pointsCalculator.calculateMaxScore(quiz.questionCount)} 
+                />
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
                         <Button variant="secondary" disabled={isRetaking}>
@@ -498,4 +514,111 @@ export default function QuizPlayPage() {
   );
 }
 
+
+type ShareScoreDialogProps = {
+    user: User;
+    quiz: Quiz;
+    score: number;
+    maxScore: number;
+}
+
+function ShareScoreDialog({ user, quiz, score, maxScore }: ShareScoreDialogProps) {
+    const [isGenerating, setIsGenerating] = useState(false);
+    const [imageUrl, setImageUrl] = useState<string | null>(null);
+    const { toast } = useToast();
+
+    const handleGenerateImage = async () => {
+        setIsGenerating(true);
+        setImageUrl(null);
+        try {
+            const result = await generateShareableImage({
+                quizTitle: quiz.title,
+                score,
+                maxScore,
+                prizePool: quiz.prizePool,
+                username: user.username,
+            });
+            setImageUrl(result.imageUrl);
+        } catch (error) {
+            console.error(error);
+            toast({
+                variant: 'destructive',
+                title: 'Image Generation Failed',
+                description: 'Could not generate the shareable image. Please try again.',
+            });
+        }
+        setIsGenerating(false);
+    }
     
+    const handleShare = async () => {
+        if (!imageUrl) return;
+
+        try {
+            const response = await fetch(imageUrl);
+            const blob = await response.blob();
+            const file = new File([blob], 'quiz-result.png', { type: 'image/png' });
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({
+                    files: [file],
+                    title: `I scored ${score.toFixed(0)} in the ${quiz.title} quiz!`,
+                    text: `Think you can beat my score? Join the quiz and win ₦${quiz.prizePool.toLocaleString()}!`,
+                    url: window.location.origin,
+                });
+            } else {
+                 toast({ description: 'Web Share API not supported on your browser. Try downloading the image.' });
+            }
+        } catch (error) {
+            console.error('Error sharing:', error);
+            toast({ variant: 'destructive', title: 'Could not share', description: 'There was an error trying to share the image.' });
+        }
+    }
+
+    const handleDownload = () => {
+        if (!imageUrl) return;
+        const link = document.createElement('a');
+        link.href = imageUrl;
+        link.download = 'quiz-result.png';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="outline"><Share2 className="mr-2 h-4 w-4" /> Share Score</Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md">
+                <DialogHeader>
+                    <DialogTitle>Share Your Achievement</DialogTitle>
+                    <DialogDescription>
+                        Generate a custom image to share your awesome score with your friends!
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="py-4">
+                    {isGenerating && (
+                        <div className="flex flex-col items-center justify-center gap-4 h-60">
+                            <LoadingSpinner />
+                            <p className="text-muted-foreground">Generating your masterpiece...</p>
+                        </div>
+                    )}
+                    {imageUrl && !isGenerating && (
+                         <div className="space-y-4">
+                             <Image src={imageUrl} alt="Shareable quiz result" width={400} height={400} className="rounded-lg border" />
+                             <div className="grid grid-cols-2 gap-4">
+                                 <Button onClick={handleDownload}><Download className="mr-2 h-4 w-4" /> Download</Button>
+                                 <Button onClick={handleShare} variant="secondary"><Share2 className="mr-2 h-4 w-4" /> Share</Button>
+                             </div>
+                         </div>
+                    )}
+                    {!imageUrl && !isGenerating && (
+                        <Button className="w-full" onClick={handleGenerateImage}>Generate Image</Button>
+                    )}
+                </div>
+            </DialogContent>
+        </Dialog>
+    )
+}
+    
+
