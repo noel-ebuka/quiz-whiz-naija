@@ -75,6 +75,54 @@
         "username",
         "email"
       ]
+    },
+    "post": {
+      "title": "Post",
+      "description": "A social feed post made by a user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The unique identifier for the post."
+        },
+        "userId": {
+          "type": "string",
+          "description": "The ID of the user who created the post."
+        },
+        "username": {
+          "type": "string",
+          "description": "The username of the user who created the post."
+        },
+        "userAvatar": {
+          "type": "string",
+          "description": "URL to the user's avatar."
+        },
+        "content": {
+          "type": "string",
+          "description": "The text content of the post."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The timestamp when the post was created."
+        },
+        "likes": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "An array of user IDs who have liked the post."
+        }
+      },
+      "required": ["id", "userId", "username", "content", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/posts/{postId}": {
+      "schema": {
+        "$ref": "#/entities/post"
+      },
+      "description": "Stores all user-generated posts for the social feed."
     }
   }
 }

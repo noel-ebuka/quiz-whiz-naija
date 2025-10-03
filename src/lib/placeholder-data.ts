@@ -1,6 +1,6 @@
 
 
-import type { User, Quiz, Transaction, Notification, Message, Question, LeaderboardEntry } from './types';
+import type { User, Quiz, Transaction, Notification, Message, Question, LeaderboardEntry, Post } from './types';
 
 export const platformStats = {
   totalUsers: 0,
@@ -93,3 +93,33 @@ export let userNotifications: Notification[] = [];
 export let userMessages: Message[] = [];
 
 export let leaderboardEntries: LeaderboardEntry[] = [];
+
+export let allPosts: Post[] = [
+    {
+        id: 'post-1',
+        userId: 'user-2',
+        username: 'jane_smith',
+        userAvatar: 'https://avatar.vercel.sh/jane_smith.png',
+        content: 'Just aced the Nigerian History quiz! Who knew I remembered so much from secondary school? ₦5,000 richer!',
+        createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+        likes: ['user-1', 'user-3'],
+    },
+    {
+        id: 'post-2',
+        userId: 'user-4',
+        username: 'cnoel',
+        userAvatar: 'https://avatar.vercel.sh/cnoel.png',
+        content: 'The "Afrobeats Legends" quiz was tough but so much fun. Can\'t wait for the next one. Any suggestions for a new quiz category?',
+        createdAt: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString(),
+        likes: ['user-2'],
+    },
+    {
+        id: 'post-3',
+        userId: 'user-1',
+        username: 'john_doe',
+        userAvatar: 'https://avatar.vercel.sh/john_doe.png',
+        content: 'Just joined the platform. Looks great! Ready to win some cash. What quiz should I start with?',
+        createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+        likes: [],
+    }
+];

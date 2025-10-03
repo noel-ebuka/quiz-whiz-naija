@@ -114,3 +114,13 @@ export type LeaderboardEntry = {
     score: number;
     completedAt: string;
 };
+
+export type Post = {
+  id: string;
+  userId: string;
+  username: string;
+  userAvatar: string;
+  content: string;
+  createdAt: string;
+  likes: string[]; // Array of userIds who liked the post
+};
