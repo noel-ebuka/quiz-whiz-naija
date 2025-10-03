@@ -37,7 +37,8 @@ export default function EditQuizPage() {
     notFound();
   }
 
-  const quizDataForForm = {
+  // Prepare defaultValues only when quiz data is available
+  const quizDataForForm = quiz ? {
       ...quiz,
       entryFee: quiz.entryFee,
       prizePool: quiz.prizePool,
@@ -47,7 +48,7 @@ export default function EditQuizPage() {
       entryStart: new Date(quiz.entryStart),
       entryEnd: new Date(quiz.entryEnd),
       quizStart: new Date(quiz.quizStart),
-  }
+  } : undefined;
 
   return (
     <Card>
@@ -58,7 +59,13 @@ export default function EditQuizPage() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <QuizForm defaultValues={quizDataForForm as any} isEditing={true} />
+        {quizDataForForm ? (
+            <QuizForm defaultValues={quizDataForForm as any} isEditing={true} />
+        ) : (
+             <div className="flex justify-center items-center h-full">
+                <LoadingSpinner />
+            </div>
+        )}
       </CardContent>
     </Card>
   );

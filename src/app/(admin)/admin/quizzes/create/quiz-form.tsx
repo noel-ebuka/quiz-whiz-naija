@@ -1,4 +1,5 @@
 
+
 'use client';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,7 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { CalendarIcon, Sparkles, Upload, Loader2, Wand2, Lightbulb, Send, Trash2, Pencil, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { useTransition, useState, useEffect } from 'react';
+import { useTransition, useState, useEffect, useMemo } from 'react';
 import { suggestQuestionAction } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
@@ -96,33 +97,29 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
   const [isGeneratingMeta, setIsGeneratingMeta] = useState(false);
   const { toast } = useToast();
   const [creationMethod, setCreationMethod] = useState<'AI' | 'MANUAL'>('AI');
-  const [formDefaultValues, setFormDefaultValues] = useState<Partial<z.infer<typeof quizFormSchema>> | undefined>(undefined);
 
-  useEffect(() => {
-    const initialValues = {
-        title: '',
-        description: '',
-        category: '',
-        entryFee: 100,
-        prizePool: 1000,
-        participantLimitType: 'limited',
-        questionCount: 10,
-        timePerQuestion: 15,
-        aiSubTopics: [],
-        difficulty: 'MEDIUM',
-        questions: [],
-        ...defaultValues,
-        participantLimit: defaultValues?.participantLimitType === 'limited' ? defaultValues.participantLimit : 100,
-        entryStart: defaultValues?.entryStart ? new Date(defaultValues.entryStart) : new Date(),
-        entryEnd: defaultValues?.entryEnd ? new Date(defaultValues.entryEnd) : new Date(new Date().getTime() + 24 * 60 * 60 * 1000),
-        quizStart: defaultValues?.quizStart ? new Date(defaultValues.quizStart) : new Date(new Date().getTime() + 2 * 24 * 60 * 60 * 1000),
-      };
-      setFormDefaultValues(initialValues);
-  }, [defaultValues]);
+  const formDefaultValues = useMemo(() => ({
+    title: '',
+    description: '',
+    category: '',
+    entryFee: 100,
+    prizePool: 1000,
+    participantLimitType: 'limited',
+    participantLimit: 100,
+    questionCount: 10,
+    timePerQuestion: 15,
+    aiSubTopics: [],
+    difficulty: 'MEDIUM',
+    questions: [],
+    entryStart: new Date(),
+    entryEnd: new Date(new Date().getTime() + 24 * 60 * 60 * 1000),
+    quizStart: new Date(new Date().getTime() + 2 * 24 * 60 * 60 * 1000),
+    ...defaultValues,
+  }), [defaultValues]);
 
   const form = useForm<z.infer<typeof quizFormSchema>>({
     resolver: zodResolver(quizFormSchema),
-    values: formDefaultValues,
+    defaultValues: formDefaultValues,
   });
 
   const { fields, append, remove, update } = useFieldArray({
@@ -350,10 +347,6 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
       </Popover>
     );
   };
-
-  if (!form.formState.isDirty && !formDefaultValues) {
-    return null;
-  }
 
   return (
     <Form {...form}>
