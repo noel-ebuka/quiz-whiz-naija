@@ -68,7 +68,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     },
   ];
 
-  if (isLoading || !user || (!user.securityQuestions || user.securityQuestions.length === 0)) {
+  if (isLoading || !user || (user && (!user.securityQuestions || user.securityQuestions.length === 0))) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <LoadingSpinner />
