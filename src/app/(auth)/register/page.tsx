@@ -12,7 +12,7 @@ import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff } from 'lucide-react';
 import { GoogleAuthProvider, signInWithPopup, Auth } from 'firebase/auth';
-import { initializeFirebase } from '@/firebase';
+import { useFirebase } from '@/firebase';
 import { Icons } from '@/components/icons';
 
 export default function RegisterPage() {
@@ -25,12 +25,10 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [auth, setAuth] = useState<Auth | null>(null);
+  const { auth } = useFirebase();
 
   useEffect(() => {
     loadData();
-    const { auth: firebaseAuth } = initializeFirebase();
-    setAuth(firebaseAuth);
   }, []);
 
   const handleGoogleSignIn = async () => {
