@@ -149,14 +149,7 @@ export default function LoginPage() {
           <Input id="email" type="email" placeholder="m@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div className="grid gap-2">
-            <div className="flex items-center">
-              <Label htmlFor="password">Password</Label>
-              <Link href="/auth/forgot-password" passHref>
-                <span className="ml-auto inline-block text-xs underline cursor-pointer">
-                  Forgot your password?
-                </span>
-              </Link>
-            </div>
+          <Label htmlFor="password">Password</Label>
           <div className="relative">
             <Input id="password" type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} />
             <Button
@@ -173,6 +166,13 @@ export default function LoginPage() {
       </CardContent>
       <CardFooter className="flex flex-col gap-4">
         <Button className="w-full" onClick={handleLogin}>Login</Button>
+        <div className="text-center text-xs text-muted-foreground">
+            <Link href="/auth/forgot-password" passHref>
+                <span className="underline hover:text-primary cursor-pointer">
+                    Forgot your password?
+                </span>
+            </Link>
+        </div>
         <div className="text-sm text-muted-foreground">
           Don&apos;t have an account?{' '}
           <Link href="/register" className="text-primary underline">
