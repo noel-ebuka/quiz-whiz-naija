@@ -50,7 +50,12 @@ function loadData() {
         leaderboardEntries = storedLeaderboardEntries ? JSON.parse(storedLeaderboardEntries) : [...initialLeaderboardEntries];
 
         const storedPosts = localStorage.getItem('allPosts');
-        allPosts = storedPosts ? JSON.parse(storedPosts) : [...initialAllPosts];
+        const loadedPosts = storedPosts ? JSON.parse(storedPosts) : [...initialAllPosts];
+        // Ensure all posts have a comments array
+        allPosts = loadedPosts.map((post: Post) => ({
+            ...post,
+            comments: post.comments || []
+        }));
 
 
     } catch (error) {
@@ -63,7 +68,7 @@ function loadData() {
         userMessages = [...initialUserMessages];
         quizQuestions = [...initialQuizQuestions];
         leaderboardEntries = [...initialLeaderboardEntries];
-        allPosts = [...initialAllPosts];
+        allPosts = [...initialAllPosts].map(p => ({...p, comments: p.comments || []}));
         platformStats = {...initialPlatformStats};
     }
 }
