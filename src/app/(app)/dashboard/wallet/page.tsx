@@ -89,13 +89,13 @@ export default function WalletPage() {
   const statusVariant: { [key: string]: 'default' | 'secondary' | 'destructive' | 'outline' } = {
     COMPLETED: 'default',
     PENDING: 'secondary',
-    USER_CONFIRMED: 'outline',
+    PROCESSING: 'outline',
     EXPIRED: 'destructive',
     REJECTED: 'destructive',
   }
   const statusClass: { [key: string]: string } = {
     COMPLETED: 'bg-green-100 text-green-800',
-    USER_CONFIRMED: 'border-blue-500 text-blue-600',
+    PROCESSING: 'border-blue-500 text-blue-600',
   }
 
   return (

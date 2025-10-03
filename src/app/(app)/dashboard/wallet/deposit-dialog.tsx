@@ -103,7 +103,7 @@ export function DepositDialog({ user, onDepositSuccess, existingTransaction, chi
      
      const txIndex = userTransactions.findIndex(t => t.id === txId);
      if (txIndex > -1) {
-         userTransactions[txIndex].status = 'USER_CONFIRMED';
+         userTransactions[txIndex].status = 'PROCESSING';
      }
 
      const newPendingAdminTx = {

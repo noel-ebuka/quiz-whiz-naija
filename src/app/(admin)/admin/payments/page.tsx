@@ -4,8 +4,8 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { allUsers, userTransactions, pendingTransactions, saveData, loadData } from '@/lib/data-manager';
-import { CheckCircle, XCircle, Pencil, MessageSquare } from 'lucide-react';
+import { allUsers, userTransactions, pendingTransactions, saveData, loadData, type Transaction } from '@/lib/data-manager';
+import { CheckCircle, XCircle, MessageSquare } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,7 +25,7 @@ import Link from 'next/link';
 
 
 export default function AdminPaymentsPage() {
-  const [transactions, setTransactions] = useState(pendingTransactions);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
 
@@ -34,13 +34,15 @@ export default function AdminPaymentsPage() {
     setTransactions([...pendingTransactions]);
     setIsClient(true);
   }, []);
-
+  
   const handleAction = (txId: string, action: 'approve' | 'reject', approvedAmount?: number) => {
-    const txIndex = transactions.findIndex(t => t.id === txId);
-    if (txIndex === -1) return;
+    const txAdminIndex = pendingTransactions.findIndex(t => t.id === txId);
+    if (txAdminIndex === -1) return;
     
-    const tx = transactions[txIndex];
+    const tx = pendingTransactions[txAdminIndex];
     const finalAmount = approvedAmount ?? tx.amount;
+
+    const txUserIndex = userTransactions.findIndex(t => t.id === txId);
 
     if (action === 'approve') {
       const userIndex = allUsers.findIndex(u => u.id === tx.userId);
@@ -48,11 +50,19 @@ export default function AdminPaymentsPage() {
         allUsers[userIndex].balance += finalAmount;
       }
       
-      const newCompletedTx = { ...tx, amount: finalAmount, status: 'COMPLETED' as const, processedAt: new Date().toISOString() };
-      userTransactions.unshift(newCompletedTx);
+      if(txUserIndex > -1) {
+        userTransactions[txUserIndex].status = 'COMPLETED';
+        userTransactions[txUserIndex].amount = finalAmount;
+        userTransactions[txUserIndex].processedAt = new Date().toISOString();
+      }
+    } else { // Reject
+        if (txUserIndex > -1) {
+            userTransactions[txUserIndex].status = 'REJECTED';
+            userTransactions[txUserIndex].processedAt = new Date().toISOString();
+        }
     }
     
-    pendingTransactions.splice(txIndex, 1);
+    pendingTransactions.splice(txAdminIndex, 1);
     setTransactions([...pendingTransactions]);
     saveData();
     

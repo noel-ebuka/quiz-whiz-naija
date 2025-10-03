@@ -53,7 +53,7 @@ export type Transaction = {
   quizId?: string; // For entry fees
   amount: number;
   transactionHash?: string;
-  status: 'PENDING' | 'USER_CONFIRMED' | 'COMPLETED' | 'FAILED' | 'TIMEOUT_EXPIRED' | 'REJECTED';
+  status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'TIMEOUT_EXPIRED' | 'REJECTED';
   adminNotes?: string;
   createdAt: string; // Corrected from created_at
   expiresAt?: string; // Corrected from expires_at
