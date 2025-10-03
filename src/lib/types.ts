@@ -1,5 +1,10 @@
 
 
+export type SecurityQuestion = {
+    question: string;
+    answer: string;
+};
+
 export type User = {
   id: string;
   username: string;
@@ -12,6 +17,7 @@ export type User = {
   totalWinnings: number; 
   accountStatus: 'Active' | 'Inactive';
   lastLogin: string;
+  securityQuestions?: SecurityQuestion[];
 };
 
 export type Quiz = {

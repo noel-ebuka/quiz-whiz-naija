@@ -31,6 +31,20 @@ export default function RegisterPage() {
     loadData();
   }, []);
 
+  const handleNewUserSetup = (user: User) => {
+    // Save user data and set logged in user
+    saveData();
+    localStorage.setItem('loggedInUserId', user.id);
+
+    toast({
+      title: 'Registration Successful!',
+      description: `Welcome, ${user.username}! Let's secure your account.`,
+    });
+
+    // Redirect to security questions page
+    router.push('/auth/security-questions');
+  };
+
   const handleGoogleSignIn = async () => {
     if (!auth) {
         toast({
@@ -59,6 +73,7 @@ export default function RegisterPage() {
           createdAt: new Date().toISOString(),
           lastLogin: new Date().toISOString(),
           isAdmin: false,
+          securityQuestions: [],
         };
         allUsers.push(newUser);
         user = newUser;
@@ -72,23 +87,21 @@ export default function RegisterPage() {
             read: false,
             createdAt: new Date().toISOString(),
         });
+        handleNewUserSetup(user);
+
       } else {
-        // Update last login for existing user
+        // Existing user logging in via register page
         user.lastLogin = new Date().toISOString();
+        saveData();
+        localStorage.setItem('loggedInUserId', user.id);
+        toast({
+            title: 'Login Successful',
+            description: `Welcome back, ${user.username}!`,
+        });
+        router.push('/dashboard');
       }
-      
-      saveData();
-      localStorage.setItem('loggedInUserId', user.id);
-
-      toast({
-        title: 'Sign-In Successful',
-        description: `Welcome, ${user.username}!`,
-      });
-
-      router.push('/dashboard');
 
     } catch (error: any) {
-      // Don't show an error toast if the user simply closes the pop-up.
       if (error.code === 'auth/popup-closed-by-user') {
         return;
       }
@@ -148,10 +161,10 @@ export default function RegisterPage() {
       createdAt: new Date().toISOString(),
       lastLogin: new Date().toISOString(),
       isAdmin: false,
+      securityQuestions: [],
     };
 
     allUsers.push(newUser);
-    localStorage.setItem('loggedInUserId', newUser.id);
 
     const welcomeNotification = {
         id: `notif-welcome-${newUser.id}`,
@@ -177,14 +190,7 @@ export default function RegisterPage() {
         userNotifications.unshift(newAdminNotification);
     });
 
-    saveData();
-
-    toast({
-      title: 'Registration Successful!',
-      description: `Welcome, ${username}! Your account has been created.`,
-    });
-
-    router.push('/dashboard');
+    handleNewUserSetup(newUser);
   };
 
   return (
