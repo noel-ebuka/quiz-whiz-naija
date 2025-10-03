@@ -97,30 +97,38 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
   const [isGeneratingMeta, setIsGeneratingMeta] = useState(false);
   const { toast } = useToast();
   const [creationMethod, setCreationMethod] = useState<'AI' | 'MANUAL'>('AI');
-
-  const formDefaultValues = useMemo(() => ({
-    title: '',
-    description: '',
-    category: '',
-    entryFee: 100,
-    prizePool: 1000,
-    participantLimitType: 'limited',
-    participantLimit: 100,
-    questionCount: 10,
-    timePerQuestion: 15,
-    aiSubTopics: [],
-    difficulty: 'MEDIUM',
-    questions: [],
-    entryStart: new Date(),
-    entryEnd: new Date(new Date().getTime() + 24 * 60 * 60 * 1000),
-    quizStart: new Date(new Date().getTime() + 2 * 24 * 60 * 60 * 1000),
-    ...defaultValues,
-  }), [defaultValues]);
+  const [isFormInitialized, setIsFormInitialized] = useState(false);
 
   const form = useForm<z.infer<typeof quizFormSchema>>({
     resolver: zodResolver(quizFormSchema),
-    defaultValues: formDefaultValues,
+    // We will set defaultValues in a useEffect hook
   });
+  
+  useEffect(() => {
+    if (isEditing && defaultValues) {
+      form.reset(defaultValues);
+    } else if (!isEditing) {
+      form.reset({
+        title: '',
+        description: '',
+        category: '',
+        entryFee: 100,
+        prizePool: 1000,
+        participantLimitType: 'limited',
+        participantLimit: 100,
+        questionCount: 10,
+        timePerQuestion: 15,
+        aiSubTopics: [],
+        difficulty: 'MEDIUM',
+        questions: [],
+        entryStart: new Date(),
+        entryEnd: new Date(new Date().getTime() + 24 * 60 * 60 * 1000),
+        quizStart: new Date(new Date().getTime() + 2 * 24 * 60 * 60 * 1000),
+      });
+    }
+     setIsFormInitialized(true);
+  }, [defaultValues, isEditing, form]);
+
 
   const { fields, append, remove, update } = useFieldArray({
     control: form.control,
@@ -347,6 +355,11 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
       </Popover>
     );
   };
+  
+  if (!isFormInitialized && !isEditing) {
+    return null; // Or a loading spinner
+  }
+
 
   return (
     <Form {...form}>
@@ -823,6 +836,8 @@ function EditQuestionDialog({ question, onUpdate, children }: EditQuestionDialog
         </Dialog>
     )
 }
+
+    
 
     
 
