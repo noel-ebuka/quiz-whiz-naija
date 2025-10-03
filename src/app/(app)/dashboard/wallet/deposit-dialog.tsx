@@ -17,22 +17,25 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Terminal, AlertCircle, Copy, Check } from 'lucide-react';
 import { Countdown } from '@/components/countdown';
 import { isAfter } from 'date-fns';
-import type { User } from '@/lib/types';
-import { pendingTransactions, saveData } from '@/lib/data-manager';
+import type { User, Transaction } from '@/lib/types';
+import { pendingTransactions, saveData, userTransactions } from '@/lib/data-manager';
 import { useToast } from '@/hooks/use-toast';
 
 
 type DepositDialogProps = {
   user: User;
   onDepositSuccess: () => void;
+  existingTransaction?: Transaction;
+  children?: React.ReactNode;
 };
 
-export function DepositDialog({ user, onDepositSuccess }: DepositDialogProps) {
+export function DepositDialog({ user, onDepositSuccess, existingTransaction, children }: DepositDialogProps) {
+  const [open, setOpen] = useState(false);
   const [step, setStep] = useState(1);
-  const [amount, setAmount] = useState(500);
-  const [hash, setHash] = useState('');
+  const [amount, setAmount] = useState(existingTransaction?.amount || 500);
+  const [hash, setHash] = useState(existingTransaction?.transactionHash || '');
   const [error, setError] = useState('');
-  const [expiresAt, setExpiresAt] = useState<string | null>(null);
+  const [expiresAt, setExpiresAt] = useState<string | null>(existingTransaction?.expiresAt || null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [isClient, setIsClient] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
@@ -40,7 +43,15 @@ export function DepositDialog({ user, onDepositSuccess }: DepositDialogProps) {
 
   useEffect(() => {
     setIsClient(true);
-  }, []);
+    if(open && existingTransaction) {
+        // If opening the dialog with an existing transaction, jump to step 2
+        setStep(2);
+        setAmount(existingTransaction.amount);
+        setHash(existingTransaction.transactionHash || '');
+        setExpiresAt(existingTransaction.expiresAt || null);
+        setSessionExpired(existingTransaction.expiresAt ? isAfter(new Date(), new Date(existingTransaction.expiresAt)) : false);
+    }
+  }, [open, existingTransaction]);
 
   useEffect(() => {
     if (!expiresAt || !isClient) return;
@@ -60,34 +71,53 @@ export function DepositDialog({ user, onDepositSuccess }: DepositDialogProps) {
       return;
     }
     setError('');
-    const randomPart = Array.from(crypto.getRandomValues(new Uint8Array(8)))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-    const newHash = `${user.username}_${Date.now()}_${amount}_${randomPart}`;
-    setHash(newHash);
-    const expiryDate = new Date(Date.now() + 30 * 60 * 1000);
-    setExpiresAt(expiryDate.toISOString());
-    setStep(2);
+    
+    const newHash = `${user.username}_${Date.now()}_${amount}_${Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b => b.toString(16).padStart(2, '0')).join('')}`;
+    const newExpiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+
+    const newPendingTx: Transaction = {
+        id: `tx-dep-${Date.now()}`,
+        userId: user.id,
+        username: user.username,
+        amount: amount,
+        type: 'Deposit',
+        status: 'PENDING',
+        createdAt: new Date().toISOString(),
+        transactionHash: newHash,
+        expiresAt: newExpiresAt,
+    };
+    userTransactions.unshift(newPendingTx);
+    saveData();
+    onDepositSuccess();
+    
+    setOpen(false);
+    toast({
+        title: 'Deposit Initiated',
+        description: 'Please complete the payment from your transaction history.',
+    });
   };
   
   const handleConfirmTransfer = () => {
-     const newTransaction = {
-      id: `tx-${Date.now()}`,
-      userId: user.id,
-      username: user.username,
-      amount: amount,
-      transactionHash: hash,
-      status: 'USER_CONFIRMED' as const,
-      type: 'Deposit' as const,
-      createdAt: new Date().toISOString(),
-      expiresAt: expiresAt!,
-    };
-    pendingTransactions.push(newTransaction);
+     const txId = existingTransaction?.id;
+     if(!txId) return;
+     
+     const txIndex = userTransactions.findIndex(t => t.id === txId);
+     if (txIndex > -1) {
+         userTransactions[txIndex].status = 'USER_CONFIRMED';
+     }
+
+     const newPendingAdminTx = {
+        ...userTransactions[txIndex]
+     };
+
+    pendingTransactions.push(newPendingAdminTx);
     saveData();
+    onDepositSuccess();
     setStep(3);
   };
 
   const handleCopy = () => {
+    if(!hash) return;
     navigator.clipboard.writeText(hash);
     setIsCopied(true);
     toast({ title: 'Copied!', description: 'Transaction hash copied to clipboard.'});
@@ -97,22 +127,26 @@ export function DepositDialog({ user, onDepositSuccess }: DepositDialogProps) {
   }
   
   const resetFlow = () => {
-    setStep(1);
-    setAmount(500);
-    setHash('');
-    setError('');
-    setExpiresAt(null);
-    setSessionExpired(false);
+    if(!existingTransaction) {
+        setStep(1);
+        setAmount(500);
+        setHash('');
+        setError('');
+        setExpiresAt(null);
+        setSessionExpired(false);
+    }
   }
 
+  const trigger = children ? <div onClick={() => setOpen(true)} className="inline-block">{children}</div> : <Button>Deposit Funds</Button>;
+
   if (!isClient) {
-    return <Button>Deposit Funds</Button>;
+    return children ? <div className="inline-block">{children}</div> : <Button>Deposit Funds</Button>;
   }
 
   return (
-    <Dialog onOpenChange={(open) => !open && resetFlow()}>
+    <Dialog open={open} onOpenChange={(o) => {setOpen(o); if(!o) resetFlow()}}>
       <DialogTrigger asChild>
-        <Button>Deposit Funds</Button>
+        {trigger}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         {step === 1 && (
@@ -179,6 +213,7 @@ export function DepositDialog({ user, onDepositSuccess }: DepositDialogProps) {
               </Alert>
             </div>
             <DialogFooter>
+               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
               <Button type="button" onClick={handleConfirmTransfer}>
                 I Have Made The Transfer
               </Button>
@@ -189,10 +224,10 @@ export function DepositDialog({ user, onDepositSuccess }: DepositDialogProps) {
           <>
             <DialogHeader>
                 <DialogTitle className="flex items-center gap-2"><AlertCircle className="text-destructive" /> Session Expired</DialogTitle>
-                <DialogDescription>Your payment session has expired. Please initiate a new deposit.</DialogDescription>
+                <DialogDescription>Your payment session has expired. Please reopen the transaction from your wallet history.</DialogDescription>
             </DialogHeader>
             <DialogFooter>
-                <Button type="button" onClick={resetFlow}>Initiate New Deposit</Button>
+                <Button type="button" onClick={() => setOpen(false)}>Close</Button>
             </DialogFooter>
           </>
         )}
@@ -208,6 +243,9 @@ export function DepositDialog({ user, onDepositSuccess }: DepositDialogProps) {
                 <p>Your wallet will be credited automatically upon approval.</p>
                 <p className="text-muted-foreground text-sm">You can now close this window.</p>
             </div>
+             <DialogFooter>
+                <Button type="button" onClick={() => setOpen(false)}>Close</Button>
+            </DialogFooter>
           </>
         )}
       </DialogContent>
