@@ -87,7 +87,11 @@ export default function RegisterPage() {
 
       router.push('/dashboard');
 
-    } catch (error) {
+    } catch (error: any) {
+      // Don't show an error toast if the user simply closes the pop-up.
+      if (error.code === 'auth/popup-closed-by-user') {
+        return;
+      }
       console.error(error);
       toast({
         variant: 'destructive',
