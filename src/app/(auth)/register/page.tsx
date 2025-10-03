@@ -90,15 +90,12 @@ export default function RegisterPage() {
         handleNewUserSetup(user);
 
       } else {
-        // Existing user logging in via register page
-        user.lastLogin = new Date().toISOString();
-        saveData();
-        localStorage.setItem('loggedInUserId', user.id);
+        // User already exists, prompt them to log in
         toast({
-            title: 'Login Successful',
-            description: `Welcome back, ${user.username}!`,
+            title: 'Account Already Exists',
+            description: 'An account with this Google account already exists. Please log in.',
         });
-        router.push('/dashboard');
+        router.push('/login');
       }
 
     } catch (error: any) {
@@ -269,3 +266,5 @@ export default function RegisterPage() {
     </Card>
   );
 }
+
+    
