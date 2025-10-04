@@ -4,16 +4,14 @@
 import {
   SidebarProvider,
   Sidebar,
-  SidebarHeader,
   SidebarContent,
-  SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
-  SidebarFooter,
-  SidebarInset,
   SidebarTrigger,
   SidebarGroup,
-  SidebarGroupLabel,
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
 } from '@/components/ui/sidebar';
 import Link from 'next/link';
 import { Icons } from '@/components/icons';
