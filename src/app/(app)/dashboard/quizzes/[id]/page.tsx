@@ -10,10 +10,10 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Clock, Users, Trophy, Hash, HelpCircle, Calendar, ShieldCheck, Wallet, Loader2, BarChart, RefreshCw } from 'lucide-react';
 import { notFound, useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { format, isAfter } from 'date-fns';
+import { format, isAfter, isBefore } from 'date-fns';
 import { Countdown } from '@/components/countdown';
 import { useToast } from '@/hooks/use-toast';
-import type { User } from '@/lib/types';
+import type { User, Quiz } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import {
   AlertDialog,
@@ -31,7 +31,7 @@ import {
 export default function QuizLobbyPage() {
   const params = useParams();
   const router = useRouter();
-  const [quiz, setQuiz] = useState<typeof allQuizzes[0] | undefined>(undefined);
+  const [quiz, setQuiz] = useState<Quiz | undefined>(undefined);
   const { toast } = useToast();
   const [isJoining, setIsJoining] = useState(false);
   const [isRetaking, setIsRetaking] = useState(false);
@@ -40,6 +40,7 @@ export default function QuizLobbyPage() {
   const [isClient, setIsClient] = useState(false);
   const [isQuizTime, setIsQuizTime] = useState(false);
   const [hasCompleted, setHasCompleted] = useState(false);
+  const [registrationStatus, setRegistrationStatus] = useState<'UPCOMING' | 'OPEN' | 'LATE_ENTRY' | 'CLOSED'>('CLOSED');
 
   useEffect(() => {
     setIsClient(true);
@@ -51,7 +52,7 @@ export default function QuizLobbyPage() {
       const currentUser = allUsers.find(u => u.id === userId);
       setUser(currentUser || null);
       
-      const alreadyJoined = userTransactions.some(t => t.userId === userId && t.quizId === quizId && t.type === 'Entry Fee');
+      const alreadyJoined = userTransactions.some(t => t.userId === userId && t.quizId === quizId && (t.type === 'Entry Fee' || t.type === 'Late Entry Fee'));
       setHasJoined(alreadyJoined);
 
       const alreadyCompleted = leaderboardEntries.some(e => e.userId === userId && e.quizId === quizId);
@@ -61,7 +62,23 @@ export default function QuizLobbyPage() {
       setQuiz(currentQuiz);
 
       if (currentQuiz) {
-          setIsQuizTime(isAfter(new Date(), new Date(currentQuiz.quizStart)));
+          const now = new Date();
+          const entryStart = new Date(currentQuiz.entryStart);
+          const entryEnd = new Date(currentQuiz.entryEnd);
+          const quizStart = new Date(currentQuiz.quizStart);
+          const lateDeadline = new Date(entryEnd.getTime() + (currentQuiz.lateEntryWindowMinutes || 0) * 60000);
+
+          setIsQuizTime(isAfter(now, quizStart));
+
+          if (isBefore(now, entryStart)) {
+            setRegistrationStatus('UPCOMING');
+          } else if (isAfter(now, entryStart) && isBefore(now, entryEnd)) {
+            setRegistrationStatus('OPEN');
+          } else if (currentQuiz.lateEntryAllowed && isAfter(now, entryEnd) && isBefore(now, lateDeadline)) {
+            setRegistrationStatus('LATE_ENTRY');
+          } else {
+            setRegistrationStatus('CLOSED');
+          }
       }
     }
   }, [params]);
@@ -90,8 +107,13 @@ export default function QuizLobbyPage() {
   }
 
   const isFull = quiz.participantLimit !== 'Unlimited' && quiz.participants >= quiz.participantLimit;
-  const canJoin = quiz.status === 'REGISTRATION_OPEN' && !isFull && !hasJoined;
-  const hasSufficientBalance = user.balance >= quiz.entryFee;
+  
+  const isLateEntry = registrationStatus === 'LATE_ENTRY';
+  const entryFee = isLateEntry ? quiz.entryFee * (quiz.lateEntryFeeMultiplier || 1) : quiz.entryFee;
+  const transactionType = isLateEntry ? 'Late Entry Fee' : 'Entry Fee';
+
+  const canJoin = (registrationStatus === 'OPEN' || isLateEntry) && !isFull && !hasJoined;
+  const hasSufficientBalance = user.balance >= entryFee;
 
   const handleJoinQuiz = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -101,7 +123,7 @@ export default function QuizLobbyPage() {
         toast({
             variant: 'destructive',
             title: 'Insufficient Balance',
-            description: `Insufficient balance. Please deposit ₦${(quiz.entryFee - user.balance).toLocaleString()} to join this quiz.`,
+            description: `Insufficient balance. Please deposit ₦${(entryFee - user.balance).toLocaleString()} to join this quiz.`,
         });
         return;
     }
@@ -112,7 +134,7 @@ export default function QuizLobbyPage() {
       // Deduct balance
       const userIndex = allUsers.findIndex(u => u.id === user.id);
       if (userIndex > -1) {
-        allUsers[userIndex].balance -= quiz.entryFee;
+        allUsers[userIndex].balance -= entryFee;
         setUser({...allUsers[userIndex]});
       }
       
@@ -121,8 +143,8 @@ export default function QuizLobbyPage() {
         id: `tx-join-${Date.now()}`,
         userId: user.id,
         quizId: quiz.id,
-        amount: -quiz.entryFee,
-        type: 'Entry Fee',
+        amount: -entryFee,
+        type: transactionType,
         status: 'COMPLETED',
         createdAt: new Date().toISOString(),
         username: user.username,
@@ -161,7 +183,7 @@ export default function QuizLobbyPage() {
 
   const handleRetakeQuiz = () => {
     if (isRetaking) return;
-    const retakeFee = quiz.entryFee * 2;
+    const retakeFee = quiz.retakeFee || (quiz.entryFee * 2);
 
     if (user.balance < retakeFee) {
       toast({
@@ -186,7 +208,7 @@ export default function QuizLobbyPage() {
             userId: user.id,
             quizId: quiz.id,
             amount: -retakeFee,
-            type: 'Entry Fee',
+            type: 'Retake Fee',
             status: 'COMPLETED',
             createdAt: new Date().toISOString(),
             username: user.username,
@@ -254,7 +276,7 @@ export default function QuizLobbyPage() {
                     <Clock className="h-5 w-5 text-primary" />
                      <div>
                         <span className="font-semibold">Quiz Starts</span>
-                        <p>{format(new Date(quiz.quizStart), 'MMM d, yyyy h-mm a')}</p>
+                        <p>{format(new Date(quiz.quizStart), 'MMM d, yyyy h:mm a')}</p>
                          <div className="text-xs text-muted-foreground">(in <Countdown to={quiz.quizStart} />)</div>
                     </div>
                 </div>
@@ -267,7 +289,7 @@ export default function QuizLobbyPage() {
                     <AlertDescription>This quiz has reached the maximum number of participants.</AlertDescription>
                 </Alert>
             )}
-            {quiz.status !== 'REGISTRATION_OPEN' && !hasJoined && !isQuizTime &&(
+            {registrationStatus === 'CLOSED' && !hasJoined && !isQuizTime &&(
                 <Alert>
                     <AlertTitle>Registration Closed</AlertTitle>
                     <AlertDescription>Registration for this quiz has ended. Check back for future quizzes!</AlertDescription>
@@ -285,10 +307,16 @@ export default function QuizLobbyPage() {
 
             {canJoin && (
               <>
-                <h3 className="text-xl font-bold">Ready to Play?</h3>
+                <h3 className="text-xl font-bold">{isLateEntry ? "Join Late!" : "Ready to Play?"}</h3>
+                {isLateEntry && 
+                    <Alert variant="default" className="border-yellow-500 text-center">
+                        <AlertTitle>Late Entry</AlertTitle>
+                        <AlertDescription>The fee is increased by {((quiz.lateEntryFeeMultiplier || 1) - 1) * 100}%. Join now!</AlertDescription>
+                    </Alert>
+                }
                 <Button size="lg" className="w-full" disabled={!hasSufficientBalance || isJoining} onClick={handleJoinQuiz}>
                     {isJoining && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    {isJoining ? 'Joining...' : `Join Quiz for ₦${quiz.entryFee.toLocaleString()}`}
+                    {isJoining ? 'Joining...' : `Join Quiz for ₦${entryFee.toLocaleString()}`}
                 </Button>
                 {!hasSufficientBalance && (
                     <p className="text-xs text-destructive text-center">
@@ -309,14 +337,14 @@ export default function QuizLobbyPage() {
                     <AlertDialogTrigger asChild>
                         <Button size="lg" variant="secondary" className="w-full" disabled={isRetaking}>
                             {isRetaking ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-                            Retake Quiz
+                            Retake Quiz (₦{(quiz.retakeFee || quiz.entryFee * 2).toLocaleString()})
                         </Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                         <AlertDialogHeader>
                             <AlertDialogTitle>Confirm Quiz Retake</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Are you sure you want to retake this quiz? A fee of ₦{(quiz.entryFee * 2).toLocaleString()} will be deducted from your wallet. This action cannot be undone.
+                                Are you sure you want to retake this quiz? A fee of ₦{(quiz.retakeFee || quiz.entryFee * 2).toLocaleString()} will be deducted from your wallet. This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

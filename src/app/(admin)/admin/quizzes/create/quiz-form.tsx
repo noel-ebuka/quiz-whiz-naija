@@ -265,6 +265,11 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
           entryStart: values.entryStart.toISOString(),
           entryEnd: values.entryEnd.toISOString(),
           quizStart: values.quizStart.toISOString(),
+          // Default advanced settings
+          lateEntryAllowed: true,
+          lateEntryFeeMultiplier: 1.3,
+          lateEntryWindowMinutes: 30,
+          retakeFee: (values.entryFee || 100) * 2
       };
 
       const quizIndex = allQuizzes.findIndex(q => q.id === quizData.id);
@@ -836,9 +841,3 @@ function EditQuestionDialog({ question, onUpdate, children }: EditQuestionDialog
         </Dialog>
     )
 }
-
-    
-
-    
-
-    

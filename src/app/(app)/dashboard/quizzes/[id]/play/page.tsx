@@ -250,7 +250,7 @@ export default function QuizPlayPage() {
 
   const handleRetakeQuiz = () => {
     if (!user || !quiz || isRetaking) return;
-    const retakeFee = quiz.entryFee * 2;
+    const retakeFee = quiz.retakeFee || (quiz.entryFee * 2);
 
     if (user.balance < retakeFee) {
       toast({
@@ -275,7 +275,7 @@ export default function QuizPlayPage() {
             userId: user.id,
             quizId: quiz.id,
             amount: -retakeFee,
-            type: 'Entry Fee', // Still an entry fee
+            type: 'Retake Fee',
             status: 'COMPLETED',
             createdAt: new Date().toISOString(),
             username: user.username,
@@ -427,14 +427,14 @@ export default function QuizPlayPage() {
                     <AlertDialogTrigger asChild>
                         <Button variant="secondary" disabled={isRetaking}>
                             {isRetaking ? <LoadingSpinner /> : <RefreshCw className="mr-2 h-4 w-4" />}
-                            Retake Quiz
+                            Retake Quiz (₦{(quiz.retakeFee || quiz.entryFee * 2).toLocaleString()})
                         </Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                         <AlertDialogHeader>
                             <AlertDialogTitle>Confirm Quiz Retake</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Are you sure you want to retake this quiz? A fee of ₦{(quiz.entryFee * 2).toLocaleString()} will be deducted from your wallet. This action cannot be undone.
+                                Are you sure you want to retake this quiz? A fee of ₦{(quiz.retakeFee || quiz.entryFee * 2).toLocaleString()} will be deducted from your wallet. This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

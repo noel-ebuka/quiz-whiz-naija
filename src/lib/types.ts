@@ -34,62 +34,65 @@ export type Quiz = {
   title: string;
   description:string;
   category: string;
-  entryFee: number; // Corrected from entry_fee
-  prizePool: number; // Corrected from prize_pool
-  participantLimit: number | 'Unlimited'; // Corrected from participant_limit
-  questionCount: number; // Corrected from question_count
-  entryStart: string; // Corrected from entry_start
-  entryEnd: string; // Corrected from entry_end
-  quizStart: string; // Corrected from quiz_start
+  entryFee: number;
+  prizePool: number;
+  participantLimit: number | 'Unlimited';
+  questionCount: number;
+  entryStart: string;
+  entryEnd: string;
+  quizStart: string;
   status: 'DRAFT' | 'REGISTRATION_OPEN' | 'REGISTRATION_CLOSED' | 'LIVE' | 'COMPLETED';
   createdBy: string; // foreign key to Users table
   participants: number; // No longer optional
+  timePerQuestion: number;
+  lateEntryAllowed?: boolean;
+  lateEntryFeeMultiplier?: number;
+  lateEntryWindowMinutes?: number;
+  retakeFee?: number;
 };
 
 
 export type Question = {
   id: string;
-  quizId: string; // Corrected from quiz_id
-  questionText: string; // Corrected from question_text
+  quizId: string;
+  questionText: string;
   options: { [key: string]: string }; // e.g. { A: 'Option A', B: 'Option B' }
-  correctAnswer: string; // Corrected from correct_answer, e.g. 'A'
-  createdAt?: string; // Corrected from created_at
+  correctAnswer: string; // e.g. 'A'
+  createdAt?: string;
 };
 
 export type Transaction = {
   id: string;
-  userId: string; // Corrected from user_id
-  quizId?: string; // For entry fees
+  userId: string;
+  quizId?: string;
   amount: number;
   transactionHash?: string;
   status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'TIMEOUT_EXPIRED' | 'REJECTED';
   adminNotes?: string;
-  createdAt: string; // Corrected from created_at
-  expiresAt?: string; // Corrected from expires_at
-  processedAt?: string; // Corrected from processed_at
-  type: 'Deposit' | 'Entry Fee' | 'Winnings' | 'P2P Transfer';
+  createdAt: string;
+  expiresAt?: string;
+  processedAt?: string;
+  type: 'Deposit' | 'Entry Fee' | 'Late Entry Fee' | 'Retake Fee' | 'Winnings' | 'P2P Transfer';
   username?: string;
   description?: string;
 };
 
 export type Participant = {
     id: string;
-    userId: string; // Corrected from user_id
-    quizId: string; // Corrected from quiz_id
-    joinedAt: string; // Corrected from joined_at
+    userId: string;
+    quizId: string;
+    joinedAt: string;
     status: 'Registered' | 'Playing' | 'Completed';
-    // score?: number;
-    // position?: number;
 }
 
 export type QuizSession = {
     id: string;
-    userId: string; // Corrected from user_id
-    quizId: string; // Corrected from quiz_id
+    userId: string;
+    quizId: string;
     questionOrder: string; // JSON string of question IDs
     score: number;
     position: number;
-    completedAt: string; // Corrected from completed_at
+    completedAt: string;
 }
 
 export type Notification = {
