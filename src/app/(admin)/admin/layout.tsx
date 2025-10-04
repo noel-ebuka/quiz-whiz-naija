@@ -2,7 +2,7 @@
 'use client';
 import { AppShell } from '@/components/layout/app-shell';
 import { userMessages, loadData } from '@/lib/data-manager';
-import { LayoutDashboard, Users, CreditCard, BookCopy, Settings, MessageSquare } from 'lucide-react';
+import { LayoutDashboard, Users, CreditCard, BookCopy, Settings, MessageSquare, AreaChart } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { mockAdminUser } from '@/lib/placeholder-data';
 import { useEffect, useState } from 'react';
@@ -24,6 +24,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       href: '/admin',
       title: 'Dashboard',
       icon: <LayoutDashboard className="h-4 w-4" />,
+    },
+    {
+      href: '/admin/analytics',
+      title: 'Analytics',
+      icon: <AreaChart className="h-4 w-4" />,
     },
     {
       href: '/admin/users',
