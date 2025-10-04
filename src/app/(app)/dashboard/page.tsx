@@ -4,20 +4,20 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { allQuizzes, allUsers, loadData } from '@/lib/data-manager';
-import { ArrowRight, Trophy } from 'lucide-react';
-import Link from 'next/link';
-import { Countdown } from '@/components/countdown';
+import { allUsers, loadData, allPosts, saveData } from '@/lib/data-manager';
+import { ThumbsUp, MessageSquare, Share2, Eye } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { User } from '@/lib/types';
+import type { User, Post, Comment } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { formatDistanceToNow } from 'date-fns';
+import { Separator } from '@/components/ui/separator';
 
-
-export default function DashboardPage() {
+export default function SocialPage() {
   const [user, setUser] = useState<User | null>(null);
-  const [leaderboard, setLeaderboard] = useState<User[]>([]);
-  const [activeQuizzes, setActiveQuizzes] = useState(allQuizzes.filter((q) => q.status === 'REGISTRATION_OPEN' || q.status === 'LIVE'));
+  const [posts, setPosts] = useState<Post[]>([]);
   
   useEffect(() => {
     loadData();
@@ -25,126 +25,263 @@ export default function DashboardPage() {
     if (userId) {
       setUser(allUsers.find(u => u.id === userId) || null);
     }
-    setLeaderboard([...allUsers].filter(u => !u.isAdmin).sort((a,b) => b.totalWinnings - a.totalWinnings).slice(0, 5));
-    setActiveQuizzes(allQuizzes.filter((q) => q.status === 'REGISTRATION_OPEN' || q.status === 'LIVE'));
+    const postsWithViews = allPosts.map(p => ({...p, views: (p.views || 0) + 1 }));
+    saveData();
+    setPosts(postsWithViews.sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+
   }, []);
 
+  const handlePostCreated = (newPost: Post) => {
+    setPosts(prevPosts => [newPost, ...prevPosts]);
+  }
+
+  const handlePostUpdate = (updatedPost: Post) => {
+    setPosts(prevPosts => {
+      const index = prevPosts.findIndex(p => p.id === updatedPost.id);
+      if (index > -1) {
+        const newPosts = [...prevPosts];
+        newPosts[index] = updatedPost;
+        return newPosts;
+      }
+      return prevPosts;
+    });
+  };
 
   if (!user) {
     return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[1fr,350px] gap-6 items-start">
-        {/* Main Content */}
-        <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Welcome back, {user.username}!</CardTitle>
-                    <CardDescription>Here's a quick overview of what's happening on QuizWhiz.</CardDescription>
-                </CardHeader>
-                <CardContent className='grid md:grid-cols-2 gap-4'>
-                    <Card className='bg-primary/5'>
-                        <CardHeader>
-                            <CardTitle className='text-3xl'>₦{user.balance.toLocaleString()}</CardTitle>
-                            <CardDescription>Available Balance</CardDescription>
-                        </CardHeader>
-                        <CardFooter>
-                            <Link href='/dashboard/wallet'>
-                                <Button variant='outline'>Manage Wallet</Button>
-                            </Link>
-                        </CardFooter>
-                    </Card>
-                     <Card className='bg-accent/10'>
-                        <CardHeader>
-                            <CardTitle className='text-3xl'>₦{user.totalWinnings.toLocaleString()}</CardTitle>
-                            <CardDescription>Total Winnings</CardDescription>
-                        </CardHeader>
-                        <CardFooter>
-                             <Link href='/dashboard/leaderboard'>
-                                <Button variant='outline'>View Leaderboard</Button>
-                            </Link>
-                        </CardFooter>
-                    </Card>
-                </CardContent>
-            </Card>
-             <Card>
-                <CardHeader>
-                    <CardTitle className="text-lg">Active Quizzes</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="space-y-4">
-                        {activeQuizzes.map((quiz) => (
-                        <div key={quiz.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted">
-                            <div>
-                                <h3 className="font-semibold text-sm">{quiz.title}</h3>
-                                {quiz.status === 'LIVE' ? (
-                                    <p className="text-xs font-semibold text-green-600">Live Now!</p>
-                                ) : (
-                                    <div className="text-xs text-muted-foreground">
-                                        Starts in: <Countdown to={quiz.quizStart} />
-                                    </div>
-                                )}
-                            </div>
-                            <Link href={`/dashboard/quizzes/${quiz.id}`}>
-                            <Button variant="ghost" size="sm">
-                                View <ArrowRight className="ml-2 h-3 w-3" />
-                            </Button>
-                            </Link>
-                        </div>
-                        ))}
-                         {activeQuizzes.length === 0 && (
-                            <p className="text-sm text-muted-foreground text-center py-4">No active quizzes right now. Check back soon!</p>
-                         )}
-                    </div>
-                </CardContent>
-            </Card>
-        </div>
-
-        {/* Right Sidebar */}
-        <div className="space-y-6 lg:sticky lg:top-20">
-             <Card>
-                <CardHeader>
-                    <CardTitle className="text-lg">Quick Links</CardTitle>
-                </CardHeader>
-                <CardContent className="grid gap-2">
-                    <Link href="/dashboard/quizzes"><Button variant="outline" className="w-full justify-start">Find a Quiz</Button></Link>
-                    <Link href="/dashboard/quizzes/my-quizzes"><Button variant="outline" className="w-full justify-start">My Quizzes</Button></Link>
-                    <Link href="/dashboard/social"><Button variant="outline" className="w-full justify-start">Social Feed</Button></Link>
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-lg">Top Earners</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="space-y-4">
-                        {leaderboard.map((player, index) => (
-                             <div key={player.id} className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <span className="font-bold text-sm w-5">{index + 1}</span>
-                                    <Avatar className="h-8 w-8">
-                                        <AvatarImage src={`https://avatar.vercel.sh/${player.username}.png`} />
-                                        <AvatarFallback>{player.username.charAt(0).toUpperCase()}</AvatarFallback>
-                                    </Avatar>
-                                    <span className="text-sm font-medium">{player.username}</span>
-                                </div>
-                                <span className="font-mono text-sm text-primary font-semibold">₦{player.totalWinnings.toLocaleString()}</span>
-                            </div>
-                        ))}
-                    </div>
-                </CardContent>
-                <CardFooter>
-                    <Link href="/dashboard/leaderboard" className="w-full">
-                        <Button variant="outline" size="sm" className="w-full">
-                            <Trophy className="mr-2 h-4 w-4" />
-                            View Full Leaderboard
-                        </Button>
-                    </Link>
-                </CardFooter>
-            </Card>
-        </div>
+    <div className="space-y-6 max-w-3xl mx-auto">
+        <CreatePost user={user} onPostCreated={handlePostCreated}/>
+        {posts.map(post => (
+            <PostCard key={post.id} post={post} currentUser={user} onPostUpdate={handlePostUpdate} />
+        ))}
     </div>
   );
+}
+
+function CreatePost({ user, onPostCreated }: { user: User, onPostCreated: (post: Post) => void }) {
+    const [content, setContent] = useState('');
+    const { toast } = useToast();
+
+    const handlePost = () => {
+        if (content.trim().length === 0) {
+            toast({
+                variant: 'destructive',
+                title: "Can't post empty message",
+                description: 'Please write something before posting.',
+            });
+            return;
+        }
+
+        const newPost: Post = {
+            id: `post-${Date.now()}`,
+            userId: user.id,
+            username: user.username,
+            userAvatar: `https://avatar.vercel.sh/${user.username}.png`,
+            content: content.trim(),
+            createdAt: new Date().toISOString(),
+            likes: [],
+            comments: [],
+            views: 0,
+            shares: 0,
+        };
+        
+        allPosts.unshift(newPost);
+        saveData();
+        onPostCreated(newPost);
+        setContent('');
+
+        toast({
+            title: 'Post Successful!',
+            description: 'Your post is now live on the feed.',
+        });
+    }
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-lg">Create Post</CardTitle>
+                <CardDescription>Share your thoughts, wins, or ask a question.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div className="flex gap-4">
+                    <Avatar>
+                        <AvatarImage src={`https://avatar.vercel.sh/${user.username}.png`} alt={`@${user.username}`} />
+                        <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <Textarea 
+                        placeholder={`What's on your mind, ${user.username}?`}
+                        className="flex-1"
+                        rows={3}
+                        value={content}
+                        onChange={(e) => setContent(e.target.value)}
+                    />
+                </div>
+            </CardContent>
+            <CardFooter className="justify-end">
+                <Button onClick={handlePost}>Post</Button>
+            </CardFooter>
+        </Card>
+    );
+}
+
+function PostCard({ post, currentUser, onPostUpdate }: { post: Post, currentUser: User, onPostUpdate: (post: Post) => void }) {
+    const [showComments, setShowComments] = useState(false);
+
+    const handleLike = () => {
+        const postIndex = allPosts.findIndex(p => p.id === post.id);
+        if(postIndex > -1) {
+            const currentPost = allPosts[postIndex];
+            const userLikeIndex = currentPost.likes.indexOf(currentUser.id);
+
+            if(userLikeIndex > -1) {
+                currentPost.likes.splice(userLikeIndex, 1);
+            } else {
+                currentPost.likes.push(currentUser.id);
+            }
+            allPosts[postIndex] = currentPost;
+            saveData();
+            onPostUpdate(currentPost);
+        }
+    }
+
+    const handleShare = () => {
+        const postIndex = allPosts.findIndex(p => p.id === post.id);
+        if(postIndex > -1) {
+            const currentPost = allPosts[postIndex];
+            currentPost.shares = (currentPost.shares || 0) + 1;
+            allPosts[postIndex] = currentPost;
+            saveData();
+            onPostUpdate(currentPost);
+            // In a real app, this would trigger a share dialog
+            toast({
+                title: 'Shared!',
+                description: 'This post has been shared.',
+            })
+        }
+    }
+    
+    const handleCommentCreated = (newComment: Comment) => {
+        const postIndex = allPosts.findIndex(p => p.id === post.id);
+        if(postIndex > -1) {
+            const currentPost = allPosts[postIndex];
+            currentPost.comments.push(newComment);
+            allPosts[postIndex] = currentPost;
+            saveData();
+            onPostUpdate(currentPost);
+        }
+    }
+    
+    const hasLiked = post.likes.includes(currentUser.id);
+
+    return (
+        <Card>
+            <CardHeader className="flex flex-row items-center gap-4">
+                 <Avatar>
+                    <AvatarImage src={post.userAvatar} alt={`@${post.username}`} />
+                    <AvatarFallback>{post.username.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div>
+                    <CardTitle className="text-base">{post.username}</CardTitle>
+                    <CardDescription>{formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}</CardDescription>
+                </div>
+            </CardHeader>
+            <CardContent>
+                <p className="whitespace-pre-wrap">{post.content}</p>
+            </CardContent>
+            <CardFooter className="flex flex-col items-start p-0">
+                <div className="flex justify-between w-full px-6 py-2 text-sm text-muted-foreground">
+                    <div className="flex items-center gap-1">
+                        <ThumbsUp className="h-4 w-4 text-primary"/>
+                        {post.likes.length}
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <span>{post.comments.length} comments</span>
+                        <span>{post.shares || 0} shares</span>
+                         <span>{post.views || 1} views</span>
+                    </div>
+                </div>
+                <Separator />
+                <div className="grid grid-cols-3 w-full p-1">
+                     <Button variant="ghost" className={`w-full ${hasLiked ? 'text-primary' : ''}`} onClick={handleLike}>
+                        <ThumbsUp className={`mr-2 h-4 w-4 ${hasLiked ? 'fill-current' : ''}`} />
+                        Like
+                    </Button>
+                     <Button variant="ghost" className="w-full" onClick={() => setShowComments(s => !s)}>
+                        <MessageSquare className="mr-2 h-4 w-4" />
+                        Comment
+                    </Button>
+                    <Button variant="ghost" className="w-full" onClick={handleShare}>
+                        <Share2 className="mr-2 h-4 w-4" />
+                        Share
+                    </Button>
+                </div>
+            </CardFooter>
+            {showComments && (
+                <div className="p-4 border-t">
+                    <CommentSection post={post} currentUser={currentUser} onCommentCreated={handleCommentCreated}/>
+                </div>
+            )}
+        </Card>
+    );
+}
+
+function CommentSection({ post, currentUser, onCommentCreated }: { post: Post, currentUser: User, onCommentCreated: (comment: Comment) => void }) {
+    const [comment, setComment] = useState('');
+
+    const handlePostComment = () => {
+        if(comment.trim() === '') return;
+        const newComment: Comment = {
+            id: `comment-${Date.now()}`,
+            userId: currentUser.id,
+            username: currentUser.username,
+            userAvatar: `https://avatar.vercel.sh/${currentUser.username}.png`,
+            content: comment.trim(),
+            createdAt: new Date().toISOString(),
+        };
+        onCommentCreated(newComment);
+        setComment('');
+    }
+
+    return (
+        <div className="space-y-4">
+            <h4 className="text-sm font-semibold">Comments</h4>
+            <div className="flex gap-4">
+                 <Avatar>
+                    <AvatarImage src={`https://avatar.vercel.sh/${currentUser.username}.png`} alt={`@${currentUser.username}`} />
+                    <AvatarFallback>{currentUser.username.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1 space-y-2">
+                    <Textarea 
+                        placeholder="Write a comment..."
+                        rows={2}
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
+                    />
+                    <Button size="sm" onClick={handlePostComment}>Post Comment</Button>
+                </div>
+            </div>
+            <Separator />
+            <div className="space-y-4 max-h-60 overflow-y-auto pr-2">
+                {post.comments.sort((a,b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()).map(c => (
+                    <div key={c.id} className="flex gap-3">
+                         <Avatar className="h-8 w-8">
+                            <AvatarImage src={c.userAvatar} alt={`@${c.username}`} />
+                            <AvatarFallback>{c.username.charAt(0).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 bg-muted p-3 rounded-lg">
+                            <div className="flex justify-between items-center">
+                                <p className="font-semibold text-sm">{c.username}</p>
+                                <p className="text-xs text-muted-foreground">{formatDistanceToNow(new Date(c.createdAt), { addSuffix: true })}</p>
+                            </div>
+                            <p className="text-sm">{c.content}</p>
+                        </div>
+                    </div>
+                ))}
+                {post.comments.length === 0 && <p className="text-xs text-muted-foreground text-center">No comments yet.</p>}
+            </div>
+        </div>
+    )
 }

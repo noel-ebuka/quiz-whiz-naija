@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -51,7 +52,7 @@ export default function SocialPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto">
+    <div className="space-y-6 max-w-xl mx-auto">
         <CreatePost user={user} onPostCreated={handlePostCreated}/>
         {posts.map(post => (
             <PostCard key={post.id} post={post} currentUser={user} onPostUpdate={handlePostUpdate} />
@@ -101,10 +102,6 @@ function CreatePost({ user, onPostCreated }: { user: User, onPostCreated: (post:
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="text-lg">Create Post</CardTitle>
-                <CardDescription>Share your thoughts, wins, or ask a question.</CardDescription>
-            </CardHeader>
-            <CardContent>
                 <div className="flex gap-4">
                     <Avatar>
                         <AvatarImage src={`https://avatar.vercel.sh/${user.username}.png`} alt={`@${user.username}`} />
@@ -112,15 +109,15 @@ function CreatePost({ user, onPostCreated }: { user: User, onPostCreated: (post:
                     </Avatar>
                     <Textarea 
                         placeholder={`What's on your mind, ${user.username}?`}
-                        className="flex-1"
-                        rows={3}
+                        className="flex-1 text-base border-none focus-visible:ring-0"
+                        rows={2}
                         value={content}
                         onChange={(e) => setContent(e.target.value)}
                     />
                 </div>
-            </CardContent>
+            </CardHeader>
             <CardFooter className="justify-end">
-                <Button onClick={handlePost}>Post</Button>
+                <Button onClick={handlePost} className="w-full">Post</Button>
             </CardFooter>
         </Card>
     );
