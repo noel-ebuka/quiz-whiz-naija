@@ -4,6 +4,7 @@
 
 import { allUsers as initialUsers, allQuizzes as initialQuizzes, userTransactions as initialUserTransactions, pendingTransactions as initialPendingTransactions, userNotifications as initialUserNotifications, userMessages as initialUserMessages, platformStats as initialPlatformStats, quizQuestions as initialQuizQuestions, leaderboardEntries as initialLeaderboardEntries, allPosts as initialAllPosts } from '@/lib/placeholder-data';
 import type { User, Quiz, Transaction, Notification, Message, Question, LeaderboardEntry, Post } from './types';
+import { SecurityGenerators } from './security';
 
 let allUsers: User[] = [];
 let allQuizzes: Quiz[] = [];
@@ -23,7 +24,15 @@ function loadData() {
     if (!isBrowser) return;
     try {
         const storedUsers = localStorage.getItem('allUsers');
-        allUsers = storedUsers ? JSON.parse(storedUsers) : [...initialUsers];
+        let loadedUsers: User[] = storedUsers ? JSON.parse(storedUsers) : [...initialUsers];
+        // Ensure all users have an account ID
+        allUsers = loadedUsers.map(user => {
+            if (!user.accountId) {
+                user.accountId = SecurityGenerators.generateSecureAccountId(user.id);
+            }
+            return user;
+        });
+
 
         const storedQuizzes = localStorage.getItem('allQuizzes');
         allQuizzes = storedQuizzes ? JSON.parse(storedQuizzes) : [...initialQuizzes];
@@ -60,7 +69,10 @@ function loadData() {
 
     } catch (error) {
         console.error("Failed to load data from localStorage", error);
-        allUsers = [...initialUsers];
+        allUsers = [...initialUsers].map(user => ({
+            ...user,
+            accountId: user.accountId || SecurityGenerators.generateSecureAccountId(user.id)
+        }));
         allQuizzes = [...initialQuizzes];
         userTransactions = [...initialUserTransactions];
         pendingTransactions = [...initialPendingTransactions];

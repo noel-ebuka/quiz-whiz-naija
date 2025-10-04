@@ -19,7 +19,7 @@ export type User = {
   lastLogin: string;
   securityQuestions?: SecurityQuestion[];
   // P2P Transfer Fields
-  accountId?: string;
+  accountId: string;
   name?: string;
   transferPin?: string; // Hashed
   pinAttempts?: number;
@@ -69,6 +69,7 @@ export type Transaction = {
   processedAt?: string; // Corrected from processed_at
   type: 'Deposit' | 'Entry Fee' | 'Winnings' | 'P2P Transfer';
   username?: string;
+  description?: string;
 };
 
 export type Participant = {

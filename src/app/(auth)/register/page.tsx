@@ -14,6 +14,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { GoogleAuthProvider, signInWithPopup, Auth } from 'firebase/auth';
 import { useFirebase } from '@/firebase';
 import { Icons } from '@/components/icons';
+import { SecurityGenerators } from '@/lib/security';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -63,10 +64,12 @@ export default function RegisterPage() {
 
       if (!user) {
         // Create new user if they don't exist
+        const newUserId = googleUser.uid;
         const newUser: User = {
-          id: googleUser.uid,
+          id: newUserId,
           username: googleUser.displayName || googleUser.email?.split('@')[0] || `user-${Date.now()}`,
           email: googleUser.email!,
+          accountId: SecurityGenerators.generateSecureAccountId(newUserId),
           balance: 0,
           totalWinnings: 0,
           accountStatus: 'Active',
@@ -146,11 +149,13 @@ export default function RegisterPage() {
       return;
     }
 
+    const newUserId = `user-${Date.now()}`;
     const newUser: User = {
-      id: `user-${Date.now()}`,
+      id: newUserId,
       username,
       email,
       password_hash: password, // Storing password
+      accountId: SecurityGenerators.generateSecureAccountId(newUserId),
       whatsappNumber: whatsapp,
       balance: 0, 
       totalWinnings: 0,
