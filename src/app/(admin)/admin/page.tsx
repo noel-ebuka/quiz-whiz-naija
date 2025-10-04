@@ -99,9 +99,9 @@ export default function AdminDashboardPage() {
                         <p className="text-xs text-muted-foreground">Monthly Target: 100</p>
                     </div>
                      <div className="space-y-2">
-                        <div className="flex justify-between">
+                        <div className="flex justify-between items-center flex-wrap">
                             <span className="font-medium">Total Revenue</span>
-                            <span className="text-muted-foreground">₦78,450 / ₦150,000</span>
+                            <span className="text-muted-foreground text-sm">₦78,450 / ₦150,000</span>
                         </div>
                         <Progress value={52} />
                         <p className="text-xs text-muted-foreground">Monthly Target: ₦150,000</p>
@@ -124,7 +124,7 @@ export default function AdminDashboardPage() {
                                 <p className="font-medium">New user: funke_a</p>
                             </div>
                         </div>
-                        <div className="text-sm text-green-600 flex items-center">
+                        <div className="text-sm text-green-600 flex items-center whitespace-nowrap">
                             <ArrowUpRight className="h-4 w-4" />
                             <span>+1 User</span>
                         </div>
@@ -139,7 +139,7 @@ export default function AdminDashboardPage() {
                                 <p className="font-medium">Deposit: chinedu_okoro</p>
                             </div>
                         </div>
-                         <div className="text-sm text-green-600 flex items-center">
+                         <div className="text-sm text-green-600 flex items-center whitespace-nowrap">
                             <ArrowUpRight className="h-4 w-4" />
                             <span>₦5,000</span>
                         </div>
@@ -153,7 +153,7 @@ export default function AdminDashboardPage() {
                                 <p className="font-medium">Quiz starting soon</p>
                             </div>
                         </div>
-                         <Badge variant="outline">Music &amp; Afrobeats</Badge>
+                         <Badge variant="outline" className="whitespace-nowrap">Music &amp; Afrobeats</Badge>
                     </div>
                 </CardContent>
             </Card>
