@@ -12,7 +12,7 @@ import type { User } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { isAfter } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { Trash2, RefreshCw } from 'lucide-react';
+import { Trash2, RefreshCw, Eye, Landmark, ArrowUpRight, Wallet } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +31,7 @@ export default function WalletPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
+  const [showBalance, setShowBalance] = useState(true);
 
   useEffect(() => {
     setIsClient(true);
@@ -100,19 +101,51 @@ export default function WalletPage() {
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle>My Wallet</CardTitle>
-            <CardDescription>Manage your funds and view your transaction history.</CardDescription>
+       <Card className="bg-primary text-primary-foreground">
+        <CardContent className="p-6">
+          <div className="flex justify-between items-center mb-4">
+              <div className='flex items-center gap-2 text-sm'>
+                <Wallet size={16}/>
+                Available Balance
+                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setShowBalance(!showBalance)}>
+                    <Eye size={16} />
+                </Button>
+              </div>
           </div>
-          <DepositDialog user={user} onDepositSuccess={updateData} />
-        </CardHeader>
-        <CardContent>
-          <div className="text-4xl font-bold text-primary">₦{user.balance.toLocaleString('en-NG')}</div>
-          <p className="text-sm text-muted-foreground">Available Balance</p>
+          <div className="flex justify-between items-center">
+             <span className="text-3xl font-bold">
+                 {showBalance ? `₦${user.balance.toLocaleString('en-NG')}` : '∗∗∗∗∗∗'}
+             </span>
+             <DepositDialog user={user} onDepositSuccess={updateData}>
+                <Button variant="secondary" className='bg-white/20 hover:bg-white/30 text-white'>+ Add Money</Button>
+             </DepositDialog>
+          </div>
         </CardContent>
       </Card>
+      
+      <Card>
+        <CardContent className="p-4 flex justify-around">
+            <Button variant="ghost" className="flex flex-col h-auto gap-2">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                    <ArrowUpRight className="text-primary"/>
+                </div>
+                <span className="text-xs text-muted-foreground">Send to User</span>
+            </Button>
+            <Button variant="ghost" className="flex flex-col h-auto gap-2">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Landmark className="text-primary"/>
+                </div>
+                <span className="text-xs text-muted-foreground">To Bank</span>
+            </Button>
+            <Button variant="ghost" className="flex flex-col h-auto gap-2">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Wallet className="text-primary"/>
+                </div>
+                <span className="text-xs text-muted-foreground">Withdraw</span>
+            </Button>
+        </CardContent>
+      </Card>
+
 
       <Card>
         <CardHeader>
