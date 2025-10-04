@@ -12,7 +12,7 @@ import type { User } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { isAfter } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { Trash2, RefreshCw, Eye, ArrowUpRight, Wallet, ArrowDownLeft } from 'lucide-react';
+import { Trash2, RefreshCw, Eye, ArrowUpRight, Wallet, ArrowDownLeft, Copy, Check } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,6 +33,7 @@ export default function WalletPage() {
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
   const [showBalance, setShowBalance] = useState(true);
+  const [isCopied, setIsCopied] = useState(false);
 
   const updateData = () => {
     loadData();
@@ -66,6 +67,16 @@ export default function WalletPage() {
     
     saveData();
     updateData();
+  }
+
+  const handleCopyAccountId = () => {
+    if (!user?.accountId) return;
+    navigator.clipboard.writeText(user.accountId);
+    setIsCopied(true);
+    toast({ title: 'Copied!', description: 'Account ID copied to clipboard.'});
+    setTimeout(() => {
+      setIsCopied(false);
+    }, 2000);
   }
 
 
@@ -117,6 +128,15 @@ export default function WalletPage() {
       </Card>
       
       <Card>
+        <CardHeader className="text-center">
+            <CardDescription>Your Account ID</CardDescription>
+            <div className="flex items-center justify-center gap-2">
+                <CardTitle className="font-mono text-lg">{user.accountId}</CardTitle>
+                <Button size="icon" variant="ghost" className="h-8 w-8" onClick={handleCopyAccountId}>
+                    {isCopied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                </Button>
+            </div>
+        </CardHeader>
         <CardContent className="p-4 flex justify-around">
             <SendMoneyDialog user={user} onTransferSuccess={updateData} />
             <DepositDialog user={user} onDepositSuccess={updateData}>
@@ -165,7 +185,7 @@ export default function WalletPage() {
                       tx.amount > 0 ? 'text-green-600' : 'text-red-600'
                     }`}
                   >
-                    {tx.amount.toLocaleString('en-NG')}
+                    {tx.amount > 0 ? `+${tx.amount.toLocaleString('en-NG')}` : tx.amount.toLocaleString('en-NG')}
                   </TableCell>
                   <TableCell className="text-center">
                     <Badge variant={statusVariant[currentStatus]} className={statusClass[currentStatus]}>
