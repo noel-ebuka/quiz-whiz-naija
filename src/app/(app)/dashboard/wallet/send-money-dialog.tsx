@@ -14,7 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { allUsers, userTransactions, saveData, type User, type Transaction, type P2PTransaction } from '@/lib/data-manager';
+import { allUsers, userTransactions, saveData, type User, type Transaction, type P2PTransaction, userNotifications } from '@/lib/data-manager';
 import { ArrowUpRight, Loader2, Search } from 'lucide-react';
 import { SecurityGenerators } from '@/lib/security';
 import { PinSetupDialog } from './pin-setup-dialog';
@@ -140,8 +140,11 @@ export function SendMoneyDialog({ user, onTransferSuccess }: SendMoneyDialogProp
         const numericAmount = parseFloat(amount);
 
         if (senderIndex !== -1 && receiverIndex !== -1) {
-            allUsers[senderIndex].balance -= numericAmount;
-            allUsers[receiverIndex].balance += numericAmount;
+            const sender = allUsers[senderIndex];
+            const receiver = allUsers[receiverIndex];
+
+            sender.balance -= numericAmount;
+            receiver.balance += numericAmount;
 
             const p2pTransaction: P2PTransaction = {
                 id: SecurityGenerators.generateTransactionId(),
@@ -156,9 +159,6 @@ export function SendMoneyDialog({ user, onTransferSuccess }: SendMoneyDialogProp
                 completedAt: new Date().toISOString()
             };
             
-            // Add to a general p2p tx log if we create one
-            
-            // Add to individual user transaction logs
             const senderTx: Transaction = {
                  id: `tx-${p2pTransaction.id}-s`,
                  userId: user.id,
@@ -176,10 +176,30 @@ export function SendMoneyDialog({ user, onTransferSuccess }: SendMoneyDialogProp
                  type: 'P2P Transfer',
                  status: 'COMPLETED',
                  createdAt: new Date().toISOString(),
-                 username: allUsers[receiverIndex].username,
-                 description: `From: ${user.name}`
+                 username: receiver.username,
+                 description: `From: ${user.name || user.username}`
             }
             userTransactions.unshift(senderTx, receiverTx);
+
+            // Create notifications
+            const senderNotification = {
+                id: `notif-send-${p2pTransaction.id}`,
+                userId: user.id,
+                title: 'Transfer Successful',
+                message: `You have successfully sent ₦${numericAmount.toLocaleString()} to ${recipient!.name}.`,
+                read: false,
+                createdAt: new Date().toISOString()
+            };
+            const receiverNotification = {
+                id: `notif-receive-${p2pTransaction.id}`,
+                userId: recipient!.id,
+                title: "You've Received Money!",
+                message: `You have received ₦${numericAmount.toLocaleString()} from ${user.name || user.username}.`,
+                read: false,
+                createdAt: new Date().toISOString()
+            };
+            userNotifications.unshift(senderNotification, receiverNotification);
+
 
             saveData();
             toast({ title: 'Transfer Successful!', description: `You have sent ₦${numericAmount.toLocaleString()} to ${recipient!.name}.` });
