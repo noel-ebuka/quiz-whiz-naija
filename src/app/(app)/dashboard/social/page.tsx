@@ -155,6 +155,10 @@ function PostCard({ post, currentUser, onPostUpdate }: { post: Post, currentUser
             saveData();
             onPostUpdate(currentPost);
             // In a real app, this would trigger a share dialog
+            toast({
+                title: 'Shared!',
+                description: 'This post has been shared.',
+            })
         }
     }
     
@@ -168,6 +172,8 @@ function PostCard({ post, currentUser, onPostUpdate }: { post: Post, currentUser
             onPostUpdate(currentPost);
         }
     }
+    
+    const hasLiked = post.likes.includes(currentUser.id);
 
     return (
         <Card>
@@ -184,26 +190,31 @@ function PostCard({ post, currentUser, onPostUpdate }: { post: Post, currentUser
             <CardContent>
                 <p className="whitespace-pre-wrap">{post.content}</p>
             </CardContent>
-            <CardFooter className="flex justify-between border-t pt-2 pb-2">
-                <div className='flex items-center text-xs text-muted-foreground'>
-                    <Eye className="mr-1 h-4 w-4" />
-                    {post.views || 1}
+            <CardFooter className="flex flex-col items-start p-0">
+                <div className="flex justify-between w-full px-6 py-2 text-sm text-muted-foreground">
+                    <div className="flex items-center gap-1">
+                        <ThumbsUp className="h-4 w-4 text-primary"/>
+                        {post.likes.length}
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <span>{post.comments.length} comments</span>
+                        <span>{post.shares || 0} shares</span>
+                         <span>{post.views || 1} views</span>
+                    </div>
                 </div>
-                <div className="flex items-center">
-                    <Button variant="ghost" size="sm" onClick={handleLike}>
-                        <ThumbsUp className={`mr-2 h-4 w-4 ${post.likes.includes(currentUser.id) ? 'text-primary fill-current' : ''}`} />
-                        {post.likes.length > 0 && <span>{post.likes.length}</span>}
-                        <span className="sr-only">Like</span>
+                <Separator />
+                <div className="grid grid-cols-3 w-full p-1">
+                     <Button variant="ghost" className={`w-full ${hasLiked ? 'text-primary' : ''}`} onClick={handleLike}>
+                        <ThumbsUp className={`mr-2 h-4 w-4 ${hasLiked ? 'fill-current' : ''}`} />
+                        Like
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => setShowComments(s => !s)}>
-                        <MessageSquare className={`mr-2 h-4 w-4`} />
-                        {post.comments.length > 0 && <span>{post.comments.length}</span>}
-                        <span className="sr-only">Comment</span>
+                     <Button variant="ghost" className="w-full" onClick={() => setShowComments(s => !s)}>
+                        <MessageSquare className="mr-2 h-4 w-4" />
+                        Comment
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={handleShare}>
-                        <Share2 className={`mr-2 h-4 w-4`} />
-                        {post.shares > 0 && <span>{post.shares}</span>}
-                        <span className="sr-only">Share</span>
+                    <Button variant="ghost" className="w-full" onClick={handleShare}>
+                        <Share2 className="mr-2 h-4 w-4" />
+                        Share
                     </Button>
                 </div>
             </CardFooter>
