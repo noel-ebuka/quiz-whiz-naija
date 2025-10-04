@@ -12,7 +12,12 @@ const simpleHash = (str: string) => {
         hash = ((hash << 5) - hash) + char;
         hash |= 0; // Convert to 32bit integer
     }
-    return Math.abs(hash).toString(16);
+    // Convert to a longer hex string to ensure we have enough characters
+    let hex = '';
+    for (let i = 0; i < 8; i++) {
+        hex += ((hash >> (i * 4)) & 0xF).toString(16);
+    }
+    return hex;
 }
 
 export class SecurityGenerators {
@@ -22,7 +27,11 @@ export class SecurityGenerators {
         const base = `${userId}${timestamp}${random}`;
         
         // Using a very simple hash for demo purposes. NOT SECURE.
-        return simpleHash(base).substring(0, 10).toUpperCase();
+        // A more robust client-side approach would be needed for a real app,
+        // but server-side generation is ideal. Let's make it longer.
+        const longHash = simpleHash(base) + simpleHash(timestamp) + simpleHash(random);
+
+        return longHash.substring(0, 10).toUpperCase();
     }
 
     static generateTransactionId() {
