@@ -24,6 +24,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { SendMoneyDialog } from './send-money-dialog';
 
 
 export default function WalletPage() {
@@ -32,19 +33,6 @@ export default function WalletPage() {
   const { toast } = useToast();
   const [isClient, setIsClient] = useState(false);
   const [showBalance, setShowBalance] = useState(true);
-
-  useEffect(() => {
-    setIsClient(true);
-    loadData();
-    const userId = localStorage.getItem('loggedInUserId');
-    if (userId) {
-      const currentUser = allUsers.find(u => u.id === userId) || null;
-      setUser(currentUser);
-      if(currentUser) {
-        setTransactions(userTransactions.filter(tx => tx.userId === currentUser.id));
-      }
-    }
-  }, []);
 
   const updateData = () => {
     loadData();
@@ -57,6 +45,11 @@ export default function WalletPage() {
       }
     }
   }
+
+  useEffect(() => {
+    setIsClient(true);
+    updateData();
+  }, []);
 
   const handleAction = (txId: string, action: 'reopen' | 'delete' | 'cancel') => {
     const txIndex = userTransactions.findIndex(t => t.id === txId);
@@ -125,12 +118,7 @@ export default function WalletPage() {
       
       <Card>
         <CardContent className="p-4 flex justify-around">
-            <Button variant="ghost" className="flex flex-col h-auto gap-2">
-                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <ArrowUpRight className="text-primary"/>
-                </div>
-                <span className="text-xs text-muted-foreground">Send to User</span>
-            </Button>
+            <SendMoneyDialog user={user} onTransferSuccess={updateData} />
             <DepositDialog user={user} onDepositSuccess={updateData}>
                 <Button variant="ghost" className="flex flex-col h-auto gap-2">
                     <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">

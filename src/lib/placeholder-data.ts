@@ -11,6 +11,7 @@ export const platformStats = {
 export const mockUser: User = {
   id: 'user-1',
   username: 'john_doe',
+  name: 'John Doe',
   email: 'john.doe@example.com',
   password_hash: 'password',
   balance: 10000,
@@ -19,11 +20,15 @@ export const mockUser: User = {
   createdAt: new Date('2023-01-15T09:30:00Z').toISOString(),
   lastLogin: new Date().toISOString(),
   isAdmin: false,
+  accountId: 'AB123CD456',
+  transferPin: '$2b$12$dummyhashforjohndoe', // Placeholder for hashed PIN
+  pinAttempts: 0,
 };
 
 export const mockAdminUser: User = {
   id: 'admin-1',
   username: 'admin_user',
+  name: 'Admin User',
   email: 'admin@quizwhiz.com',
   password_hash: 'password',
   balance: 0,
@@ -32,6 +37,7 @@ export const mockAdminUser: User = {
   createdAt: new Date('2023-01-10T09:30:00Z').toISOString(),
   lastLogin: new Date().toISOString(),
   isAdmin: true,
+  accountId: 'AD654CB321',
 };
 
 export const featuredQuizzes: Omit<Quiz, 'participants' | 'createdBy' | 'status'>[] = [];
@@ -46,6 +52,7 @@ export let allUsers: User[] = [
   {
     id: 'user-2',
     username: 'jane_smith',
+    name: 'Jane Smith',
     email: 'jane.smith@example.com',
     password_hash: 'password',
     whatsappNumber: '+2348012345670',
@@ -55,10 +62,13 @@ export let allUsers: User[] = [
     createdAt: new Date('2023-03-20T11:00:00Z').toISOString(),
     lastLogin: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
     isAdmin: false,
+    accountId: 'EF789GH012',
+    transferPin: '$2b$12$dummyhashforjanesmith',
   },
   {
     id: 'user-3',
     username: 'chinedu_okoro',
+    name: 'Chinedu Okoro',
     email: 'chinedu.okoro@example.com',
     password_hash: 'password',
     whatsappNumber: '+2348012345671',
@@ -68,10 +78,12 @@ export let allUsers: User[] = [
     createdAt: new Date('2023-05-10T14:00:00Z').toISOString(),
     lastLogin: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
     isAdmin: false,
+    accountId: 'IJ345KL678',
   },
   {
     id: 'user-4',
     username: 'cnoel',
+    name: 'Chris Noel',
     email: 'cnoel7177@gmail.com',
     password_hash: 'password',
     whatsappNumber: '+2348012345672',
@@ -81,6 +93,8 @@ export let allUsers: User[] = [
     createdAt: new Date('2023-08-01T10:00:00Z').toISOString(),
     lastLogin: new Date().toISOString(),
     isAdmin: true,
+    accountId: 'MN901OP234',
+    transferPin: '$2b$12$dummyhashforcnoel',
   },
 ];
 

@@ -18,6 +18,15 @@ export type User = {
   accountStatus: 'Active' | 'Inactive';
   lastLogin: string;
   securityQuestions?: SecurityQuestion[];
+  // P2P Transfer Fields
+  accountId?: string;
+  name?: string;
+  transferPin?: string; // Hashed
+  pinAttempts?: number;
+  pinLockedUntil?: string | null;
+  riskScore?: number;
+  deviceFingerprint?: string;
+  lastSecurityReview?: string;
 };
 
 export type Quiz = {
@@ -58,7 +67,7 @@ export type Transaction = {
   createdAt: string; // Corrected from created_at
   expiresAt?: string; // Corrected from expires_at
   processedAt?: string; // Corrected from processed_at
-  type: 'Deposit' | 'Entry Fee' | 'Winnings'; // No longer optional
+  type: 'Deposit' | 'Entry Fee' | 'Winnings' | 'P2P Transfer';
   username?: string;
 };
 
@@ -136,3 +145,16 @@ export type Post = {
   views: number;
   shares: number;
 };
+
+export type P2PTransaction = {
+    id: string;
+    senderId: string;
+    receiverId: string;
+    senderAccountId: string;
+    receiverAccountId: string;
+    amount: number;
+    status: 'PENDING' | 'COMPLETED' | 'FAILED' | 'HELD_FOR_REVIEW' | 'CANCELLED';
+    description?: string;
+    createdAt: string;
+    completedAt?: string;
+}
