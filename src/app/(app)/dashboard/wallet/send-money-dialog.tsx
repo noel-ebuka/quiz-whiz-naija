@@ -57,14 +57,15 @@ export function SendMoneyDialog({ user, onTransferSuccess }: SendMoneyDialogProp
   };
 
   const handleSearchRecipient = () => {
-    if (!SecurityGenerators.validateAccountId(searchQuery)) {
+    const upperCaseQuery = searchQuery.toUpperCase();
+    if (!SecurityGenerators.validateAccountId(upperCaseQuery)) {
         toast({ variant: 'destructive', title: 'Invalid Account ID', description: 'Please enter a valid 10-digit account ID.' });
         return;
     }
 
     setIsLoading(true);
     setTimeout(() => { // Simulate API call
-        const foundUser = allUsers.find(u => u.accountId === searchQuery && u.id !== user.id);
+        const foundUser = allUsers.find(u => u.accountId === upperCaseQuery && u.id !== user.id);
         if (foundUser) {
             setRecipient({ id: foundUser.id, name: foundUser.name || foundUser.username, accountId: foundUser.accountId! });
             setStep(2);
@@ -235,7 +236,7 @@ export function SendMoneyDialog({ user, onTransferSuccess }: SendMoneyDialogProp
                 <Input
                   id="account-id"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value.toUpperCase())}
+                  onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="e.g. AB123CD456"
                   maxLength={10}
                   disabled={isLoading}
