@@ -12,7 +12,7 @@ import type { User } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { isAfter } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { Trash2, RefreshCw, Eye, Landmark, ArrowUpRight, Wallet } from 'lucide-react';
+import { Trash2, RefreshCw, Eye, ArrowUpRight, Wallet, ArrowDownLeft } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -131,12 +131,14 @@ export default function WalletPage() {
                 </div>
                 <span className="text-xs text-muted-foreground">Send to User</span>
             </Button>
-            <Button variant="ghost" className="flex flex-col h-auto gap-2">
-                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Landmark className="text-primary"/>
-                </div>
-                <span className="text-xs text-muted-foreground">To Bank</span>
-            </Button>
+            <DepositDialog user={user} onDepositSuccess={updateData}>
+                <Button variant="ghost" className="flex flex-col h-auto gap-2">
+                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                        <ArrowDownLeft className="text-primary"/>
+                    </div>
+                    <span className="text-xs text-muted-foreground">Deposit</span>
+                </Button>
+            </DepositDialog>
             <Button variant="ghost" className="flex flex-col h-auto gap-2">
                 <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
                     <Wallet className="text-primary"/>
