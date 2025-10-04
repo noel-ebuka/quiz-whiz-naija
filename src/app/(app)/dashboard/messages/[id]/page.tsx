@@ -1,4 +1,5 @@
 
+
 'use client';
 import { useState, useEffect } from 'react';
 import { notFound, useParams } from 'next/navigation';
@@ -8,8 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { userMessages, allUsers, saveData } from '@/lib/data-manager';
 import { format } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Send, ArrowLeft } from 'lucide-react';
-import Link from 'next/link';
+import { Send } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { User, Message } from '@/lib/types';
 
@@ -34,7 +34,6 @@ export default function MessageConversationPage() {
       if (messageIndex > -1) {
         const currentMessage = userMessages[messageIndex];
         
-        // Mark message as read
         if (!currentMessage.isRead) {
             userMessages[messageIndex].isRead = true;
             saveData();
@@ -45,9 +44,7 @@ export default function MessageConversationPage() {
   }, [params]);
 
   if (!message || !currentUser) {
-    // Show loading or a not found state appropriately
-    // For simplicity, we can show notFound, but a loading state would be better UX
-    return null;
+    return <div className="flex h-full items-center justify-center text-muted-foreground">Select a message to view the conversation.</div>;
   }
   
   const handleReply = () => {
@@ -82,80 +79,73 @@ export default function MessageConversationPage() {
   const adminUser = allUsers.find(u => u.isAdmin);
 
   return (
-    <div className='space-y-6'>
-         <div>
-            <Link href="/dashboard/messages">
-                <Button variant="outline">
-                    <ArrowLeft className="mr-2 h-4 w-4" />
-                    Back to Messages
-                </Button>
-            </Link>
-        </div>
-        <Card>
-            <CardHeader>
-                <CardTitle>{message.subject}</CardTitle>
-                <CardDescription>
-                    Conversation with Admin
-                </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-                <div className="space-y-4">
-                     {/* Original Message */}
-                     <div className="flex items-start gap-4">
-                        <Avatar>
-                            <AvatarImage src={`https://avatar.vercel.sh/${currentUser.username}.png`} alt={`@${currentUser.username}`} />
-                            <AvatarFallback>{currentUser.username.charAt(0).toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1 space-y-1">
-                            <div className="flex items-center justify-between">
-                                <p className="font-semibold">{currentUser.username}</p>
-                                <p className="text-xs text-muted-foreground">{format(new Date(message.createdAt), "MMM d, yyyy 'at' h:mm a")}</p>
-                            </div>
-                            <div className="p-3 rounded-lg bg-muted text-sm">{message.body}</div>
-                        </div>
+    <Card className="h-full flex flex-col">
+        <CardHeader className="border-b">
+            <div className="flex items-center gap-3">
+                <Avatar>
+                    <AvatarImage src={`https://avatar.vercel.sh/${adminUser?.username}.png`} alt="Admin" />
+                    <AvatarFallback>A</AvatarFallback>
+                </Avatar>
+                <div>
+                    <CardTitle>Admin</CardTitle>
+                    <CardDescription>{message.subject}</CardDescription>
+                </div>
+            </div>
+        </CardHeader>
+        <CardContent className="flex-1 overflow-y-auto p-6 space-y-6">
+            {/* Original Message */}
+            <div className={`flex items-start gap-4 justify-end`}>
+                <div className={`p-3 rounded-lg text-sm max-w-[80%] bg-primary text-primary-foreground`}>
+                    <p className={`font-semibold`}>{currentUser.username}</p>
+                    <p>{message.body}</p>
+                    <p className="text-xs mt-1 text-right">{format(new Date(message.createdAt), "MMM d, h:mm a")}</p>
+                </div>
+                <Avatar>
+                    <AvatarImage src={`https://avatar.vercel.sh/${currentUser.username}.png`} alt={`@${currentUser.username}`} />
+                    <AvatarFallback>{currentUser.username.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+            </div>
+            {/* Replies */}
+            {message.replies.map((r, index) => (
+                <div key={index} className={`flex items-start gap-4 ${r.from === 'user' ? 'justify-end' : ''}`}>
+                    {r.from === 'admin' && adminUser && (
+                    <Avatar>
+                        <AvatarImage src={`https://avatar.vercel.sh/${adminUser.username}.png`} alt={`@${adminUser.username}`} />
+                        <AvatarFallback>{adminUser.username.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    )}
+                    <div className={`p-3 rounded-lg text-sm max-w-[80%] ${r.from === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
+                        <p className={`font-semibold`}>{r.from === 'user' ? currentUser.username : (adminUser?.username || 'Admin')}</p>
+                        <p>{r.body}</p>
+                        <p className="text-xs mt-1 text-right">{format(new Date(r.createdAt), "h:mm a")}</p>
                     </div>
-                    {/* Replies */}
-                    {message.replies.map((r, index) => (
-                         <div key={index} className={`flex items-start gap-4 ${r.from === 'user' ? 'justify-end' : ''}`}>
-                             {r.from === 'admin' && adminUser && (
-                                <Avatar>
-                                    <AvatarImage src={`https://avatar.vercel.sh/${adminUser.username}.png`} alt={`@${adminUser.username}`} />
-                                    <AvatarFallback>{adminUser.username.charAt(0).toUpperCase()}</AvatarFallback>
-                                </Avatar>
-                             )}
-                            <div className={`flex-1 space-y-1 max-w-[80%]`}>
-                                <div className={`flex items-center ${r.from === 'user' ? 'justify-end' : 'justify-between'}`}>
-                                    <p className={`font-semibold ${r.from === 'user' ? 'hidden' : ''}`}>{adminUser?.username || 'Admin'}</p>
-                                    <p className="text-xs text-muted-foreground">{format(new Date(r.createdAt), "MMM d, h:mm a")}</p>
-                                     <p className={`font-semibold ${r.from === 'admin' ? 'hidden' : 'ml-2'}`}>{currentUser.username}</p>
-                                </div>
-                                <div className={`p-3 rounded-lg text-sm ${r.from === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>{r.body}</div>
-                            </div>
-                             {r.from === 'user' && (
-                                <Avatar>
-                                    <AvatarImage src={`https://avatar.vercel.sh/${currentUser.username}.png`} alt={`@${currentUser.username}`} />
-                                    <AvatarFallback>{currentUser.username.charAt(0).toUpperCase()}</AvatarFallback>
-                                </Avatar>
-                            )}
-                        </div>
-                    ))}
+                    {r.from === 'user' && (
+                    <Avatar>
+                        <AvatarImage src={`https://avatar.vercel.sh/${currentUser.username}.png`} alt={`@${currentUser.username}`} />
+                        <AvatarFallback>{currentUser.username.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    )}
                 </div>
-            </CardContent>
-            <CardFooter className="flex flex-col items-start gap-4 border-t pt-6">
-                 <div className="w-full grid gap-2">
-                    <Textarea
-                        placeholder="Type your reply here..."
-                        value={reply}
-                        onChange={(e) => setReply(e.target.value)}
-                        rows={4}
-                    />
-                     <Button onClick={handleReply} className="self-end">
-                        <Send className="mr-2 h-4 w-4" />
-                        Send Reply
-                    </Button>
-                </div>
-            </CardFooter>
-        </Card>
-    </div>
+            ))}
+        </CardContent>
+        <CardFooter className="flex items-start gap-4 border-t pt-6">
+            <Avatar>
+                <AvatarImage src={`https://avatar.vercel.sh/${currentUser.username}.png`} alt={`@${currentUser.username}`} />
+                <AvatarFallback>{currentUser.username.charAt(0).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <div className="w-full grid gap-2">
+                <Textarea
+                    placeholder="Type your reply here..."
+                    value={reply}
+                    onChange={(e) => setReply(e.target.value)}
+                    rows={3}
+                />
+                <Button onClick={handleReply} className="self-end" disabled={!reply.trim()}>
+                    <Send className="mr-2 h-4 w-4" />
+                    Send Reply
+                </Button>
+            </div>
+        </CardFooter>
+    </Card>
   );
 }
