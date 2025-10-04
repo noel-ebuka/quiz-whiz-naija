@@ -35,8 +35,11 @@ export default function AdminMessagesLayout({ children }: { children?: React.Rea
     );
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-[350px_1fr] gap-4 h-[calc(100vh-10rem)]">
-            <Card className="flex flex-col">
+        <div className="grid grid-cols-1 md:grid-cols-[350px_1fr] gap-4 h-[calc(100vh-8rem)] md:h-[calc(100vh-10rem)]">
+            <Card className={cn(
+                "flex-col",
+                (messageId || isNewMessagePage) ? "hidden md:flex" : "flex"
+            )}>
                 <CardHeader className="border-b">
                      <div className="flex items-center justify-between">
                          <CardTitle>Inbox</CardTitle>
@@ -92,7 +95,10 @@ export default function AdminMessagesLayout({ children }: { children?: React.Rea
                    )}
                 </CardContent>
             </Card>
-            <div className="h-full">
+            <div className={cn(
+                "h-full",
+                (messageId || isNewMessagePage) ? "block" : "hidden md:block"
+            )}>
                 {children}
             </div>
         </div>

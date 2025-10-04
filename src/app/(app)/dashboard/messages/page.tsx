@@ -37,8 +37,11 @@ export default function UserMessagesLayout({ children }: { children?: React.Reac
     );
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-[350px_1fr] gap-4 h-[calc(100vh-10rem)]">
-            <Card className="flex flex-col">
+        <div className="grid grid-cols-1 md:grid-cols-[350px_1fr] gap-4 h-[calc(100vh-8rem)] md:h-[calc(100vh-10rem)]">
+            <Card className={cn(
+                "flex-col",
+                messageId ? "hidden md:flex" : "flex"
+            )}>
                 <CardHeader className="border-b">
                      <CardTitle>My Messages</CardTitle>
                     <div className="relative">
@@ -85,8 +88,15 @@ export default function UserMessagesLayout({ children }: { children?: React.Reac
                    )}
                 </CardContent>
             </Card>
-            <div className="h-full">
-                {children}
+            <div className={cn(
+                "h-full",
+                messageId ? "block" : "hidden md:block"
+            )}>
+                {children ? children : (
+                    <div className="hidden md:flex h-full items-center justify-center text-muted-foreground">
+                        Select a message to view the conversation.
+                    </div>
+                )}
             </div>
         </div>
     );

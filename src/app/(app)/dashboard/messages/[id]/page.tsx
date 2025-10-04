@@ -2,6 +2,7 @@
 
 'use client';
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { notFound, useParams } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { userMessages, allUsers, saveData } from '@/lib/data-manager';
 import { format } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Send } from 'lucide-react';
+import { Send, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import type { User, Message } from '@/lib/types';
 
@@ -82,6 +83,11 @@ export default function MessageConversationPage() {
     <Card className="h-full flex flex-col">
         <CardHeader className="border-b">
             <div className="flex items-center gap-3">
+                <Link href="/dashboard/messages" className="md:hidden">
+                    <Button variant="ghost" size="icon">
+                        <ArrowLeft className="h-5 w-5" />
+                    </Button>
+                </Link>
                 <Avatar>
                     <AvatarImage src={`https://avatar.vercel.sh/${adminUser?.username}.png`} alt="Admin" />
                     <AvatarFallback>A</AvatarFallback>

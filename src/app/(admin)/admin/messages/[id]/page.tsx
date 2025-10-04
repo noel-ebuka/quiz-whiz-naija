@@ -2,6 +2,7 @@
 
 'use client';
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { notFound, useParams } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,7 @@ import { userMessages, userNotifications, saveData } from '@/lib/data-manager';
 import { mockAdminUser } from '@/lib/placeholder-data';
 import { format } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Send } from 'lucide-react';
+import { Send, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function MessageConversationPage() {
@@ -77,6 +78,11 @@ export default function MessageConversationPage() {
     <Card className="h-full flex flex-col">
         <CardHeader className="border-b">
             <div className="flex items-center gap-3">
+                <Link href="/admin/messages" className="md:hidden">
+                    <Button variant="ghost" size="icon">
+                        <ArrowLeft className="h-5 w-5" />
+                    </Button>
+                </Link>
                 <Avatar>
                     <AvatarImage src={message.userAvatar} alt={`@${message.username}`} />
                     <AvatarFallback>{message.username.charAt(0).toUpperCase()}</AvatarFallback>
