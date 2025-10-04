@@ -45,10 +45,10 @@ export type Quiz = {
   createdBy: string; // foreign key to Users table
   participants: number; // No longer optional
   timePerQuestion: number;
-  lateEntryAllowed?: boolean;
-  lateEntryFeeMultiplier?: number;
-  lateEntryWindowMinutes?: number;
-  retakeFee?: number;
+  lateEntryAllowed: boolean;
+  lateEntryFeeMultiplier: number;
+  lateEntryWindowMinutes: number;
+  retakeFee: number;
 };
 
 

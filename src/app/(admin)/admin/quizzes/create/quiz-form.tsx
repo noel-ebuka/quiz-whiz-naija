@@ -78,6 +78,10 @@ const quizFormSchema = z.object({
   aiSubTopics: z.array(z.string()).optional(),
   difficulty: z.enum(['EASY', 'MEDIUM', 'HARD', 'EXPERT']).default('MEDIUM'),
   questions: z.array(QuizQuestionSchema).min(1, "At least one question is required for the quiz."),
+  lateEntryAllowed: z.boolean().default(true),
+  lateEntryFeeMultiplier: z.coerce.number().min(1).default(1.3),
+  lateEntryWindowMinutes: z.coerce.number().min(0).default(30),
+  retakeFee: z.coerce.number().min(0),
 }).refine(data => data.entryEnd > data.entryStart, {
     message: "Entry period end must be after the start date.",
     path: ["entryEnd"],
@@ -124,6 +128,10 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
         entryStart: new Date(),
         entryEnd: new Date(new Date().getTime() + 24 * 60 * 60 * 1000),
         quizStart: new Date(new Date().getTime() + 2 * 24 * 60 * 60 * 1000),
+        lateEntryAllowed: true,
+        lateEntryFeeMultiplier: 1.3,
+        lateEntryWindowMinutes: 30,
+        retakeFee: 200,
       });
     }
      setIsFormInitialized(true);
@@ -265,11 +273,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
           entryStart: values.entryStart.toISOString(),
           entryEnd: values.entryEnd.toISOString(),
           quizStart: values.quizStart.toISOString(),
-          // Default advanced settings
-          lateEntryAllowed: true,
-          lateEntryFeeMultiplier: 1.3,
-          lateEntryWindowMinutes: 30,
-          retakeFee: (values.entryFee || 100) * 2
+          retakeFee: values.retakeFee || values.entryFee * 2,
       };
 
       const quizIndex = allQuizzes.findIndex(q => q.id === quizData.id);

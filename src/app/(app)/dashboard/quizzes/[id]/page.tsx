@@ -66,7 +66,7 @@ export default function QuizLobbyPage() {
           const entryStart = new Date(currentQuiz.entryStart);
           const entryEnd = new Date(currentQuiz.entryEnd);
           const quizStart = new Date(currentQuiz.quizStart);
-          const lateDeadline = new Date(entryEnd.getTime() + (currentQuiz.lateEntryWindowMinutes || 0) * 60000);
+          const lateDeadline = new Date(quizStart.getTime() - (currentQuiz.lateEntryWindowMinutes || 30) * 60000);
 
           setIsQuizTime(isAfter(now, quizStart));
 

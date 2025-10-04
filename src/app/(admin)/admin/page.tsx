@@ -4,22 +4,22 @@
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { allQuizzes, allUsers, pendingTransactions, loadData } from '@/lib/data-manager';
-import { BookCopy, CreditCard, Users, Bell, ArrowUpRight } from 'lucide-react';
+import { BookCopy, CreditCard, Users, ArrowUpRight, Wallet, History, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, Legend } from 'recharts';
 
 const revenueData = [
-    { date: 'Mon', revenue: 2350 },
-    { date: 'Tue', revenue: 4100 },
-    { date: 'Wed', revenue: 3200 },
-    { date: 'Thu', revenue: 5800 },
-    { date: 'Fri', revenue: 4500 },
-    { date: 'Sat', revenue: 7200 },
-    { date: 'Sun', revenue: 6500 },
+    { name: 'Mon', prizePool: 2350, lateFees: 400, retakeFees: 150 },
+    { name: 'Tue', prizePool: 4100, lateFees: 300, retakeFees: 250 },
+    { name: 'Wed', prizePool: 3200, lateFees: 500, retakeFees: 100 },
+    { name: 'Thu', prizePool: 5800, lateFees: 200, retakeFees: 400 },
+    { name: 'Fri', prizePool: 4500, lateFees: 600, retakeFees: 50 },
+    { name: 'Sat', prizePool: 7200, lateFees: 800, retakeFees: 300 },
+    { name: 'Sun', prizePool: 6500, lateFees: 700, retakeFees: 200 },
 ];
 
 export default function AdminDashboardPage() {
@@ -97,13 +97,13 @@ export default function AdminDashboardPage() {
             <Card className="md:col-span-2">
                 <CardHeader>
                     <CardTitle>Revenue This Week</CardTitle>
-                     <CardDescription>A summary of revenue from quiz entries and fees.</CardDescription>
+                     <CardDescription>A summary of revenue from different fee types.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <ResponsiveContainer width="100%" height={300}>
                         <BarChart data={revenueData}>
                             <XAxis
-                                dataKey="date"
+                                dataKey="name"
                                 stroke="#888888"
                                 fontSize={12}
                                 tickLine={false}
@@ -121,7 +121,10 @@ export default function AdminDashboardPage() {
                                 contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}
                                 labelStyle={{ color: 'hsl(var(--foreground))' }}
                             />
-                            <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                             <Legend iconSize={10} />
+                            <Bar dataKey="prizePool" name="Prize Pool (Entry)" stackId="a" fill="hsl(var(--primary))" radius={[0, 0, 4, 4]} />
+                            <Bar dataKey="lateFees" name="Late Fees" stackId="a" fill="hsl(var(--secondary))" />
+                             <Bar dataKey="retakeFees" name="Retake Fees" stackId="a" fill="hsl(var(--accent-foreground))" radius={[4, 4, 0, 0]} />
                         </BarChart>
                     </ResponsiveContainer>
                 </CardContent>
@@ -132,7 +135,7 @@ export default function AdminDashboardPage() {
                     <CardDescription>Recent important activities.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between">
+                     <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3">
                            <Avatar className="h-8 w-8">
                                 <AvatarImage src="https://avatar.vercel.sh/funke_a.png" />
@@ -147,7 +150,7 @@ export default function AdminDashboardPage() {
                             <span>+1 User</span>
                         </div>
                     </div>
-                     <div className="flex items-center justify-between">
+                     <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3">
                             <Avatar className="h-8 w-8">
                                 <AvatarImage src="https://avatar.vercel.sh/chinedu_okoro.png" />
@@ -162,16 +165,27 @@ export default function AdminDashboardPage() {
                             <span>₦5,000</span>
                         </div>
                     </div>
-                    <div className="flex items-center justify-between">
+                     <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3">
-                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-yellow-100 text-yellow-600">
-                               <Bell className="h-4 w-4" />
-                            </div>
+                           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-blue-600">
+                               <Wallet className="h-4 w-4" />
+                           </div>
                             <div className="text-sm">
-                                <p className="font-medium">Quiz starting soon</p>
+                                <p className="font-medium">Late Fee Paid</p>
                             </div>
                         </div>
-                         <Badge variant="outline" className="whitespace-nowrap">Music &amp; Afrobeats</Badge>
+                         <Badge variant="outline" className="whitespace-nowrap">Music & Afrobeats</Badge>
+                    </div>
+                    <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-3">
+                           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-yellow-100 text-yellow-600">
+                               <RefreshCw className="h-4 w-4" />
+                           </div>
+                            <div className="text-sm">
+                                <p className="font-medium">Retake Fee Paid</p>
+                            </div>
+                        </div>
+                         <Badge variant="outline" className="whitespace-nowrap">World History</Badge>
                     </div>
                 </CardContent>
             </Card>

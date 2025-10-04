@@ -426,7 +426,7 @@ export default function QuizPlayPage() {
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
                         <Button variant="secondary" disabled={isRetaking}>
-                            {isRetaking ? <LoadingSpinner /> : <RefreshCw className="mr-2 h-4 w-4" />}
+                            {isRetaking ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
                             Retake Quiz (₦{(quiz.retakeFee || quiz.entryFee * 2).toLocaleString()})
                         </Button>
                     </AlertDialogTrigger>
