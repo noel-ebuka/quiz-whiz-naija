@@ -8,9 +8,19 @@ import { BookCopy, CreditCard, Users, Bell, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import { Progress } from '@/components/ui/progress';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
+
+const revenueData = [
+    { date: 'Mon', revenue: 2350 },
+    { date: 'Tue', revenue: 4100 },
+    { date: 'Wed', revenue: 3200 },
+    { date: 'Thu', revenue: 5800 },
+    { date: 'Fri', revenue: 4500 },
+    { date: 'Sat', revenue: 7200 },
+    { date: 'Sun', revenue: 6500 },
+];
 
 export default function AdminDashboardPage() {
     const [totalUsers, setTotalUsers] = useState(0);
@@ -86,26 +96,34 @@ export default function AdminDashboardPage() {
         <div className="grid md:grid-cols-3 gap-6">
             <Card className="md:col-span-2">
                 <CardHeader>
-                    <CardTitle>Target Performance</CardTitle>
-                     <CardDescription>Total performance for this month</CardDescription>
+                    <CardTitle>Revenue This Week</CardTitle>
+                     <CardDescription>A summary of revenue from quiz entries and fees.</CardDescription>
                 </CardHeader>
-                <CardContent className="grid md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                        <div className="flex justify-between">
-                            <span className="font-medium">New Users</span>
-                            <span className="text-muted-foreground">66/100</span>
-                        </div>
-                        <Progress value={66} />
-                        <p className="text-xs text-muted-foreground">Monthly Target: 100</p>
-                    </div>
-                     <div className="space-y-2">
-                        <div className="flex justify-between items-center flex-wrap">
-                            <span className="font-medium">Total Revenue</span>
-                            <span className="text-muted-foreground text-sm">₦78,450 / ₦150,000</span>
-                        </div>
-                        <Progress value={52} />
-                        <p className="text-xs text-muted-foreground">Monthly Target: ₦150,000</p>
-                    </div>
+                <CardContent>
+                    <ResponsiveContainer width="100%" height={300}>
+                        <BarChart data={revenueData}>
+                            <XAxis
+                                dataKey="date"
+                                stroke="#888888"
+                                fontSize={12}
+                                tickLine={false}
+                                axisLine={false}
+                            />
+                            <YAxis
+                                stroke="#888888"
+                                fontSize={12}
+                                tickLine={false}
+                                axisLine={false}
+                                tickFormatter={(value) => `₦${value / 1000}k`}
+                            />
+                            <Tooltip
+                                cursor={{ fill: 'hsl(var(--muted))' }}
+                                contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}
+                                labelStyle={{ color: 'hsl(var(--foreground))' }}
+                            />
+                            <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                    </ResponsiveContainer>
                 </CardContent>
             </Card>
              <Card>
