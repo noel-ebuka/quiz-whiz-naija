@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { allUsers, loadData, allPosts, saveData, allQuizzes, type Quiz } from '@/lib/data-manager';
 import { ThumbsUp, MessageSquare, Share2, Eye, ArrowRight, Users } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import type { User, Post, Comment } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -21,7 +21,10 @@ import { Progress } from '@/components/ui/progress';
 export default function SocialPage() {
   const [user, setUser] = useState<User | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
-  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
+  const [quizzes, setQuizzes] = useState<{
+    live: Quiz[];
+    upcoming: Quiz[];
+  }>({ live: [], upcoming: [] });
   
   useEffect(() => {
     loadData();
@@ -32,7 +35,10 @@ export default function SocialPage() {
     const postsWithViews = allPosts.map(p => ({...p, views: (p.views || 0) + 1 }));
     saveData();
     setPosts(postsWithViews.sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
-    setQuizzes(allQuizzes.filter(q => q.status === 'REGISTRATION_OPEN' || q.status === 'LIVE'));
+    
+    const liveQuizzes = allQuizzes.filter(q => q.status === 'LIVE');
+    const upcomingQuizzes = allQuizzes.filter(q => q.status === 'REGISTRATION_OPEN' || q.status === 'REGISTRATION_CLOSED');
+    setQuizzes({ live: liveQuizzes, upcoming: upcomingQuizzes });
 
   }, []);
 
@@ -58,20 +64,39 @@ export default function SocialPage() {
 
   return (
     <div className="space-y-8">
-        <section>
-            <h2 className="text-2xl font-bold tracking-tight font-headline mb-4">Available Quizzes</h2>
-            <Carousel opts={{ align: "start", loop: true }} className="w-full">
-                <CarouselContent>
-                    {quizzes.map((quiz) => (
-                        <CarouselItem key={quiz.id} className="md:basis-1/2 lg:basis-1/3">
-                            <QuizCard quiz={quiz} />
-                        </CarouselItem>
-                    ))}
-                </CarouselContent>
-                <CarouselPrevious className="hidden md:flex" />
-                <CarouselNext className="hidden md:flex" />
-            </Carousel>
-        </section>
+        {quizzes.live.length > 0 && (
+            <section>
+                <h2 className="text-2xl font-bold tracking-tight font-headline mb-4">Live Quizzes</h2>
+                <Carousel opts={{ align: "start", loop: quizzes.live.length > 2 }} className="w-full">
+                    <CarouselContent>
+                        {quizzes.live.map((quiz) => (
+                            <CarouselItem key={quiz.id} className="md:basis-1/2 lg:basis-1/3">
+                                <QuizCard quiz={quiz} />
+                            </CarouselItem>
+                        ))}
+                    </CarouselContent>
+                    <CarouselPrevious className="hidden md:flex" />
+                    <CarouselNext className="hidden md:flex" />
+                </Carousel>
+            </section>
+        )}
+        
+        {quizzes.upcoming.length > 0 && (
+             <section>
+                <h2 className="text-2xl font-bold tracking-tight font-headline mb-4">Upcoming Quizzes</h2>
+                <Carousel opts={{ align: "start", loop: quizzes.upcoming.length > 2 }} className="w-full">
+                    <CarouselContent>
+                        {quizzes.upcoming.map((quiz) => (
+                            <CarouselItem key={quiz.id} className="md:basis-1/2 lg:basis-1/3">
+                                <QuizCard quiz={quiz} />
+                            </CarouselItem>
+                        ))}
+                    </CarouselContent>
+                    <CarouselPrevious className="hidden md:flex" />
+                    <CarouselNext className="hidden md:flex" />
+                </Carousel>
+            </section>
+        )}
 
         <section className="space-y-6 max-w-xl mx-auto">
             <CreatePost user={user} onPostCreated={handlePostCreated}/>
@@ -122,11 +147,11 @@ function QuizCard({ quiz }: { quiz: Quiz }) {
                     <CardFooter>
                         <Button
                             className="w-full"
-                            variant="outline"
-                            disabled={quiz.status !== 'REGISTRATION_OPEN'}
+                            variant={quiz.status === 'LIVE' ? 'default' : 'outline'}
+                            disabled={quiz.status !== 'REGISTRATION_OPEN' && quiz.status !== 'LIVE'}
                         >
-                            Join Now
-                            {quiz.status === 'REGISTRATION_OPEN' && <ArrowRight className="ml-2 h-4 w-4" />}
+                            {quiz.status === 'LIVE' ? 'Play Now' : 'Join Now'}
+                            {(quiz.status === 'REGISTRATION_OPEN' || quiz.status === 'LIVE') && <ArrowRight className="ml-2 h-4 w-4" />}
                         </Button>
                     </CardFooter>
                 </div>
@@ -355,5 +380,3 @@ function CommentSection({ post, currentUser, onCommentCreated }: { post: Post, c
         </div>
     )
 }
-
-    

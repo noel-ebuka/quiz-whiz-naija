@@ -1,20 +1,34 @@
 
+
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { allQuizzes, type Quiz, loadData } from '@/lib/data-manager';
 import { ArrowRight, Users, CheckCircle, Clock, XCircle, BarChart2, List } from 'lucide-react';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
+import { cn } from '@/lib/utils';
 
 
 export default function QuizzesPage() {
-    const [quizzes, setQuizzes] = useState<Quiz[]>([]);
+    const [quizzes, setQuizzes] = useState<{
+        live: Quiz[];
+        upcoming: Quiz[];
+        completed: Quiz[];
+    }>({ live: [], upcoming: [], completed: [] });
 
     useEffect(() => {
         loadData();
-        setQuizzes([...allQuizzes]);
+        const liveQuizzes = allQuizzes.filter(q => q.status === 'LIVE' && q.status !== 'DRAFT');
+        const upcomingQuizzes = allQuizzes.filter(q => (q.status === 'REGISTRATION_OPEN' || q.status === 'REGISTRATION_CLOSED') && q.status !== 'DRAFT');
+        const completedQuizzes = allQuizzes.filter(q => q.status === 'COMPLETED' && q.status !== 'DRAFT');
+
+        setQuizzes({
+            live: liveQuizzes,
+            upcoming: upcomingQuizzes,
+            completed: completedQuizzes
+        });
     }, []);
 
     const statusInfo: { [key: string]: { icon: React.ReactNode; text: string; className: string; } } = {
@@ -45,12 +59,15 @@ export default function QuizzesPage() {
         },
     };
 
-    const QuizCard = ({ quiz }: { quiz: Quiz }) => {
+    const QuizCard = ({ quiz, isCompleted = false }: { quiz: Quiz, isCompleted?: boolean }) => {
         const { text } = statusInfo[quiz.status] || statusInfo.DRAFT;
         const participantProgress = quiz.participantLimit !== 'Unlimited' ? (quiz.participants / quiz.participantLimit) * 100 : 0;
         
         return (
-            <div className="bg-card rounded-xl border border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-lg group p-1 bg-gradient-to-br from-card via-card to-accent/5">
+            <div className={cn(
+                "bg-card rounded-xl border border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-lg group p-1 bg-gradient-to-br from-card via-card to-accent/5",
+                isCompleted && "opacity-70 hover:opacity-100"
+            )}>
                  <Link href={`/dashboard/quizzes/${quiz.id}`} className="h-full">
                     <div className="bg-card rounded-lg h-full flex flex-col">
                         <CardHeader>
@@ -85,10 +102,11 @@ export default function QuizzesPage() {
                         <CardFooter>
                             <Button
                                 className="w-full"
-                                disabled={quiz.status !== 'REGISTRATION_OPEN'}
+                                variant={quiz.status === 'LIVE' ? 'default' : 'outline'}
+                                disabled={quiz.status !== 'REGISTRATION_OPEN' && quiz.status !== 'LIVE'}
                             >
-                                {text}
-                                {quiz.status === 'REGISTRATION_OPEN' && <ArrowRight className="ml-2 h-4 w-4" />}
+                                {quiz.status === 'LIVE' ? 'Play Now' : text}
+                                {(quiz.status === 'REGISTRATION_OPEN' || quiz.status === 'LIVE') && <ArrowRight className="ml-2 h-4 w-4" />}
                             </Button>
                         </CardFooter>
                     </div>
@@ -98,10 +116,10 @@ export default function QuizzesPage() {
     }
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-8">
             <div className="flex flex-row items-center justify-between">
               <div>
-                <h2 className="text-2xl font-bold tracking-tight font-headline">Available Quizzes</h2>
+                <h2 className="text-2xl font-bold tracking-tight font-headline">All Quizzes</h2>
                 <p className="text-muted-foreground">Find a quiz and test your knowledge.</p>
               </div>
               <Link href="/dashboard/quizzes/my-quizzes">
@@ -111,11 +129,47 @@ export default function QuizzesPage() {
                 </Button>
               </Link>
             </div>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {quizzes.filter(q => q.status !== 'DRAFT').map((quiz) => (
-                    <QuizCard key={quiz.id} quiz={quiz} />
-                ))}
-            </div>
+            
+            {quizzes.live.length > 0 && (
+                <section>
+                    <h3 className="text-xl font-bold tracking-tight font-headline mb-4">Live Now</h3>
+                    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        {quizzes.live.map((quiz) => (
+                            <QuizCard key={quiz.id} quiz={quiz} />
+                        ))}
+                    </div>
+                </section>
+            )}
+
+            {quizzes.upcoming.length > 0 && (
+                <section>
+                    <h3 className="text-xl font-bold tracking-tight font-headline mb-4">Upcoming</h3>
+                    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        {quizzes.upcoming.map((quiz) => (
+                            <QuizCard key={quiz.id} quiz={quiz} />
+                        ))}
+                    </div>
+                </section>
+            )}
+
+            {quizzes.completed.length > 0 && (
+                <section>
+                    <h3 className="text-xl font-bold tracking-tight font-headline mb-4">Completed</h3>
+                    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        {quizzes.completed.map((quiz) => (
+                            <QuizCard key={quiz.id} quiz={quiz} isCompleted={true} />
+                        ))}
+                    </div>
+                </section>
+            )}
+
+            {quizzes.live.length === 0 && quizzes.upcoming.length === 0 && quizzes.completed.length === 0 && (
+                <Card>
+                    <CardContent className="p-8 text-center text-muted-foreground">
+                        No quizzes are available at the moment. Please check back later!
+                    </CardContent>
+                </Card>
+            )}
         </div>
     );
 }
