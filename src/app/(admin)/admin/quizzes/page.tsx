@@ -3,18 +3,49 @@
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { allQuizzes, type Quiz, loadData } from '@/lib/data-manager';
-import { PlusCircle, CheckCircle, Clock, Users, XCircle, BarChart2, Pencil, AreaChart, FolderArchive } from 'lucide-react';
+import { allQuizzes, type Quiz, loadData, saveData } from '@/lib/data-manager';
+import { PlusCircle, CheckCircle, Clock, Users, XCircle, BarChart2, Pencil, AreaChart, FolderArchive, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
+import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+
 
 export default function AdminQuizzesPage() {
     const [quizzes, setQuizzes] = useState<Quiz[]>([]);
+    const { toast } = useToast();
 
     useEffect(() => {
         loadData();
         setQuizzes([...allQuizzes]);
     }, []);
+
+    const handleDelete = (quizId: string) => {
+        const quizIndex = allQuizzes.findIndex(q => q.id === quizId);
+        if (quizIndex === -1) return;
+        
+        const quiz = allQuizzes[quizIndex];
+        allQuizzes.splice(quizIndex, 1);
+        saveData();
+
+        setQuizzes(prevQuizzes => prevQuizzes.filter(q => q.id !== quizId));
+
+        toast({
+            variant: 'destructive',
+            title: "Quiz Deleted",
+            description: `The quiz "${quiz.title}" has been permanently deleted.`
+        });
+    };
 
     const statusInfo: { [key: string]: { icon: React.ReactNode; text: string; className: string; } } = {
         REGISTRATION_OPEN: {
@@ -59,6 +90,25 @@ export default function AdminQuizzesPage() {
                                 {icon}
                                 <span>{text}</span>
                             </div>
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="text-destructive h-8 w-8 opacity-50 group-hover:opacity-100">
+                                        <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            This will permanently delete the quiz "{quiz.title}". This action cannot be undone.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={() => handleDelete(quiz.id)} className='bg-destructive hover:bg-destructive/90'>Delete</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
                         </div>
                         <CardTitle className="font-headline text-xl">{quiz.title}</CardTitle>
                         <CardDescription className='text-xs'>Category: {quiz.category}</CardDescription>
