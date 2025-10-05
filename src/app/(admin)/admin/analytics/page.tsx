@@ -16,6 +16,16 @@ const revenueData = [
   { date: 'Sun', prizePool: 6500, lateFees: 700, retakeFees: 200 },
 ];
 
+const p2pData = [
+  { date: 'Mon', Sent: 1500, Received: 2200 },
+  { date: 'Tue', Sent: 1800, Received: 1500 },
+  { date: 'Wed', Sent: 2500, Received: 3200 },
+  { date: 'Thu', Sent: 2000, Received: 1800 },
+  { date: 'Fri', Sent: 3000, Received: 2500 },
+  { date: 'Sat', Sent: 4500, Received: 4000 },
+  { date: 'Sun', Sent: 4200, Received: 3800 },
+];
+
 const userActivityData = [
   { date: 'Mon', logins: 150, signups: 20 },
   { date: 'Tue', logins: 180, signups: 25 },
@@ -61,35 +71,65 @@ export default function AnalyticsPage() {
       </div>
 
       <div className="grid gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Revenue Breakdown</CardTitle>
-            <CardDescription>Total income from different fee types over the selected period.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={350}>
-              <BarChart data={revenueData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="date" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis
-                  stroke="#888888"
-                  fontSize={12}
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={(value) => `₦${Number(value) / 1000}k`}
-                />
-                <Tooltip
-                    contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}
-                    labelStyle={{ color: 'hsl(var(--foreground))' }}
-                />
-                <Legend iconSize={10} />
-                <Bar dataKey="prizePool" name="Prize Pool (Entry)" stackId="a" fill="hsl(var(--primary))" radius={[0, 0, 4, 4]} />
-                <Bar dataKey="lateFees" name="Late Fees" stackId="a" fill="hsl(var(--secondary-foreground))" />
-                <Bar dataKey="retakeFees" name="Retake Fees" stackId="a" fill="hsl(var(--accent-foreground))" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
+         <div className="grid md:grid-cols-2 gap-6">
+             <Card>
+                <CardHeader>
+                    <CardTitle>Revenue Breakdown</CardTitle>
+                    <CardDescription>Total income from different fee types over the selected period.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <ResponsiveContainer width="100%" height={350}>
+                    <BarChart data={revenueData}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="date" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+                        <YAxis
+                        stroke="#888888"
+                        fontSize={12}
+                        tickLine={false}
+                        axisLine={false}
+                        tickFormatter={(value) => `₦${Number(value) / 1000}k`}
+                        />
+                        <Tooltip
+                            contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}
+                            labelStyle={{ color: 'hsl(var(--foreground))' }}
+                        />
+                        <Legend iconSize={10} />
+                        <Bar dataKey="prizePool" name="Prize Pool (Entry)" stackId="a" fill="hsl(var(--primary))" radius={[0, 0, 4, 4]} />
+                        <Bar dataKey="lateFees" name="Late Fees" stackId="a" fill="hsl(var(--secondary-foreground))" />
+                        <Bar dataKey="retakeFees" name="Retake Fees" stackId="a" fill="hsl(var(--accent-foreground))" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                    </ResponsiveContainer>
+                </CardContent>
+            </Card>
+             <Card>
+                <CardHeader>
+                    <CardTitle>P2P Transfer Volume</CardTitle>
+                    <CardDescription>Total peer-to-peer transaction volume on the platform.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <ResponsiveContainer width="100%" height={350}>
+                        <BarChart data={p2pData}>
+                            <CartesianGrid strokeDasharray="3 3" />
+                            <XAxis dataKey="date" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+                            <YAxis
+                            stroke="#888888"
+                            fontSize={12}
+                            tickLine={false}
+                            axisLine={false}
+                            tickFormatter={(value) => `₦${Number(value) / 1000}k`}
+                            />
+                            <Tooltip
+                                contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}
+                                labelStyle={{ color: 'hsl(var(--foreground))' }}
+                            />
+                            <Legend iconSize={10} />
+                            <Bar dataKey="Received" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="Sent" fill="hsl(var(--destructive))" radius={[0, 0, 4, 4]} />
+                        </BarChart>
+                    </ResponsiveContainer>
+                </CardContent>
+            </Card>
+         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
           <Card>

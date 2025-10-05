@@ -3,7 +3,7 @@
 'use client';
 import { AppShell } from '@/components/layout/app-shell';
 import { allUsers, loadData, userMessages, allQuizzes, type Quiz } from '@/lib/data-manager';
-import { Home, LifeBuoy, BrainCircuit, Wallet, Bell, Trophy, Settings, MessageSquare, Users, LayoutDashboard, CreditCard } from 'lucide-react';
+import { Home, LifeBuoy, BrainCircuit, Wallet, Bell, Trophy, Settings, MessageSquare, Users, LayoutDashboard, CreditCard, ArrowRightLeft } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import type { User, Message } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
@@ -77,6 +77,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       href: '/dashboard/payments',
       title: 'Payments',
       icon: <CreditCard className="h-5 w-5" />,
+    },
+     {
+      href: '/dashboard/p2p',
+      title: 'P2P',
+      icon: <ArrowRightLeft className="h-5 w-5" />,
     },
      {
       href: '/dashboard/messages',
