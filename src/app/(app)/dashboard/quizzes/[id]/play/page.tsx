@@ -55,6 +55,7 @@ type QuizState = {
     score: number;
     streak: number;
     quizComplete: boolean;
+    questionStartTime: string | null; // Added to track timer
 };
 
 
@@ -79,6 +80,8 @@ export default function QuizPlayPage() {
   const [isRetaking, setIsRetaking] = useState(false);
   const [quizComplete, setQuizComplete] = useState(false);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [questionStartTime, setQuestionStartTime] = useState<string | null>(null);
+
 
   const getLocalStorageKey = useCallback(() => {
     if (!user || !quiz) return null;
@@ -136,7 +139,7 @@ export default function QuizPlayPage() {
       const currentQuiz = allQuizzes.find((q) => q.id === quizId);
       if (currentQuiz) {
           setQuiz(currentQuiz);
-          setTimeLeft(currentQuiz.timePerQuestion)
+          // Don't set timeLeft here, wait for state restoration
           const entriesForQuiz = leaderboardEntries
             .filter(entry => entry.quizId === quizId)
             .sort((a, b) => b.score - a.score);
@@ -147,7 +150,7 @@ export default function QuizPlayPage() {
 
   useEffect(() => {
     const key = getLocalStorageKey();
-    if (!key) return;
+    if (!key || !quiz) return;
 
     const savedStateJSON = localStorage.getItem(key);
     if (savedStateJSON) {
@@ -157,9 +160,22 @@ export default function QuizPlayPage() {
         setScore(savedState.score);
         setStreak(savedState.streak);
         setQuizComplete(savedState.quizComplete);
-    } else if (quiz) {
+        setQuestionStartTime(savedState.questionStartTime);
+
+        if (savedState.questionStartTime && !savedState.quizComplete) {
+            const elapsed = differenceInSeconds(new Date(), new Date(savedState.questionStartTime));
+            const remaining = quiz.timePerQuestion - elapsed;
+            setTimeLeft(remaining > 0 ? remaining : 0);
+        } else {
+            setTimeLeft(quiz.timePerQuestion);
+        }
+    } else {
         const originalQuestions = quizQuestions.filter(q => q.quizId === quiz.id);
-        shuffleAndInitializeQuiz(originalQuestions);
+        if (originalQuestions.length > 0) {
+            shuffleAndInitializeQuiz(originalQuestions);
+            setTimeLeft(quiz.timePerQuestion);
+            setQuestionStartTime(new Date().toISOString());
+        }
     }
   }, [user, quiz, getLocalStorageKey, shuffleAndInitializeQuiz]);
 
@@ -172,13 +188,14 @@ export default function QuizPlayPage() {
         score,
         streak,
         quizComplete,
+        questionStartTime,
     };
     localStorage.setItem(key, JSON.stringify(stateToSave));
-  }, [getLocalStorageKey, shuffledQuestions, currentQuestionIndex, score, streak, quizComplete]);
+  }, [getLocalStorageKey, shuffledQuestions, currentQuestionIndex, score, streak, quizComplete, questionStartTime]);
 
   useEffect(() => {
     saveQuizState();
-  }, [shuffledQuestions, currentQuestionIndex, score, streak, quizComplete, saveQuizState]);
+  }, [shuffledQuestions, currentQuestionIndex, score, streak, quizComplete, questionStartTime, saveQuizState]);
 
 
   const completeQuiz = useCallback((finalScore: number) => {
@@ -208,6 +225,7 @@ export default function QuizPlayPage() {
     setLeaderboard(entriesForQuiz);
     
     setQuizComplete(true);
+    setQuestionStartTime(null); // Clear start time on completion
 
     const key = getLocalStorageKey();
     if (key) {
@@ -220,25 +238,32 @@ export default function QuizPlayPage() {
     });
   }, [user, quiz, toast, getLocalStorageKey]);
 
+  const goToNextQuestion = useCallback(() => {
+    setIsAnswered(false);
+    setSelectedAnswer(null);
+    if (quiz) {
+      setTimeLeft(quiz.timePerQuestion);
+    }
+
+    const newTimestamp = new Date().toISOString();
+    setQuestionStartTime(newTimestamp);
+
+    if (quiz && currentQuestionIndex < quiz.questionCount - 1) {
+      setCurrentQuestionIndex((prev) => prev + 1);
+    } else {
+      completeQuiz(score);
+    }
+  }, [currentQuestionIndex, quiz, score, completeQuiz]);
+
 
   const handleNextQuestion = useCallback(() => {
     if (isAnswered) return; // Prevent moving on if already handled
     
     // If time runs out, it's an incorrect answer, reset streak
     setStreak(0);
+    goToNextQuestion();
     
-    setIsAnswered(false);
-    setSelectedAnswer(null);
-    if(quiz) {
-        setTimeLeft(quiz.timePerQuestion);
-    }
-
-    if (quiz && currentQuestionIndex < quiz.questionCount - 1) {
-      setCurrentQuestionIndex((prev) => prev + 1);
-    } else {
-        completeQuiz(score);
-    }
-  }, [currentQuestionIndex, isAnswered, quiz, score, completeQuiz]);
+  }, [isAnswered, goToNextQuestion]);
 
 
   useEffect(() => {
@@ -256,6 +281,7 @@ export default function QuizPlayPage() {
           const secondsLeft = differenceInSeconds(quizStartTime, new Date());
           if (secondsLeft <= 0) {
             setQuizStarted(true);
+            setQuestionStartTime(new Date().toISOString());
             clearInterval(interval);
           } else {
             setTimeUntilStart(secondsLeft);
@@ -264,6 +290,7 @@ export default function QuizPlayPage() {
         return () => clearInterval(interval);
       } else {
         setQuizStarted(true);
+        setQuestionStartTime(new Date().toISOString());
       }
     }
   }, [quiz, isClient]);
@@ -271,7 +298,7 @@ export default function QuizPlayPage() {
 
   useEffect(() => {
     if (!quizStarted || isAnswered || isDisqualified || quizComplete) return;
-    if (timeLeft === 0) {
+    if (timeLeft <= 0) {
       handleNextQuestion();
       return;
     }
@@ -306,7 +333,9 @@ export default function QuizPlayPage() {
         const newShuffled = shuffleAndInitializeQuiz(originalQuestions);
         setShuffledQuestions(newShuffled);
         setTimeLeft(quiz.timePerQuestion);
-        
+        const newTimestamp = new Date().toISOString();
+        setQuestionStartTime(newTimestamp);
+
         const key = getLocalStorageKey();
         if (key) {
             const stateToSave: QuizState = {
@@ -315,6 +344,7 @@ export default function QuizPlayPage() {
                 score: 0,
                 streak: 0,
                 quizComplete: false,
+                questionStartTime: newTimestamp,
             };
             localStorage.setItem(key, JSON.stringify(stateToSave));
         }
@@ -456,14 +486,7 @@ export default function QuizPlayPage() {
 
     // Automatically move to the next question after a short delay
     setTimeout(() => {
-        setIsAnswered(false);
-        setSelectedAnswer(null);
-        setTimeLeft(quiz.timePerQuestion);
-         if (currentQuestionIndex < quiz.questionCount - 1) {
-            setCurrentQuestionIndex((prev) => prev + 1);
-        } else {
-            completeQuiz(updatedScore);
-        }
+        goToNextQuestion();
     }, 1500);
   };
 
@@ -778,3 +801,6 @@ ShareCard.displayName = 'ShareCard';
 
     
 
+
+
+    
