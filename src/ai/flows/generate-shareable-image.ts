@@ -42,7 +42,9 @@ const generateShareableImageFlow = ai.defineFlow(
         "Easy money! Come get some.",
         "Just won big. You're next!"
     ];
-    const phrase = enticingPhrases[Math.floor(Math.random() * enticingPhrases.length)];
+    // Use a deterministic way to pick a phrase.
+    const phraseIndex = Math.floor(Date.now() / 1000) % enticingPhrases.length;
+    const phrase = enticingPhrases[phraseIndex];
 
     const prompt = `
       Create a visually stunning and exciting social media image to share a quiz result for "QuizWhiz Naija".
