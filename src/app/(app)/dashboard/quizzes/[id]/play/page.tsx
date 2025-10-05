@@ -9,7 +9,7 @@ import { Progress } from '@/components/ui/progress';
 import { allQuizzes, quizQuestions, loadData, allUsers, userTransactions, leaderboardEntries, saveData } from '@/lib/data-manager';
 import { notFound, useRouter, useParams } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Check, X, Clock, Hourglass, Ban, RefreshCw, BarChart, Share2, Download, Copy } from 'lucide-react';
+import { Check, X, Clock, Hourglass, Ban, RefreshCw, BarChart, Share2, Download, Copy, Loader2 } from 'lucide-react';
 import { isAfter, differenceInSeconds } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { PointsCalculator } from '@/lib/scoring';
@@ -646,4 +646,5 @@ const ShareCard = React.forwardRef<HTMLDivElement, ShareCardProps>(
 );
 ShareCard.displayName = 'ShareCard';
     
+
 
