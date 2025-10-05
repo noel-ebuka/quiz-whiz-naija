@@ -82,7 +82,7 @@ const quizFormSchema = z.object({
   questions: z.array(QuizQuestionSchema).min(1, "At least one question is required for the quiz."),
   lateEntryAllowed: z.boolean().default(true),
   lateEntryFeeMultiplier: z.coerce.number().min(1).default(1.3),
-  lateEntryWindowMinutes: z.coerce.number().min(0).default(30),
+  lateEntryWindowMinutes: z.coerce.number().min(0),
   retakeFee: z.coerce.number().min(0),
 }).refine(data => data.entryEnd > data.entryStart, {
     message: "Entry period end must be after the start date.",
@@ -114,6 +114,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
     if (isEditing && defaultValues) {
       form.reset(defaultValues);
     } else if (!isEditing) {
+      const defaultDuration = 120;
       form.reset({
         title: '',
         description: '',
@@ -124,7 +125,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
         participantLimit: 100,
         questionCount: 10,
         timePerQuestion: 15,
-        durationMinutes: 120,
+        durationMinutes: defaultDuration,
         aiSubTopics: [],
         difficulty: 'MEDIUM',
         questions: [],
@@ -133,7 +134,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
         quizStart: new Date(new Date().getTime() + 2 * 24 * 60 * 60 * 1000),
         lateEntryAllowed: true,
         lateEntryFeeMultiplier: 1.3,
-        lateEntryWindowMinutes: 30,
+        lateEntryWindowMinutes: Math.floor(defaultDuration * 0.7),
         retakeFee: 200,
       });
     }
@@ -626,9 +627,9 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                             name="lateEntryWindowMinutes"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Late Entry Deadline (minutes before quiz start)</FormLabel>
+                                    <FormLabel>Late Entry Deadline (minutes after registration end)</FormLabel>
                                     <FormControl><Input type="number" {...field} /></FormControl>
-                                    <FormDescription>Late entry closes this many minutes before the quiz is live.</FormDescription>
+                                    <FormDescription>Late entry is available for this many minutes after registration closes.</FormDescription>
                                     <FormMessage />
                                 </FormItem>
                             )}
@@ -643,7 +644,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                         <FormItem>
                         <FormLabel>Retake Fee (₦)</FormLabel>
                         <FormControl>
-                            <Input type="number" {...field} />
+                            <Input type="number" {...field} placeholder="Default: 2x Entry Fee" />
                         </FormControl>
                          <FormDescription>Fee for users who want to retake a completed quiz. Set to 0 to disable retakes.</FormDescription>
                         <FormMessage />
@@ -936,3 +937,5 @@ function EditQuestionDialog({ question, onUpdate, children }: EditQuestionDialog
         </Dialog>
     )
 }
+
+    
