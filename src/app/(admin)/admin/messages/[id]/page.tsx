@@ -7,28 +7,36 @@ import { notFound, useParams } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { userMessages, userNotifications, saveData } from '@/lib/data-manager';
+import { userMessages, userNotifications, saveData, loadData } from '@/lib/data-manager';
 import { mockAdminUser } from '@/lib/placeholder-data';
 import { format } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Send, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import type { Message } from '@/lib/types';
+
 
 export default function MessageConversationPage() {
   const params = useParams();
-  const [message, setMessage] = useState(() => userMessages.find(m => m.id === params.id));
+  const [message, setMessage] = useState<Message | undefined>(undefined);
+  const [isLoading, setIsLoading] = useState(true);
   const [reply, setReply] = useState('');
   const { toast } = useToast();
 
   useEffect(() => {
+    loadData();
     const messageId = params.id as string;
     if (messageId) {
         const currentMessage = userMessages.find(m => m.id === messageId);
-        if(currentMessage) {
-            setMessage(currentMessage);
-        }
+        setMessage(currentMessage);
     }
+    setIsLoading(false);
   }, [params]);
+
+  if (isLoading) {
+    return <div className="flex h-full items-center justify-center"><LoadingSpinner /></div>
+  }
 
   if (!message) {
     return <div className="flex h-full items-center justify-center text-muted-foreground">Select a message to view the conversation.</div>;
