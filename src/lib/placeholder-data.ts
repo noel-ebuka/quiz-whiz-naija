@@ -42,7 +42,30 @@ export const mockAdminUser: User = {
 
 export const featuredQuizzes: Omit<Quiz, 'participants' | 'createdBy' | 'status'>[] = [];
 
-export const allQuizzes: Quiz[] = [];
+export const allQuizzes: Quiz[] = [
+    {
+        id: 'quiz-1721919313206',
+        title: 'Wild Wonders: Are You a True Animal Kingdom Expert?',
+        description: 'From the depths of the ocean to the highest mountain peaks, the animal kingdom is full of fascinating creatures. This quiz will test your knowledge on everything from animal habitats and diets to unique behaviors and classifications. Are you ready to prove you\'re a wildlife whiz? Join now and compete for the grand prize!',
+        category: 'Nature',
+        entryFee: 100,
+        prizePool: 10000,
+        participantLimit: 100,
+        questionCount: 10,
+        durationMinutes: 120,
+        entryStart: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+        entryEnd: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+        quizStart: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+        timePerQuestion: 15,
+        lateEntryAllowed: true,
+        lateEntryFeeMultiplier: 1.3,
+        lateEntryWindowMinutes: 84,
+        retakeFee: 200,
+        status: 'REGISTRATION_OPEN',
+        createdBy: 'admin-1',
+        participants: 25,
+    },
+];
 
 export let userTransactions: Transaction[] = [];
 
