@@ -73,7 +73,7 @@ export type Transaction = {
   createdAt: string;
   expiresAt?: string;
   processedAt?: string;
-  type: 'Deposit' | 'Entry Fee' | 'Late Entry Fee' | 'Retake Fee' | 'Winnings' | 'P2P Transfer';
+  type: 'Deposit' | 'Withdrawal' | 'Entry Fee' | 'Late Entry Fee' | 'Retake Fee' | 'Winnings' | 'P2P Transfer';
   username?: string;
   description?: string;
 };
