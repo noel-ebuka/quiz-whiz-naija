@@ -25,6 +25,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { allQuizzes, saveData, quizQuestions as allQuizQuestions } from '@/lib/data-manager';
 import { useRouter } from 'next/navigation';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 
 const topicHierarchy = {
     "Maths": ["Mathematical Marvels", "Algebra and equations", "Geometry and shapes", "Calculus concepts", "Mathematical history", "Numbers & Statistics", "Famous mathematical constants", "Statistical methods", "Probability theories", "Number theory", "Math in Daily Life", "Financial mathematics", "Measurements and units", "Time calculations", "Practical applications"],
@@ -564,6 +565,77 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                     )}
                 />
             )}
+            
+            <div className='pt-6 space-y-4'>
+                <h4 className="font-medium">Special Fees</h4>
+                 <div className="space-y-2">
+                    <FormField
+                        control={form.control}
+                        name="lateEntryAllowed"
+                        render={({ field }) => (
+                            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                                <div className="space-y-0.5">
+                                    <FormLabel>Allow Late Entry</FormLabel>
+                                    <FormDescription>
+                                        Allow users to join after the registration deadline for a higher fee.
+                                    </FormDescription>
+                                </div>
+                                <FormControl>
+                                    <Switch
+                                        checked={field.value}
+                                        onCheckedChange={field.onChange}
+                                    />
+                                </FormControl>
+                            </FormItem>
+                        )}
+                    />
+                </div>
+
+                {form.watch('lateEntryAllowed') && (
+                    <div className="grid md:grid-cols-2 gap-8 pl-2">
+                        <FormField
+                            control={form.control}
+                            name="lateEntryFeeMultiplier"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Late Fee Multiplier</FormLabel>
+                                    <FormControl><Input type="number" step="0.1" {...field} /></FormControl>
+                                    <FormDescription>e.g., 1.5 for a 50% higher fee.</FormDescription>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="lateEntryWindowMinutes"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Late Entry Deadline (minutes before quiz start)</FormLabel>
+                                    <FormControl><Input type="number" {...field} /></FormControl>
+                                    <FormDescription>Late entry closes this many minutes before the quiz is live.</FormDescription>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </div>
+                )}
+                
+                <FormField
+                    control={form.control}
+                    name="retakeFee"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Retake Fee (₦)</FormLabel>
+                        <FormControl>
+                            <Input type="number" {...field} />
+                        </FormControl>
+                         <FormDescription>Fee for users who want to retake a completed quiz. Set to 0 to disable retakes.</FormDescription>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+
+            </div>
         </div>
         
         <div className="space-y-4 rounded-lg border p-4">
@@ -574,8 +646,9 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                     name="entryStart"
                     render={({ field }) => (
                         <FormItem className="flex flex-col">
-                            <FormLabel>Entry Period Start</FormLabel>
+                            <FormLabel>Registration Start</FormLabel>
                             <DateTimePicker field={field} />
+                            <FormDescription>When users can start joining.</FormDescription>
                             <FormMessage />
                         </FormItem>
                     )}
@@ -585,8 +658,9 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                     name="entryEnd"
                     render={({ field }) => (
                         <FormItem className="flex flex-col">
-                            <FormLabel>Entry Period End</FormLabel>
+                            <FormLabel>Registration End</FormLabel>
                             <DateTimePicker field={field} />
+                             <FormDescription>Deadline for normal entry.</FormDescription>
                             <FormMessage />
                         </FormItem>
                     )}
@@ -598,6 +672,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                          <FormItem className="flex flex-col">
                             <FormLabel>Quiz Start Time</FormLabel>
                             <DateTimePicker field={field} />
+                            <FormDescription>When the quiz becomes playable.</FormDescription>
                             <FormMessage />
                         </FormItem>
                     )}
