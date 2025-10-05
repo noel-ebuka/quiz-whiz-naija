@@ -28,7 +28,7 @@ const QuizQuestionSchema = z.object({
 const QuizQuestionSuggestionInputSchema = z.object({
   category: z.string().describe('The primary category of the quiz, e.g., Nigerian History, Current Affairs.'),
   subTopics: z.array(z.string()).describe('A list of specific sub-topics to focus on within the main category.'),
-  questionCount: z.coerce.number().min(5).max(50).describe('The number of questions to generate.'),
+  questionCount: z.coerce.number().min(5).max(150).describe('The number of questions to generate.'),
   difficulty: z.enum(['EASY', 'MEDIUM', 'HARD', 'EXPERT']).describe('The difficulty level of the questions.'),
 });
 export type QuizQuestionSuggestionInput = z.infer<typeof QuizQuestionSuggestionInputSchema>;

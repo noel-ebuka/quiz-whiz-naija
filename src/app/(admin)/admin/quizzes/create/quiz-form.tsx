@@ -1,5 +1,4 @@
 
-
 'use client';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -70,7 +69,7 @@ const quizFormSchema = z.object({
   prizePool: z.coerce.number().min(0),
   participantLimitType: z.enum(['limited', 'unlimited']),
   participantLimit: z.coerce.number().optional(),
-  questionCount: z.coerce.number().min(5, 'Must have at least 5 questions.').max(50, 'Cannot exceed 50 questions for an AI quiz.'),
+  questionCount: z.coerce.number().min(5, 'Must have at least 5 questions.').max(150, 'Cannot exceed 150 questions for an AI quiz.'),
   durationMinutes: z.coerce.number().min(5, 'Duration must be at least 5 minutes.').default(120),
   entryStart: z.date({ required_error: "Entry start date is required."}),
   entryEnd: z.date({ required_error: "Entry end date is required."}),
@@ -104,6 +103,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
   const { toast } = useToast();
   const [creationMethod, setCreationMethod] = useState<'AI' | 'MANUAL'>('AI');
   const [isFormInitialized, setIsFormInitialized] = useState(false);
+  const [pendingBatch, setPendingBatch] = useState<number | null>(null);
 
   const form = useForm<z.infer<typeof quizFormSchema>>({
     resolver: zodResolver(quizFormSchema),
@@ -182,8 +182,8 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
         }, 1000);
     }
 
-  const handleGenerateQuestions = () => {
-    const { category, aiSubTopics, questionCount, difficulty } = form.getValues();
+  const handleGenerateBatch = (batchNumber: number) => {
+    const { category, aiSubTopics, difficulty } = form.getValues();
     if (!category || !aiSubTopics || aiSubTopics.length === 0) {
       toast({
         variant: 'destructive',
@@ -193,26 +193,25 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
       return;
     }
 
+    setPendingBatch(batchNumber);
     startTransition(async () => {
        toast({
-          title: 'Generating Questions...',
-          description: `The AI is creating ${questionCount * 5} questions for your bank. This might take a moment.`,
+          title: `Generating Batch ${batchNumber}...`,
+          description: `The AI is creating 50 questions for your bank. This might take a moment.`,
         });
 
       const result = await suggestQuestionAction({
           category,
           subTopics: aiSubTopics,
-          questionCount: questionCount * 5,
+          questionCount: 50,
           difficulty,
       });
 
       if (result.success && result.data) {
-        // Clear existing questions before appending new ones
-        remove(); 
         result.data.questions.forEach(q => append(q as any));
         toast({
-          title: 'Questions Generated!',
-          description: `${result.data.questions.length} questions have been generated successfully.`,
+          title: `Batch ${batchNumber} Generated!`,
+          description: `${result.data.questions.length} new questions have been added to the bank.`,
         });
       } else {
         toast({
@@ -221,6 +220,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
             description: result.error || 'An unknown error occurred while generating questions.',
         })
       }
+      setPendingBatch(null);
     });
   };
 
@@ -498,7 +498,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                         <FormControl>
                             <Input type="number" {...field} />
                         </FormControl>
-                         {creationMethod === 'AI' && <FormDescription>Max 50 for AI generation.</FormDescription>}
+                         {creationMethod === 'AI' && <FormDescription>Max 150 for AI generation.</FormDescription>}
                         <FormMessage />
                         </FormItem>
                     )}
@@ -767,13 +767,23 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                             )}
                         />
                     </div>
-                     <Button type="button" variant="secondary" onClick={handleGenerateQuestions} disabled={isPending} className='w-full'>
-                        {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                        Generate Full Question Bank with AI
-                    </Button>
+                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <Button type="button" variant="secondary" onClick={() => handleGenerateBatch(1)} disabled={isPending}>
+                            {pendingBatch === 1 ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                            Generate Batch 1 (50 Qs)
+                        </Button>
+                         <Button type="button" variant="secondary" onClick={() => handleGenerateBatch(2)} disabled={isPending}>
+                             {pendingBatch === 2 ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                            Generate Batch 2 (50 Qs)
+                        </Button>
+                         <Button type="button" variant="secondary" onClick={() => handleGenerateBatch(3)} disabled={isPending}>
+                             {pendingBatch === 3 ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                            Generate Batch 3 (50 Qs)
+                        </Button>
+                    </div>
                      {fields.length > 0 && (
                         <div className="space-y-4">
-                            <h4 className="font-semibold">Generated Questions</h4>
+                            <h4 className="font-semibold">Generated Questions ({fields.length} in bank)</h4>
                              <GeneratedQuestionsTable 
                                 questions={fields as (QuizQuestion & {id: string})[]} 
                                 onRemove={remove} 
