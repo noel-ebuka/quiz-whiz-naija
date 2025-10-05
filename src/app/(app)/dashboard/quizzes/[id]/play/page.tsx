@@ -1,7 +1,6 @@
 
 'use client';
-import * as React from 'react';
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -26,15 +25,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
-import Image from 'next/image';
+import * as React from 'react';
 import * as htmlToImage from 'html-to-image';
 import { Icons } from '@/components/icons';
 
@@ -165,7 +156,7 @@ export default function QuizPlayPage() {
 
   const saveQuizState = useCallback(() => {
     const key = getLocalStorageKey();
-    if (!key) return;
+    if (!key || !shuffledQuestions || shuffledQuestions.length === 0) return;
     const stateToSave: QuizState = {
         shuffledQuestions,
         currentQuestionIndex,
@@ -622,10 +613,10 @@ type ShareScoreDialogProps = {
 
 function ShareScoreDialog({ user, quiz, score, maxScore, rank }: ShareScoreDialogProps) {
     const { toast } = useToast();
-    const cardRef = useRef<HTMLDivElement>(null);
+    const cardRef = React.useRef<HTMLDivElement>(null);
     const [isDownloading, setIsDownloading] = useState(false);
 
-    const handleDownloadImage = useCallback(() => {
+    const handleDownloadImage = React.useCallback(() => {
         if (!cardRef.current) {
             return;
         }
