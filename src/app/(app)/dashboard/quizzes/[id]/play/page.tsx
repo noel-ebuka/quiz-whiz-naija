@@ -9,12 +9,12 @@ import { Progress } from '@/components/ui/progress';
 import { allQuizzes, quizQuestions, loadData, allUsers, userTransactions, leaderboardEntries, saveData } from '@/lib/data-manager';
 import { notFound, useRouter, useParams } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Check, X, Clock, Hourglass, Ban, RefreshCw, BarChart, Share2, Download, Copy, Loader2 } from 'lucide-react';
+import { Check, X, Clock, Hourglass, Ban, RefreshCw, BarChart, Share2, Download, Copy, Loader2, Trophy } from 'lucide-react';
 import { isAfter, differenceInSeconds } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { PointsCalculator } from '@/lib/scoring';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import type { Quiz, User, Question } from '@/lib/types';
+import type { Quiz, User, Question, LeaderboardEntry } from '@/lib/types';
 import Link from 'next/link';
 import {
   AlertDialog,
@@ -71,6 +71,7 @@ export default function QuizPlayPage() {
   const [isClient, setIsClient] = useState(false);
   const [isRetaking, setIsRetaking] = useState(false);
   const [quizComplete, setQuizComplete] = useState(false);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
 
 
   const pointsCalculator = useMemo(() => new PointsCalculator(), []);
@@ -124,6 +125,10 @@ export default function QuizPlayPage() {
           setTimeLeft(currentQuiz.timePerQuestion)
           const originalQuestions = quizQuestions.filter(q => q.quizId === currentQuiz.id);
           shuffleQuiz(originalQuestions);
+          const entriesForQuiz = leaderboardEntries
+            .filter(entry => entry.quizId === quizId)
+            .sort((a, b) => b.score - a.score);
+          setLeaderboard(entriesForQuiz);
       }
     }
     setIsClient(true);
@@ -148,6 +153,13 @@ export default function QuizPlayPage() {
     }
 
     saveData();
+    
+    // Refresh leaderboard state after saving
+    const entriesForQuiz = leaderboardEntries
+      .filter(entry => entry.quizId === quiz.id)
+      .sort((a, b) => b.score - a.score);
+    setLeaderboard(entriesForQuiz);
+    
     setQuizComplete(true);
 
     toast({
@@ -403,6 +415,7 @@ export default function QuizPlayPage() {
   }
 
   if (quizComplete) {
+    const userRank = leaderboard.findIndex(e => e.userId === user?.id) + 1;
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <Card className="w-full max-w-lg text-center">
@@ -423,7 +436,8 @@ export default function QuizPlayPage() {
                     user={user!} 
                     quiz={quiz} 
                     score={score} 
-                    maxScore={pointsCalculator.calculateMaxScore(quiz.questionCount)} 
+                    maxScore={pointsCalculator.calculateMaxScore(quiz.questionCount)}
+                    rank={userRank > 0 ? userRank : undefined}
                 />
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
@@ -522,9 +536,10 @@ type ShareScoreDialogProps = {
     quiz: Quiz;
     score: number;
     maxScore: number;
+    rank?: number;
 }
 
-function ShareScoreDialog({ user, quiz, score, maxScore }: ShareScoreDialogProps) {
+function ShareScoreDialog({ user, quiz, score, maxScore, rank }: ShareScoreDialogProps) {
     const { toast } = useToast();
     const cardRef = useRef<HTMLDivElement>(null);
     const [isDownloading, setIsDownloading] = useState(false);
@@ -559,6 +574,17 @@ function ShareScoreDialog({ user, quiz, score, maxScore }: ShareScoreDialogProps
         "Just won big. You're next!"
     ];
     const phrase = enticingPhrases[Math.floor(Math.random() * enticingPhrases.length)];
+    
+    const getRankSuffix = (rank: number) => {
+        if (rank > 3 && rank < 21) return 'th';
+        switch (rank % 10) {
+            case 1: return 'st';
+            case 2: return 'nd';
+            case 3: return 'rd';
+            default: return 'th';
+        }
+    }
+    const rankText = rank ? `${rank}${getRankSuffix(rank)}` : 'N/A';
 
     return (
         <>
@@ -572,6 +598,7 @@ function ShareScoreDialog({ user, quiz, score, maxScore }: ShareScoreDialogProps
                 maxScore={maxScore}
                 prizePool={quiz.prizePool}
                 phrase={phrase}
+                rank={rankText}
             />
         </div>
 
@@ -609,35 +636,51 @@ interface ShareCardProps {
     maxScore: number;
     prizePool: number;
     phrase: string;
+    rank: string;
 }
 
 const ShareCard = React.forwardRef<HTMLDivElement, ShareCardProps>(
-  ({ username, quizTitle, score, maxScore, prizePool, phrase }, ref) => {
+  ({ username, quizTitle, score, maxScore, prizePool, phrase, rank }, ref) => {
     return (
-      <div ref={ref} className="w-[400px] h-[400px] bg-gradient-to-br from-primary to-green-700 text-white p-6 flex flex-col font-sans">
-        <div className="flex items-center gap-2">
+      <div 
+        ref={ref} 
+        className="w-[450px] h-[450px] bg-gradient-to-br from-primary to-green-700 text-white p-6 flex flex-col font-sans relative overflow-hidden"
+      >
+        {/* Decorative elements */}
+        <div className="absolute -top-10 -left-10 w-40 h-40 bg-white/10 rounded-full opacity-50"></div>
+        <div className="absolute -bottom-16 -right-5 w-48 h-48 bg-white/5 rounded-full"></div>
+        <div className="absolute top-0 left-0 w-full h-full bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.1%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-30"></div>
+
+
+        <div className="flex items-center gap-3 z-10">
             <Icons.logo className="h-8 w-8" />
-            <h1 className="text-xl font-bold">QuizWhiz Naija</h1>
+            <h1 className="text-xl font-bold tracking-wider">QuizWhiz Naija</h1>
         </div>
         
-        <div className="flex-grow flex flex-col items-center justify-center text-center space-y-4">
-            <p className="text-lg">I just conquered the</p>
-            <h2 className="text-3xl font-bold leading-tight">{quizTitle}</h2>
-            <div className="bg-white/20 p-4 rounded-lg">
-                <p className="text-sm">My Score</p>
-                <p className="text-5xl font-extrabold">{score.toFixed(0)}<span className="text-2xl">/{maxScore.toFixed(0)}</span></p>
+        <div className="flex-grow flex flex-col items-center justify-center text-center space-y-2 z-10 -mt-4">
+            <p className="text-base text-white/80">I just conquered the</p>
+            <h2 className="text-3xl font-extrabold leading-tight text-yellow-300 drop-shadow-md">{quizTitle}</h2>
+             <div className="my-4 p-4 rounded-lg bg-black/20 backdrop-blur-sm shadow-lg w-full max-w-xs">
+                <p className="text-sm text-white/70">My Score</p>
+                <p className="text-5xl font-black text-yellow-300 drop-shadow-lg">
+                    {score.toFixed(0)}<span className="text-2xl font-bold text-white/80">/{maxScore.toFixed(0)}</span>
+                </p>
             </div>
-            <p className="text-lg font-semibold italic">"{phrase}"</p>
+            <p className="text-base font-semibold italic text-white/90">"{phrase}"</p>
         </div>
 
-        <div className="flex justify-between items-end">
-            <div className="text-left">
-                <p className="text-sm">Player</p>
-                <p className="text-lg font-bold">{username}</p>
+        <div className="flex justify-between items-end z-10">
+            <div className="text-center bg-black/20 p-2 rounded-md">
+                <p className="text-xs uppercase tracking-widest text-white/70">Player</p>
+                <p className="text-lg font-bold text-yellow-300">{username}</p>
             </div>
-             <div className="text-right">
-                <p className="text-sm">Prize Pool</p>
-                <p className="text-lg font-bold">₦{prizePool.toLocaleString()}</p>
+             <div className="text-center bg-black/20 p-2 rounded-md">
+                <p className="text-xs uppercase tracking-widest text-white/70">Prize Pool</p>
+                <p className="text-lg font-bold text-yellow-300 flex items-center gap-1"><Trophy className="h-4 w-4" />₦{prizePool.toLocaleString()}</p>
+            </div>
+             <div className="text-center bg-black/20 p-2 rounded-md">
+                <p className="text-xs uppercase tracking-widest text-white/70">Rank</p>
+                <p className="text-lg font-bold text-yellow-300">{rank}</p>
             </div>
         </div>
       </div>
@@ -648,3 +691,6 @@ ShareCard.displayName = 'ShareCard';
     
 
 
+
+
+    
