@@ -120,7 +120,6 @@ export default function QuizPlayPage() {
       };
     });
     
-    setShuffledQuestions(questionsWithOptionsShuffled as Question[]);
     return questionsWithOptionsShuffled as Question[];
   }, []);
 
@@ -172,7 +171,8 @@ export default function QuizPlayPage() {
     } else {
         const originalQuestions = quizQuestions.filter(q => q.quizId === quiz.id);
         if (originalQuestions.length > 0) {
-            shuffleAndInitializeQuiz(originalQuestions);
+            const freshShuffledQuestions = shuffleAndInitializeQuiz(originalQuestions);
+            setShuffledQuestions(freshShuffledQuestions);
             setTimeLeft(quiz.timePerQuestion);
             setQuestionStartTime(new Date().toISOString());
         }
@@ -194,8 +194,10 @@ export default function QuizPlayPage() {
   }, [getLocalStorageKey, shuffledQuestions, currentQuestionIndex, score, streak, quizComplete, questionStartTime]);
 
   useEffect(() => {
-    saveQuizState();
-  }, [shuffledQuestions, currentQuestionIndex, score, streak, quizComplete, questionStartTime, saveQuizState]);
+    if (quizStarted && !quizComplete) {
+      saveQuizState();
+    }
+  }, [shuffledQuestions, currentQuestionIndex, score, streak, quizComplete, questionStartTime, saveQuizState, quizStarted]);
 
 
   const completeQuiz = useCallback((finalScore: number) => {
@@ -272,7 +274,12 @@ export default function QuizPlayPage() {
     const quizStartTime = new Date(quiz.quizStart);
 
     if (isAfter(now, quizStartTime)) {
-      setQuizStarted(true);
+      if (!quizStarted) {
+        setQuizStarted(true);
+        if (!questionStartTime && !quizComplete) {
+            setQuestionStartTime(new Date().toISOString());
+        }
+      }
     } else {
       const secondsToStart = differenceInSeconds(quizStartTime, now);
       if (secondsToStart > 0) {
@@ -281,7 +288,9 @@ export default function QuizPlayPage() {
           const secondsLeft = differenceInSeconds(quizStartTime, new Date());
           if (secondsLeft <= 0) {
             setQuizStarted(true);
-            setQuestionStartTime(new Date().toISOString());
+            if (!questionStartTime && !quizComplete) {
+                setQuestionStartTime(new Date().toISOString());
+            }
             clearInterval(interval);
           } else {
             setTimeUntilStart(secondsLeft);
@@ -290,10 +299,12 @@ export default function QuizPlayPage() {
         return () => clearInterval(interval);
       } else {
         setQuizStarted(true);
-        setQuestionStartTime(new Date().toISOString());
+        if (!questionStartTime && !quizComplete) {
+            setQuestionStartTime(new Date().toISOString());
+        }
       }
     }
-  }, [quiz, isClient]);
+  }, [quiz, isClient, quizStarted, questionStartTime, quizComplete]);
 
 
   useEffect(() => {
