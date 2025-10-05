@@ -15,7 +15,7 @@ import { CalendarIcon, Sparkles, Upload, Loader2, Wand2, Lightbulb, Send, Trash2
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { useTransition, useState, useEffect, useMemo } from 'react';
-import { suggestQuestionAction } from './actions';
+import { suggestQuestionAction, suggestMetaAction } from './actions';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import type { QuizQuestionSuggestionOutput } from '@/ai/flows/quiz-question-suggestion';
@@ -159,27 +159,35 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
   }
 
   const handleGenerateMeta = () => {
-        const subTopics = form.getValues('aiSubTopics');
-        if (!subTopics || subTopics.length === 0) {
+        const { category, aiSubTopics } = form.getValues();
+        if (!category || !aiSubTopics || aiSubTopics.length === 0) {
             toast({
                 variant: 'destructive',
-                title: 'Sub-topics Required',
-                description: 'Please select at least one sub-topic to generate a title and description.',
+                title: 'Category and Sub-topics Required',
+                description: 'Please select a category and at least one sub-topic to generate a title and description.',
             });
             return;
         }
 
         setIsGeneratingMeta(true);
-        // In a real app, this would be an AI call.
-        setTimeout(() => {
-            form.setValue('title', `Awesome Quiz about ${subTopics.join(', ')}`);
-            form.setValue('description', `This is an amazing and comprehensive quiz that covers ${subTopics.join(', ')}. Test your knowledge and win big!`);
+        startTransition(async () => {
+            const result = await suggestMetaAction({ category, subTopics: aiSubTopics });
+            if (result.success && result.data) {
+                form.setValue('title', result.data.title);
+                form.setValue('description', result.data.description);
+                toast({
+                    title: 'Content Generated!',
+                    description: 'AI has created a title and description for your quiz.',
+                });
+            } else {
+                 toast({
+                    variant: 'destructive',
+                    title: 'Generation Failed',
+                    description: result.error || 'An unknown error occurred.',
+                });
+            }
             setIsGeneratingMeta(false);
-            toast({
-                title: 'Content Generated!',
-                description: 'AI has created a title and description for your quiz.',
-            });
-        }, 1000);
+        });
     }
 
   const handleGenerateBatch = (batchNumber: number) => {
