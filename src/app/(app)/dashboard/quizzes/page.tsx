@@ -4,11 +4,12 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { allQuizzes, type Quiz, loadData } from '@/lib/data-manager';
+import { allQuizzes, type Quiz, loadData, saveData } from '@/lib/data-manager';
 import { ArrowRight, Users, CheckCircle, Clock, XCircle, BarChart2, List } from 'lucide-react';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
+import { isAfter } from 'date-fns';
 
 
 export default function QuizzesPage() {
@@ -20,6 +21,24 @@ export default function QuizzesPage() {
 
     useEffect(() => {
         loadData();
+        // Logic to update quiz statuses based on time
+        const now = new Date();
+        let dataWasChanged = false;
+        allQuizzes.forEach(quiz => {
+            if (quiz.status === 'LIVE') {
+                const quizStartTime = new Date(quiz.quizStart);
+                const quizEndTime = new Date(quizStartTime.getTime() + quiz.durationMinutes * 60000);
+                if (isAfter(now, quizEndTime)) {
+                    quiz.status = 'COMPLETED';
+                    dataWasChanged = true;
+                }
+            }
+        });
+
+        if (dataWasChanged) {
+            saveData();
+        }
+
         const liveQuizzes = allQuizzes.filter(q => q.status === 'LIVE' && q.status !== 'DRAFT');
         const upcomingQuizzes = allQuizzes.filter(q => (q.status === 'REGISTRATION_OPEN' || q.status === 'REGISTRATION_CLOSED') && q.status !== 'DRAFT');
         const completedQuizzes = allQuizzes.filter(q => q.status === 'COMPLETED' && q.status !== 'DRAFT');

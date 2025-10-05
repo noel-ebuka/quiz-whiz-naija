@@ -49,6 +49,7 @@ export type Quiz = {
   lateEntryFeeMultiplier: number;
   lateEntryWindowMinutes: number;
   retakeFee: number;
+  durationMinutes: number;
 };
 
 

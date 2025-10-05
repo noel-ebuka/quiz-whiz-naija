@@ -12,7 +12,7 @@ import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, isAfter } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import Link from 'next/link';
@@ -28,6 +28,25 @@ export default function SocialPage() {
   
   useEffect(() => {
     loadData();
+    // Logic to update quiz statuses based on time
+    const now = new Date();
+    let dataWasChanged = false;
+    allQuizzes.forEach(quiz => {
+        if (quiz.status === 'LIVE') {
+            const quizStartTime = new Date(quiz.quizStart);
+            const quizEndTime = new Date(quizStartTime.getTime() + quiz.durationMinutes * 60000);
+            if (isAfter(now, quizEndTime)) {
+                quiz.status = 'COMPLETED';
+                dataWasChanged = true;
+            }
+        }
+    });
+
+    if (dataWasChanged) {
+        saveData();
+    }
+
+
     const userId = localStorage.getItem('loggedInUserId');
     if (userId) {
       setUser(allUsers.find(u => u.id === userId) || null);

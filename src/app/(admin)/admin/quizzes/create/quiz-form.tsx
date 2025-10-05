@@ -71,6 +71,7 @@ const quizFormSchema = z.object({
   participantLimitType: z.enum(['limited', 'unlimited']),
   participantLimit: z.coerce.number().optional(),
   questionCount: z.coerce.number().min(5, 'Must have at least 5 questions.').max(50, 'Cannot exceed 50 questions for an AI quiz.'),
+  durationMinutes: z.coerce.number().min(5, 'Duration must be at least 5 minutes.').default(120),
   entryStart: z.date({ required_error: "Entry start date is required."}),
   entryEnd: z.date({ required_error: "Entry end date is required."}),
   quizStart: z.date({ required_error: "Quiz start time is required."}),
@@ -123,6 +124,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
         participantLimit: 100,
         questionCount: 10,
         timePerQuestion: 15,
+        durationMinutes: 120,
         aiSubTopics: [],
         difficulty: 'MEDIUM',
         questions: [],
@@ -459,7 +461,7 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
 
         <div className="space-y-4 rounded-lg border p-4">
             <h3 className="text-lg font-medium">Configuration</h3>
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                 <FormField
                     control={form.control}
                     name="entryFee"
@@ -509,6 +511,20 @@ export function QuizForm({ defaultValues, isEditing = false }: QuizFormProps) {
                         <FormControl>
                             <Input type="number" {...field} />
                         </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                 <FormField
+                    control={form.control}
+                    name="durationMinutes"
+                    render={({ field }) => (
+                        <FormItem>
+                        <FormLabel>Quiz Duration (minutes)</FormLabel>
+                        <FormControl>
+                            <Input type="number" {...field} />
+                        </FormControl>
+                        <FormDescription>Total time the quiz will be live.</FormDescription>
                         <FormMessage />
                         </FormItem>
                     )}
