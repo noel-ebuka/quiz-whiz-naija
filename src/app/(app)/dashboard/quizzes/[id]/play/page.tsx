@@ -149,7 +149,7 @@ export default function QuizPlayPage() {
 
   useEffect(() => {
     const key = getLocalStorageKey();
-    if (!key || !quiz) return;
+    if (!key || !quiz || shuffledQuestions.length > 0) return;
 
     const savedStateJSON = localStorage.getItem(key);
     if (savedStateJSON) {
@@ -165,7 +165,7 @@ export default function QuizPlayPage() {
             const elapsed = differenceInSeconds(new Date(), new Date(savedState.questionStartTime));
             const remaining = quiz.timePerQuestion - elapsed;
             setTimeLeft(remaining > 0 ? remaining : 0);
-        } else {
+        } else if (!savedState.quizComplete) {
             setTimeLeft(quiz.timePerQuestion);
         }
     } else {
@@ -174,10 +174,12 @@ export default function QuizPlayPage() {
             const freshShuffledQuestions = shuffleAndInitializeQuiz(originalQuestions);
             setShuffledQuestions(freshShuffledQuestions);
             setTimeLeft(quiz.timePerQuestion);
-            setQuestionStartTime(new Date().toISOString());
+            if (!questionStartTime) { // Only set if not already set (e.g. by start countdown)
+               setQuestionStartTime(new Date().toISOString());
+            }
         }
     }
-  }, [user, quiz, getLocalStorageKey, shuffleAndInitializeQuiz]);
+  }, [user, quiz, getLocalStorageKey, shuffleAndInitializeQuiz, questionStartTime, shuffledQuestions.length]);
 
   const saveQuizState = useCallback(() => {
     const key = getLocalStorageKey();
@@ -243,15 +245,11 @@ export default function QuizPlayPage() {
   const goToNextQuestion = useCallback(() => {
     setIsAnswered(false);
     setSelectedAnswer(null);
-    if (quiz) {
-      setTimeLeft(quiz.timePerQuestion);
-    }
-
-    const newTimestamp = new Date().toISOString();
-    setQuestionStartTime(newTimestamp);
-
+    
     if (quiz && currentQuestionIndex < quiz.questionCount - 1) {
       setCurrentQuestionIndex((prev) => prev + 1);
+      setTimeLeft(quiz.timePerQuestion);
+      setQuestionStartTime(new Date().toISOString());
     } else {
       completeQuiz(score);
     }
@@ -339,33 +337,36 @@ export default function QuizPlayPage() {
   }, [quizStarted, currentQuestionIndex, quiz, toast, isDisqualified]);
 
   const resetQuiz = () => {
-    if(quiz) {
-        const originalQuestions = quizQuestions.filter(q => q.quizId === quiz.id);
-        const newShuffled = shuffleAndInitializeQuiz(originalQuestions);
-        setShuffledQuestions(newShuffled);
-        setTimeLeft(quiz.timePerQuestion);
-        const newTimestamp = new Date().toISOString();
-        setQuestionStartTime(newTimestamp);
-
-        const key = getLocalStorageKey();
-        if (key) {
-            const stateToSave: QuizState = {
-                shuffledQuestions: newShuffled,
-                currentQuestionIndex: 0,
-                score: 0,
-                streak: 0,
-                quizComplete: false,
-                questionStartTime: newTimestamp,
-            };
-            localStorage.setItem(key, JSON.stringify(stateToSave));
-        }
+    if(!quiz) throw new Error("Quiz not found, cannot reset.");
+    const originalQuestions = quizQuestions.filter(q => q.quizId === quiz.id);
+    if(originalQuestions.length < quiz.questionCount) {
+        throw new Error("Not enough questions to start the quiz.");
     }
+    
+    const newShuffled = shuffleAndInitializeQuiz(originalQuestions);
+    const newTimestamp = new Date().toISOString();
+
+    const key = getLocalStorageKey();
+    if (key) {
+        const stateToSave: QuizState = {
+            shuffledQuestions: newShuffled,
+            currentQuestionIndex: 0,
+            score: 0,
+            streak: 0,
+            quizComplete: false,
+            questionStartTime: newTimestamp,
+        };
+        localStorage.setItem(key, JSON.stringify(stateToSave));
+    }
+    setShuffledQuestions(newShuffled);
     setCurrentQuestionIndex(0);
     setScore(0);
     setStreak(0);
     setSelectedAnswer(null);
     setIsAnswered(false);
     setQuizComplete(false);
+    setTimeLeft(quiz.timePerQuestion);
+    setQuestionStartTime(newTimestamp);
   }
 
   const handleRetakeQuiz = () => {
@@ -384,12 +385,19 @@ export default function QuizPlayPage() {
     setIsRetaking(true);
     
     setTimeout(() => {
-       const userIndex = allUsers.findIndex(u => u.id === user.id);
-        if (userIndex > -1) {
-            allUsers[userIndex].balance -= retakeFee;
-            setUser({...allUsers[userIndex]});
+        // --- Transactional Logic ---
+        const userIndex = allUsers.findIndex(u => u.id === user.id);
+        if (userIndex === -1) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not find your user account.' });
+            setIsRetaking(false);
+            return;
         }
-        
+
+        // 1. Deduct fee
+        allUsers[userIndex].balance -= retakeFee;
+        setUser({...allUsers[userIndex]});
+
+        // 2. Create transaction record
         userTransactions.unshift({
             id: `tx-retake-${Date.now()}`,
             userId: user.id,
@@ -402,14 +410,43 @@ export default function QuizPlayPage() {
         });
 
         saveData();
+        toast({ title: 'Retake Started!', description: `₦${retakeFee.toLocaleString()} has been deducted. Good luck!` });
         
-        toast({
-            title: 'Retake Started!',
-            description: `₦${retakeFee.toLocaleString()} has been deducted from your wallet. Good luck!`
-        });
-
-        resetQuiz();
-        setIsRetaking(false);
+        try {
+            // 3. Reset quiz state
+            resetQuiz();
+        } catch (error: any) {
+            // --- Refund Logic ---
+            console.error("Failed to reset quiz, refunding user.", error);
+            
+            allUsers[userIndex].balance += retakeFee; // Add the money back
+            setUser({...allUsers[userIndex]}); // Update UI state
+            
+            // Create a refund transaction for record-keeping
+             userTransactions.unshift({
+                id: `tx-refund-retake-${Date.now()}`,
+                userId: user.id,
+                quizId: quiz.id,
+                amount: retakeFee, // Positive amount
+                type: 'Deposit', // Or a new 'Refund' type
+                status: 'COMPLETED',
+                createdAt: new Date().toISOString(),
+                username: user.username,
+                description: `Refund for failed retake of "${quiz.title}"`
+            });
+            
+            saveData(); // Save the refunded state
+            
+            toast({
+                variant: 'destructive',
+                title: 'Retake Failed',
+                description: `Could not start the quiz. Your fee of ₦${retakeFee.toLocaleString()} has been refunded.`,
+                duration: 10000,
+            });
+            setQuizComplete(true); // Stay on the results screen
+        } finally {
+            setIsRetaking(false);
+        }
     }, 1000);
   }
 
@@ -417,7 +454,7 @@ export default function QuizPlayPage() {
      return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>;
   }
   
-  if (shuffledQuestions.length === 0 && quiz.questionCount > 0) {
+  if (shuffledQuestions.length === 0 && quiz.questionCount > 0 && !quizComplete) {
     return (
         <div className="flex items-center justify-center min-h-[60vh]">
             <Card className="w-full max-w-lg text-center">
@@ -433,7 +470,7 @@ export default function QuizPlayPage() {
     );
   }
   
-  if (shuffledQuestions.length < quiz.questionCount) {
+  if (shuffledQuestions.length < quiz.questionCount && !quizComplete) {
     return (
         <div className="flex items-center justify-center min-h-[60vh]">
             <Alert variant="destructive" className="max-w-lg">
@@ -762,9 +799,7 @@ const ShareCard = React.forwardRef<HTMLDivElement, ShareCardProps>(
         className="w-[450px] h-[450px] bg-gradient-to-br from-primary to-green-700 text-white p-6 flex flex-col font-sans relative overflow-hidden"
       >
         {/* Decorative elements */}
-        <div className="absolute -top-10 -left-10 w-40 h-40 bg-white/10 rounded-full opacity-50"></div>
-        <div className="absolute -bottom-16 -right-5 w-48 h-48 bg-white/5 rounded-full"></div>
-        <div className="absolute top-0 left-0 w-full h-full bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.1%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-30"></div>
+        <div className="absolute top-0 left-0 w-full h-full" style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`}}></div>
 
 
         <div className="flex items-center gap-3 z-10">
@@ -774,10 +809,10 @@ const ShareCard = React.forwardRef<HTMLDivElement, ShareCardProps>(
         
         <div className="flex-grow flex flex-col items-center justify-center text-center space-y-2 z-10 -mt-4">
             <p className="text-base text-white/80">I just conquered the</p>
-            <h2 className="text-3xl font-extrabold leading-tight text-yellow-300 drop-shadow-md">{quizTitle}</h2>
+            <h2 className="text-4xl font-extrabold leading-tight text-yellow-300 drop-shadow-md" style={{fontFamily: 'var(--font-headline)'}}>{quizTitle}</h2>
              <div className="my-4 p-4 rounded-lg bg-black/20 backdrop-blur-sm shadow-lg w-full max-w-xs">
-                <p className="text-sm text-white/70">My Score</p>
-                <p className="text-5xl font-black text-yellow-300 drop-shadow-lg">
+                <p className="text-sm text-white/70 uppercase tracking-widest">My Score</p>
+                <p className="text-6xl font-black text-yellow-300 drop-shadow-lg">
                     {score.toFixed(0)}<span className="text-2xl font-bold text-white/80">/{maxScore.toFixed(0)}</span>
                 </p>
             </div>
@@ -785,15 +820,15 @@ const ShareCard = React.forwardRef<HTMLDivElement, ShareCardProps>(
         </div>
 
         <div className="flex justify-between items-end z-10">
-            <div className="text-center bg-black/20 p-2 rounded-md">
+            <div className="text-center bg-black/20 p-2 rounded-md min-w-[100px]">
                 <p className="text-xs uppercase tracking-widest text-white/70">Player</p>
-                <p className="text-lg font-bold text-yellow-300">{username}</p>
+                <p className="text-lg font-bold text-yellow-300 truncate">{username}</p>
             </div>
-             <div className="text-center bg-black/20 p-2 rounded-md">
+             <div className="text-center bg-black/20 p-2 rounded-md min-w-[100px]">
                 <p className="text-xs uppercase tracking-widest text-white/70">Prize Pool</p>
-                <p className="text-lg font-bold text-yellow-300 flex items-center gap-1"><Trophy className="h-4 w-4" />₦{prizePool.toLocaleString()}</p>
+                <p className="text-lg font-bold text-yellow-300 flex items-center justify-center gap-1"><Trophy className="h-4 w-4" />₦{prizePool.toLocaleString()}</p>
             </div>
-             <div className="text-center bg-black/20 p-2 rounded-md">
+             <div className="text-center bg-black/20 p-2 rounded-md min-w-[100px]">
                 <p className="text-xs uppercase tracking-widest text-white/70">Rank</p>
                 <p className="text-lg font-bold text-yellow-300">{rank}</p>
             </div>
@@ -815,3 +850,4 @@ ShareCard.displayName = 'ShareCard';
 
 
     
+
