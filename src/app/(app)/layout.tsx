@@ -3,7 +3,7 @@
 'use client';
 import { AppShell } from '@/components/layout/app-shell';
 import { allUsers, loadData, userMessages, allQuizzes, type Quiz } from '@/lib/data-manager';
-import { Home, LifeBuoy, BrainCircuit, Wallet, Bell, Trophy, Settings, MessageSquare, Users } from 'lucide-react';
+import { Home, LifeBuoy, BrainCircuit, Wallet, Bell, Trophy, Settings, MessageSquare, Users, LayoutDashboard } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import type { User, Message } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
@@ -55,8 +55,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const navItems = [
     {
       href: '/dashboard',
-      title: 'Home',
-      icon: <Home className="h-5 w-5" />,
+      title: 'Dashboard',
+      icon: <LayoutDashboard className="h-5 w-5" />,
     },
     {
       href: '/dashboard/quizzes',
@@ -159,3 +159,5 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     </AppShell>
   );
 }
+
+    

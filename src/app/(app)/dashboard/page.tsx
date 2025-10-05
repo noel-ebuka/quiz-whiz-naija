@@ -4,8 +4,8 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { allUsers, loadData, allPosts, saveData } from '@/lib/data-manager';
-import { ThumbsUp, MessageSquare, Share2, Eye } from 'lucide-react';
+import { allUsers, loadData, allPosts, saveData, allQuizzes, type Quiz } from '@/lib/data-manager';
+import { ThumbsUp, MessageSquare, Share2, Eye, ArrowRight, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { User, Post, Comment } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
@@ -14,10 +14,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import Link from 'next/link';
+import { Progress } from '@/components/ui/progress';
 
 export default function SocialPage() {
   const [user, setUser] = useState<User | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   
   useEffect(() => {
     loadData();
@@ -28,6 +32,7 @@ export default function SocialPage() {
     const postsWithViews = allPosts.map(p => ({...p, views: (p.views || 0) + 1 }));
     saveData();
     setPosts(postsWithViews.sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+    setQuizzes(allQuizzes.filter(q => q.status === 'REGISTRATION_OPEN' || q.status === 'LIVE'));
 
   }, []);
 
@@ -52,13 +57,82 @@ export default function SocialPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto">
-        <CreatePost user={user} onPostCreated={handlePostCreated}/>
-        {posts.map(post => (
-            <PostCard key={post.id} post={post} currentUser={user} onPostUpdate={handlePostUpdate} />
-        ))}
+    <div className="space-y-8">
+        <section>
+            <h2 className="text-2xl font-bold tracking-tight font-headline mb-4">Available Quizzes</h2>
+            <Carousel opts={{ align: "start", loop: true }} className="w-full">
+                <CarouselContent>
+                    {quizzes.map((quiz) => (
+                        <CarouselItem key={quiz.id} className="md:basis-1/2 lg:basis-1/3">
+                            <QuizCard quiz={quiz} />
+                        </CarouselItem>
+                    ))}
+                </CarouselContent>
+                <CarouselPrevious className="hidden md:flex" />
+                <CarouselNext className="hidden md:flex" />
+            </Carousel>
+        </section>
+
+        <section className="space-y-6 max-w-xl mx-auto">
+            <CreatePost user={user} onPostCreated={handlePostCreated}/>
+            {posts.map(post => (
+                <PostCard key={post.id} post={post} currentUser={user} onPostUpdate={handlePostUpdate} />
+            ))}
+        </section>
     </div>
   );
+}
+
+function QuizCard({ quiz }: { quiz: Quiz }) {
+    const participantProgress = quiz.participantLimit !== 'Unlimited' ? (quiz.participants / quiz.participantLimit) * 100 : 0;
+    
+    return (
+        <div className="bg-card rounded-xl border border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-lg group p-1 bg-gradient-to-br from-card via-card to-accent/5">
+             <Link href={`/dashboard/quizzes/${quiz.id}`} className="h-full">
+                <div className="bg-card rounded-lg h-full flex flex-col">
+                    <CardHeader>
+                        <span className="px-3 py-1 bg-primary/10 text-primary self-start rounded-full text-xs font-medium">
+                            {quiz.category}
+                        </span>
+                        <CardTitle className="font-headline text-xl pt-2">{quiz.title}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="flex-grow space-y-4">
+                        <div className="space-y-3">
+                            <div className="flex justify-between text-sm">
+                                <span className="text-muted-foreground">Entry Fee</span>
+                                <span className="font-semibold">₦{quiz.entryFee.toLocaleString()}</span>
+                            </div>
+                            <div className="flex justify-between text-sm">
+                                <span className="text-muted-foreground">Prize Pool</span>
+                                <span className="font-semibold text-primary">
+                                    ₦{quiz.prizePool.toLocaleString()}
+                                </span>
+                            </div>
+                        </div>
+                       {quiz.participantLimit !== 'Unlimited' && (
+                         <div>
+                            <div className="flex justify-between text-sm mb-1 text-muted-foreground">
+                                <span className='flex items-center gap-1'><Users size={14} /> Participants</span>
+                                <span>{quiz.participants}/{quiz.participantLimit}</span>
+                            </div>
+                            <Progress value={participantProgress} className="h-2" />
+                        </div>
+                    )}
+                    </CardContent>
+                    <CardFooter>
+                        <Button
+                            className="w-full"
+                            variant="outline"
+                            disabled={quiz.status !== 'REGISTRATION_OPEN'}
+                        >
+                            Join Now
+                            {quiz.status === 'REGISTRATION_OPEN' && <ArrowRight className="ml-2 h-4 w-4" />}
+                        </Button>
+                    </CardFooter>
+                </div>
+            </Link>
+        </div>
+    );
 }
 
 function CreatePost({ user, onPostCreated }: { user: User, onPostCreated: (post: Post) => void }) {
@@ -102,10 +176,6 @@ function CreatePost({ user, onPostCreated }: { user: User, onPostCreated: (post:
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="text-lg">Create Post</CardTitle>
-                <CardDescription>Share your thoughts, wins, or ask a question.</CardDescription>
-            </CardHeader>
-            <CardContent>
                 <div className="flex gap-4">
                     <Avatar>
                         <AvatarImage src={`https://avatar.vercel.sh/${user.username}.png`} alt={`@${user.username}`} />
@@ -113,15 +183,15 @@ function CreatePost({ user, onPostCreated }: { user: User, onPostCreated: (post:
                     </Avatar>
                     <Textarea 
                         placeholder={`What's on your mind, ${user.username}?`}
-                        className="flex-1"
-                        rows={3}
+                        className="flex-1 text-base border-none focus-visible:ring-0"
+                        rows={2}
                         value={content}
                         onChange={(e) => setContent(e.target.value)}
                     />
                 </div>
-            </CardContent>
+            </CardHeader>
             <CardFooter className="justify-end">
-                <Button onClick={handlePost}>Post</Button>
+                <Button onClick={handlePost} className="w-full">Post</Button>
             </CardFooter>
         </Card>
     );
@@ -285,3 +355,5 @@ function CommentSection({ post, currentUser, onCommentCreated }: { post: Post, c
         </div>
     )
 }
+
+    
