@@ -1,7 +1,7 @@
 
 
 'use client';
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -35,7 +35,8 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import Image from 'next/image';
-import { generateShareableImage } from '@/ai/flows/generate-shareable-image';
+import * as htmlToImage from 'html-to-image';
+import { Icons } from '@/components/icons';
 
 
 // Fisher-Yates shuffle algorithm
@@ -523,68 +524,56 @@ type ShareScoreDialogProps = {
 }
 
 function ShareScoreDialog({ user, quiz, score, maxScore }: ShareScoreDialogProps) {
-    const [isGenerating, setIsGenerating] = useState(false);
-    const [imageUrl, setImageUrl] = useState<string | null>(null);
     const { toast } = useToast();
+    const cardRef = useRef<HTMLDivElement>(null);
+    const [isDownloading, setIsDownloading] = useState(false);
 
-    const handleGenerateImage = async () => {
-        setIsGenerating(true);
-        setImageUrl(null);
-        try {
-            const result = await generateShareableImage({
-                quizTitle: quiz.title,
-                score,
-                maxScore,
-                prizePool: quiz.prizePool,
-                username: user.username,
-            });
-            setImageUrl(result.imageUrl);
-        } catch (error) {
-            console.error(error);
-            toast({
-                variant: 'destructive',
-                title: 'Image Generation Failed',
-                description: 'Could not generate the shareable image. Please try again.',
-            });
+    const handleDownloadImage = useCallback(() => {
+        if (!cardRef.current) {
+            return;
         }
-        setIsGenerating(false);
-    }
-    
-    const handleShare = async () => {
-        if (!imageUrl) return;
+        setIsDownloading(true);
+        htmlToImage.toPng(cardRef.current, { cacheBust: true, pixelRatio: 2 })
+            .then((dataUrl) => {
+                const link = document.createElement('a');
+                link.download = `quizwhiz-result-${user.username}.png`;
+                link.href = dataUrl;
+                link.click();
+                toast({ title: "Image downloaded!", description: "Your shareable score card has been saved." });
+            })
+            .catch((err) => {
+                console.error('oops, something went wrong!', err);
+                toast({ variant: 'destructive', title: 'Download Failed', description: 'Could not generate the image. Please try again.' });
+            })
+            .finally(() => {
+                setIsDownloading(false);
+            });
+    }, [cardRef, user.username, toast]);
 
-        try {
-            const response = await fetch(imageUrl);
-            const blob = await response.blob();
-            const file = new File([blob], 'quiz-result.png', { type: 'image/png' });
-
-            if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                await navigator.share({
-                    files: [file],
-                    title: `I scored ${score.toFixed(0)} in the ${quiz.title} quiz!`,
-                    text: `Think you can beat my score? Join the quiz and win ₦${quiz.prizePool.toLocaleString()}!`,
-                    url: window.location.origin,
-                });
-            } else {
-                 toast({ description: 'Web Share API not supported on your browser. Try downloading the image.' });
-            }
-        } catch (error) {
-            console.error('Error sharing:', error);
-            toast({ variant: 'destructive', title: 'Could not share', description: 'There was an error trying to share the image.' });
-        }
-    }
-
-    const handleDownload = () => {
-        if (!imageUrl) return;
-        const link = document.createElement('a');
-        link.href = imageUrl;
-        link.download = 'quiz-result.png';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-    };
+    const enticingPhrases = [
+        "Think you can beat my score?",
+        "I crushed it! Your turn?",
+        "Top of the leaderboard looks good on me.",
+        "Easy money! Come get some.",
+        "Just won big. You're next!"
+    ];
+    const phrase = enticingPhrases[Math.floor(Math.random() * enticingPhrases.length)];
 
     return (
+        <>
+        {/* Hidden component to be converted to image */}
+        <div className="fixed -left-[9999px] top-0">
+            <ShareCard 
+                ref={cardRef}
+                username={user.username}
+                quizTitle={quiz.title}
+                score={score}
+                maxScore={maxScore}
+                prizePool={quiz.prizePool}
+                phrase={phrase}
+            />
+        </div>
+
         <Dialog>
             <DialogTrigger asChild>
                 <Button variant="outline"><Share2 className="mr-2 h-4 w-4" /> Share Score</Button>
@@ -593,31 +582,66 @@ function ShareScoreDialog({ user, quiz, score, maxScore }: ShareScoreDialogProps
                 <DialogHeader>
                     <DialogTitle>Share Your Achievement</DialogTitle>
                     <DialogDescription>
-                        Generate a custom image to share your awesome score with your friends!
+                        Download a custom image to share your awesome score with your friends!
                     </DialogDescription>
                 </DialogHeader>
                 <div className="py-4">
-                    {isGenerating && (
-                        <div className="flex flex-col items-center justify-center gap-4 h-60">
-                            <LoadingSpinner />
-                            <p className="text-muted-foreground">Generating your masterpiece...</p>
-                        </div>
-                    )}
-                    {imageUrl && !isGenerating && (
-                         <div className="space-y-4">
-                             <Image src={imageUrl} alt="Shareable quiz result" width={400} height={400} className="rounded-lg border" />
-                             <div className="grid grid-cols-2 gap-4">
-                                 <Button onClick={handleDownload}><Download className="mr-2 h-4 w-4" /> Download</Button>
-                                 <Button onClick={handleShare} variant="secondary"><Share2 className="mr-2 h-4 w-4" /> Share</Button>
-                             </div>
-                         </div>
-                    )}
-                    {!imageUrl && !isGenerating && (
-                        <Button className="w-full" onClick={handleGenerateImage}>Generate Image</Button>
-                    )}
+                    <div className="p-4 border rounded-lg bg-card text-card-foreground">
+                        <h3 className="font-bold text-lg">{user.username}</h3>
+                        <p>Scored {score.toFixed(0)}/{maxScore.toFixed(0)} in "{quiz.title}"</p>
+                    </div>
                 </div>
+                 <Button className="w-full" onClick={handleDownloadImage} disabled={isDownloading}>
+                    {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Download className="mr-2 h-4 w-4" />}
+                    Download Image
+                </Button>
             </DialogContent>
         </Dialog>
+        </>
     )
 }
+
+interface ShareCardProps {
+    username: string;
+    quizTitle: string;
+    score: number;
+    maxScore: number;
+    prizePool: number;
+    phrase: string;
+}
+
+const ShareCard = React.forwardRef<HTMLDivElement, ShareCardProps>(
+  ({ username, quizTitle, score, maxScore, prizePool, phrase }, ref) => {
+    return (
+      <div ref={ref} className="w-[400px] h-[400px] bg-gradient-to-br from-primary to-green-700 text-white p-6 flex flex-col font-sans">
+        <div className="flex items-center gap-2">
+            <Icons.logo className="h-8 w-8" />
+            <h1 className="text-xl font-bold">QuizWhiz Naija</h1>
+        </div>
+        
+        <div className="flex-grow flex flex-col items-center justify-center text-center space-y-4">
+            <p className="text-lg">I just conquered the</p>
+            <h2 className="text-3xl font-bold leading-tight">{quizTitle}</h2>
+            <div className="bg-white/20 p-4 rounded-lg">
+                <p className="text-sm">My Score</p>
+                <p className="text-5xl font-extrabold">{score.toFixed(0)}<span className="text-2xl">/{maxScore.toFixed(0)}</span></p>
+            </div>
+            <p className="text-lg font-semibold italic">"{phrase}"</p>
+        </div>
+
+        <div className="flex justify-between items-end">
+            <div className="text-left">
+                <p className="text-sm">Player</p>
+                <p className="text-lg font-bold">{username}</p>
+            </div>
+             <div className="text-right">
+                <p className="text-sm">Prize Pool</p>
+                <p className="text-lg font-bold">₦{prizePool.toLocaleString()}</p>
+            </div>
+        </div>
+      </div>
+    );
+  }
+);
+ShareCard.displayName = 'ShareCard';
     
