@@ -621,4 +621,3 @@ function ShareScoreDialog({ user, quiz, score, maxScore }: ShareScoreDialogProps
     )
 }
     
-
