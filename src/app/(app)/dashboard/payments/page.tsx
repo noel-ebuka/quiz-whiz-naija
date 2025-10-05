@@ -1,7 +1,7 @@
 
 'use client';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { allUsers, userTransactions, loadData, saveData, type Transaction } from '@/lib/data-manager';
@@ -10,8 +10,9 @@ import { DepositDialog } from '../wallet/deposit-dialog';
 import { useEffect, useState, useMemo } from 'react';
 import type { User } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import { ArrowDown, ArrowUp, PlusCircle, MinusCircle } from 'lucide-react';
+import { ArrowDown, ArrowUp, PlusCircle, MinusCircle, ArrowRightLeft } from 'lucide-react';
 import Link from 'next/link';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function PaymentsPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -33,15 +34,21 @@ export default function PaymentsPage() {
     updateData();
   }, []);
 
-  const { totalDeposits, totalWithdrawals } = useMemo(() => {
-    return transactions.reduce((acc, tx) => {
+  const { totalDeposits, totalWithdrawals, p2pTransactions } = useMemo(() => {
+    const p2p: Transaction[] = [];
+    const totals = transactions.reduce((acc, tx) => {
       if (tx.type === 'Deposit' && tx.status === 'COMPLETED') {
         acc.totalDeposits += tx.amount;
       } else if (tx.type === 'Withdrawal' && tx.status === 'COMPLETED') {
         acc.totalWithdrawals += Math.abs(tx.amount);
       }
+      if (tx.type === 'P2P Transfer') {
+        p2p.push(tx);
+      }
       return acc;
     }, { totalDeposits: 0, totalWithdrawals: 0 });
+    
+    return { ...totals, p2pTransactions: p2p };
   }, [transactions]);
 
   if (!user) {
@@ -69,6 +76,55 @@ export default function PaymentsPage() {
     }
     return 'N/A';
   }
+
+  const TransactionTable = ({ transactionsToShow }: { transactionsToShow: Transaction[] }) => (
+     <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Date</TableHead>
+            <TableHead>Type</TableHead>
+            <TableHead>Description</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead className="text-right">Amount (₦)</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {transactionsToShow.map((tx) => (
+            <TableRow key={tx.id}>
+              <TableCell>{format(new Date(tx.createdAt), 'MMM d, yyyy, h:mm a')}</TableCell>
+              <TableCell>
+                <div className="flex items-center gap-2">
+                    {tx.type === 'P2P Transfer' ? (
+                      tx.amount > 0 ? <ArrowDown className="h-4 w-4 text-green-600"/> : <ArrowUp className="h-4 w-4 text-red-600"/>
+                    ) : (
+                      tx.amount > 0 ? <ArrowDown className="h-4 w-4 text-green-600"/> : <ArrowUp className="h-4 w-4 text-red-600"/>
+                    )}
+                    {tx.type}
+                </div>
+              </TableCell>
+              <TableCell className="text-xs text-muted-foreground max-w-[150px] truncate">{getTransactionDescription(tx)}</TableCell>
+              <TableCell>
+                <Badge variant={statusVariant[tx.status]} className={statusClass[tx.status]}>
+                  {tx.status}
+                </Badge>
+              </TableCell>
+              <TableCell
+                className={`text-right font-medium ${
+                  tx.amount > 0 ? 'text-green-600' : 'text-red-600'
+                }`}
+              >
+                {tx.amount > 0 ? `+${tx.amount.toLocaleString()}` : tx.amount.toLocaleString()}
+              </TableCell>
+            </TableRow>
+          ))}
+          {transactionsToShow.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={5} className="text-center py-10">You have no transactions of this type yet.</TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+  );
 
   return (
     <div className="space-y-6">
@@ -101,56 +157,34 @@ export default function PaymentsPage() {
         </CardFooter>
       </Card>
       
-      <Card>
-        <CardHeader>
-          <CardTitle>Detailed History</CardTitle>
-          <CardDescription>A complete log of all your transactions.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Amount (₦)</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {transactions.map((tx) => (
-                <TableRow key={tx.id}>
-                  <TableCell>{format(new Date(tx.createdAt), 'MMM d, yyyy, h:mm a')}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                        {tx.amount > 0 ? <ArrowDown className="h-4 w-4 text-green-600"/> : <ArrowUp className="h-4 w-4 text-red-600"/>}
-                        {tx.type}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{getTransactionDescription(tx)}</TableCell>
-                  <TableCell>
-                    <Badge variant={statusVariant[tx.status]} className={statusClass[tx.status]}>
-                      {tx.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell
-                    className={`text-right font-medium ${
-                      tx.amount > 0 ? 'text-green-600' : 'text-red-600'
-                    }`}
-                  >
-                    {tx.amount > 0 ? `+${tx.amount.toLocaleString()}` : tx.amount.toLocaleString()}
-                  </TableCell>
-                </TableRow>
-              ))}
-              {transactions.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center py-10">You have no transactions yet.</TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      <Tabs defaultValue="all">
+        <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="all">All Transactions</TabsTrigger>
+            <TabsTrigger value="p2p">P2P Transfers</TabsTrigger>
+        </TabsList>
+        <TabsContent value="all">
+            <Card>
+                <CardHeader>
+                <CardTitle>Detailed History</CardTitle>
+                <CardDescription>A complete log of all your transactions.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <TransactionTable transactionsToShow={transactions} />
+                </CardContent>
+            </Card>
+        </TabsContent>
+        <TabsContent value="p2p">
+             <Card>
+                <CardHeader>
+                <CardTitle>Peer-to-Peer Transfers</CardTitle>
+                <CardDescription>History of money sent to and received from other users.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <TransactionTable transactionsToShow={p2pTransactions} />
+                </CardContent>
+            </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
