@@ -1,5 +1,4 @@
 
-
 'use client';
 import * as React from 'react';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -50,6 +49,14 @@ function shuffleArray<T>(array: T[]): T[] {
   return newArray;
 }
 
+type QuizState = {
+    shuffledQuestions: Question[];
+    currentQuestionIndex: number;
+    score: number;
+    streak: number;
+    quizComplete: boolean;
+};
+
 
 export default function QuizPlayPage() {
   const router = useRouter();
@@ -73,10 +80,14 @@ export default function QuizPlayPage() {
   const [quizComplete, setQuizComplete] = useState(false);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
 
+  const getLocalStorageKey = useCallback(() => {
+    if (!user || !quiz) return null;
+    return `quizState-${user.id}-${quiz.id}`;
+  }, [user, quiz]);
 
   const pointsCalculator = useMemo(() => new PointsCalculator(), []);
   
-  const shuffleQuiz = useCallback((originalQuestions: Question[]) => {
+  const shuffleAndInitializeQuiz = useCallback((originalQuestions: Question[]) => {
     // 1. Shuffle question order
     const shuffledQuestionOrder = shuffleArray(originalQuestions);
 
@@ -107,11 +118,14 @@ export default function QuizPlayPage() {
     });
     
     setShuffledQuestions(questionsWithOptionsShuffled as Question[]);
+    return questionsWithOptionsShuffled as Question[];
   }, []);
 
 
   useEffect(() => {
     loadData();
+    setIsClient(true);
+    
     const userId = localStorage.getItem('loggedInUserId');
     const quizId = params?.id as string;
     
@@ -123,16 +137,49 @@ export default function QuizPlayPage() {
       if (currentQuiz) {
           setQuiz(currentQuiz);
           setTimeLeft(currentQuiz.timePerQuestion)
-          const originalQuestions = quizQuestions.filter(q => q.quizId === currentQuiz.id);
-          shuffleQuiz(originalQuestions);
           const entriesForQuiz = leaderboardEntries
             .filter(entry => entry.quizId === quizId)
             .sort((a, b) => b.score - a.score);
           setLeaderboard(entriesForQuiz);
       }
     }
-    setIsClient(true);
-  }, [params, shuffleQuiz]);
+  }, [params]);
+
+  useEffect(() => {
+    const key = getLocalStorageKey();
+    if (!key) return;
+
+    const savedStateJSON = localStorage.getItem(key);
+    if (savedStateJSON) {
+        const savedState: QuizState = JSON.parse(savedStateJSON);
+        setShuffledQuestions(savedState.shuffledQuestions);
+        setCurrentQuestionIndex(savedState.currentQuestionIndex);
+        setScore(savedState.score);
+        setStreak(savedState.streak);
+        setQuizComplete(savedState.quizComplete);
+    } else if (quiz) {
+        const originalQuestions = quizQuestions.filter(q => q.quizId === quiz.id);
+        shuffleAndInitializeQuiz(originalQuestions);
+    }
+  }, [user, quiz, getLocalStorageKey, shuffleAndInitializeQuiz]);
+
+  const saveQuizState = useCallback(() => {
+    const key = getLocalStorageKey();
+    if (!key) return;
+    const stateToSave: QuizState = {
+        shuffledQuestions,
+        currentQuestionIndex,
+        score,
+        streak,
+        quizComplete,
+    };
+    localStorage.setItem(key, JSON.stringify(stateToSave));
+  }, [getLocalStorageKey, shuffledQuestions, currentQuestionIndex, score, streak, quizComplete]);
+
+  useEffect(() => {
+    saveQuizState();
+  }, [shuffledQuestions, currentQuestionIndex, score, streak, quizComplete, saveQuizState]);
+
 
   const completeQuiz = useCallback((finalScore: number) => {
     if (!user || !quiz) return;
@@ -162,11 +209,16 @@ export default function QuizPlayPage() {
     
     setQuizComplete(true);
 
+    const key = getLocalStorageKey();
+    if (key) {
+        localStorage.removeItem(key);
+    }
+
     toast({
         title: 'Quiz Completed!',
         description: `You finished with a score of ${finalScore.toFixed(2)} points`,
     });
-  }, [user, quiz, toast]);
+  }, [user, quiz, toast, getLocalStorageKey]);
 
 
   const handleNextQuestion = useCallback(() => {
@@ -251,8 +303,21 @@ export default function QuizPlayPage() {
   const resetQuiz = () => {
     if(quiz) {
         const originalQuestions = quizQuestions.filter(q => q.quizId === quiz.id);
-        shuffleQuiz(originalQuestions);
+        const newShuffled = shuffleAndInitializeQuiz(originalQuestions);
+        setShuffledQuestions(newShuffled);
         setTimeLeft(quiz.timePerQuestion);
+        
+        const key = getLocalStorageKey();
+        if (key) {
+            const stateToSave: QuizState = {
+                shuffledQuestions: newShuffled,
+                currentQuestionIndex: 0,
+                score: 0,
+                streak: 0,
+                quizComplete: false,
+            };
+            localStorage.setItem(key, JSON.stringify(stateToSave));
+        }
     }
     setCurrentQuestionIndex(0);
     setScore(0);
@@ -309,6 +374,22 @@ export default function QuizPlayPage() {
 
   if (!isClient || !quiz) {
      return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>;
+  }
+  
+  if (shuffledQuestions.length === 0 && quiz.questionCount > 0) {
+    return (
+        <div className="flex items-center justify-center min-h-[60vh]">
+            <Card className="w-full max-w-lg text-center">
+                <CardHeader>
+                    <CardTitle>Loading Quiz...</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <LoadingSpinner />
+                    <p className="text-muted-foreground mt-4">Preparing your questions...</p>
+                </CardContent>
+            </Card>
+        </div>
+    );
   }
   
   if (shuffledQuestions.length < quiz.questionCount) {
@@ -427,7 +508,7 @@ export default function QuizPlayPage() {
             <p className="text-4xl font-bold text-primary">
               {score.toFixed(2)} / {pointsCalculator.calculateMaxScore(quiz.questionCount).toFixed(2)}
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <div className="flex flex-wrap gap-2 justify-center">
                 <Button onClick={() => router.push('/dashboard')}>Back to Dashboard</Button>
                 <Link href={`/dashboard/quizzes/${quiz.id}/leaderboard`}>
                     <Button variant='outline'><BarChart className="mr-2 h-4 w-4" /> View Leaderboard</Button>
@@ -692,5 +773,7 @@ ShareCard.displayName = 'ShareCard';
 
 
 
+
+    
 
     
