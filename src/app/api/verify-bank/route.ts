@@ -1,10 +1,9 @@
 
 import { NextResponse } from 'next/server';
 
-// New RapidAPI details
-const rapidApiKey = '8adaf13aaamsh75a590349835580p115927jsn99cd149ffd33';
-const rapidApiHost = 'nigeria-bank-account-validation.p.rapidapi.com';
-const rapidApiUrl = 'https://nigeria-bank-account-validation.p.rapidapi.com/';
+// Using the NUBAPI.com endpoint and key as per the examples.
+const apiKey = 'mnGcTv4ZAE0RPgFFCDJknqkvKv0l1AS2Kk0qmcKj86935992';
+const apiUrl = 'https://nubapi.com/api/verify';
 
 export async function GET(request: Request) {
   try {
@@ -16,35 +15,38 @@ export async function GET(request: Request) {
       return NextResponse.json({ message: 'Account number and bank code are required' }, { status: 400 });
     }
 
-    // Correctly construct the API URL without the extra slash
-    const apiUrl = `${rapidApiUrl}?account_number=${accountNumber}&bank_code=${bankCode}`;
+    // Construct the URL with query parameters
+    const fullApiUrl = `${apiUrl}?account_number=${accountNumber}&bank_code=${bankCode}`;
 
-    const apiResponse = await fetch(apiUrl, {
+    const apiResponse = await fetch(fullApiUrl, {
       method: 'GET',
       headers: {
-        'x-rapidapi-key': rapidApiKey,
-        'x-rapidapi-host': rapidApiHost,
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'User-Agent': 'QuizWhizNaija/1.0'
       },
     });
 
     // First, check if the request was successful before trying to parse JSON
     if (!apiResponse.ok) {
-       const errorBody = await apiResponse.text();
-       // Try to parse error JSON, but fall back to text if it fails
+       const errorText = await apiResponse.text();
+       let errorMessage = `API Error: ${apiResponse.statusText}`;
        try {
-         const errorJson = JSON.parse(errorBody);
-         return NextResponse.json({ message: errorJson.message || `API Error: ${apiResponse.statusText}` }, { status: apiResponse.status });
+         const errorJson = JSON.parse(errorText);
+         errorMessage = errorJson.message || errorMessage;
        } catch {
-         return NextResponse.json({ message: `API Error: ${apiResponse.statusText}`, details: errorBody }, { status: apiResponse.status });
+         // Not a JSON error, use the raw text if available
+         if(errorText) errorMessage = errorText;
        }
+       return NextResponse.json({ message: errorMessage }, { status: apiResponse.status });
     }
     
     const data = await apiResponse.json();
 
-    // Handle the structure of the new API response
-    if (data.status === 'success' && data.data && data.data.account_name) {
+    // The API returns 'status: true' on success
+    if (data.status === true && data.account_name) {
       // Send back a success response compatible with the frontend
-      return NextResponse.json({ account_name: data.data.account_name });
+      return NextResponse.json({ account_name: data.account_name });
     } else {
       // Send back a failure response compatible with the frontend
       return NextResponse.json({ message: data.message || 'Verification failed.' }, { status: 400 });
