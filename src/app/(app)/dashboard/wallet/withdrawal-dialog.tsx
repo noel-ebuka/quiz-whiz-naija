@@ -22,30 +22,36 @@ import type { User, Transaction } from '@/lib/types';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 
-// Mock verification function to simulate a successful API call
-async function verifyBankAccount(accountNumber: string, bankCode: string, user: User): Promise<{ accountName: string, bankName: string }> {
-    console.log('⚠️ USING TEMPORARY MOCK VERIFICATION');
+// This function now calls our internal API route instead of the external one.
+async function verifyBankAccount(accountNumber: string, bankCode: string): Promise<{ accountName: string }> {
+    const apiUrl = `/api/verify-bank?account_number=${accountNumber}&bank_code=${bankCode}`;
     
-    // Simulate a 1-second network delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    // Check for a specific test case for failure
-    if (accountNumber === '0000000000') {
-        throw new Error('This is a test invalid account number.');
+    try {
+        const response = await fetch(apiUrl, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message || `Verification failed with status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        
+        if (data && data.account_name) {
+            return { accountName: data.account_name };
+        } else if (data && data.message) {
+            throw new Error(data.message);
+        } else {
+            throw new Error('Account name not found in API response.');
+        }
+    } catch (error: any) {
+        console.error("Bank verification failed:", error);
+        throw new Error(error.message || 'An unknown error occurred during verification.');
     }
-
-    // Generate a realistic but fake account name from the user's name or username
-    const nameParts = (user.name || user.username).split(' ');
-    const firstName = nameParts[0];
-    const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : 'User';
-    const accountName = `${lastName.toUpperCase()} ${firstName.toUpperCase()}`;
-
-    const selectedBank = comprehensiveBanks.find(b => b.code === bankCode);
-
-    return {
-        accountName,
-        bankName: selectedBank?.name || 'Unknown Bank',
-    };
 }
 
 
@@ -88,7 +94,7 @@ const comprehensiveBanks = [
     { code: "000023", name: "Chipper Cash", type: "FINTECH" },
     { code: "000024", name: "Piggyvest", type: "FINTECH" },
     { code: "50931", name: "Sparkle", type: "FINTECH" },
-    { code: "090175", name: "VFD Microfinance Bank", type: "MICROFINANCE" }, // Also known as VBank
+    { code: "090175", name: "VFD Microfinance Bank (VBank)", type: "MICROFINANCE" },
 
 
     // Microfinance Banks
@@ -170,7 +176,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
 
     setIsLoading(true);
     try {
-        const { accountName } = await verifyBankAccount(accountNumber, bankCode, user);
+        const { accountName } = await verifyBankAccount(accountNumber, bankCode);
         setVerifiedAccountName(accountName);
         setStep(2);
     } catch (error: any) {
