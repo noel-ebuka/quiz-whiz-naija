@@ -25,10 +25,12 @@ import { cn } from '@/lib/utils';
 // Live API verification function
 async function verifyBankAccount(accountNumber: string, bankCode: string): Promise<{ accountName: string, bankName: string }> {
     const apiKey = 'mnGcTv4ZAE0RPgFFCDJknqkvKv0l1AS2Kk0qmcKj86935992';
-    const url = `https://nubapi.com/api/verify?account_number=${accountNumber}&bank_code=${bankCode}`;
+    // Using a CORS proxy to bypass browser restrictions for the prototype.
+    const corsProxy = 'https://corsproxy.io/?';
+    const apiUrl = `${corsProxy}https://nubapi.com/api/verify?account_number=${accountNumber}&bank_code=${bankCode}`;
 
     try {
-        const response = await fetch(url, {
+        const response = await fetch(apiUrl, {
             method: 'GET',
             headers: {
                 'Authorization': `Bearer ${apiKey}`,
@@ -38,23 +40,20 @@ async function verifyBankAccount(accountNumber: string, bankCode: string): Promi
 
         const data = await response.json();
 
-        if (!response.ok) {
-            // If the API returns a server-side error message
-            throw new Error(data.message || `API error: ${response.statusText}`);
-        }
-
-        if (data.account_name) {
+        if (response.ok && data.account_name) {
             const selectedBank = comprehensiveBanks.find(b => b.code === bankCode);
             return {
                 accountName: data.account_name,
                 bankName: data.Bank_name || selectedBank?.name || 'Unknown Bank',
             };
         } else {
-            // Handle cases where the API returns a 200 OK but no account name (e.g., invalid account)
-            throw new Error(data.error || 'Verification failed. Please check account details.');
+             // If the API gives a specific error message, use it. Otherwise, use a default.
+            const errorMessage = data.message || data.Error || 'Verification failed. Please check the account details and try again.';
+            throw new Error(errorMessage);
         }
     } catch (error: any) {
         console.error("Bank verification failed:", error);
+        // Pass the specific error message from the try block or a generic one.
         throw new Error(error.message || 'An unknown error occurred during verification.');
     }
 }
