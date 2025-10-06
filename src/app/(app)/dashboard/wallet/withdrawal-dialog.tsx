@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { allUsers, pendingTransactions, userTransactions, saveData } from '@/lib/data-manager';
-import { Loader2, ShieldCheck, CheckCircle, MinusCircle, Search, Edit2 } from 'lucide-react';
+import { Loader2, ShieldCheck, CheckCircle, MinusCircle, Search, Edit2, ArrowLeft } from 'lucide-react';
 import { SecurityGenerators } from '@/lib/security';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { User, Transaction } from '@/lib/types';
@@ -130,14 +130,18 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
     setBankCode(bank.code);
     setBankName(bank.name);
   };
-
+  
   const handleDetailsSubmit = () => {
-    if (accountNumber.length !== 10) {
-        toast({ variant: 'destructive', title: 'Invalid Account Number', description: 'Account number must be 10 digits.' });
+    if (!bankCode) {
+        toast({ variant: 'destructive', title: 'Bank Not Selected', description: 'Please select a bank.' });
         return;
     }
-    if (!bankCode) {
-         toast({ variant: 'destructive', title: 'Bank Not Selected', description: 'Please select a bank.' });
+    setStep(2);
+  }
+
+  const handleAccountAndAmountSubmit = () => {
+    if (accountNumber.length !== 10) {
+        toast({ variant: 'destructive', title: 'Invalid Account Number', description: 'Account number must be 10 digits.' });
         return;
     }
     if (!accountName.trim()) {
@@ -154,7 +158,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
         return;
     }
 
-    setStep(2);
+    setStep(3);
   };
   
   const handleRequestWithdrawal = async () => {
@@ -197,7 +201,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
         userTransactions.unshift(newWithdrawalRequest);
         saveData();
 
-        setStep(3);
+        setStep(5);
         onWithdrawalRequest();
         setIsLoading(false);
     }, 1000);
@@ -222,137 +226,172 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
 
   const trigger = children ? <div onClick={() => setOpen(true)} className="inline-block">{children}</div> : <Button><MinusCircle className="mr-2 h-4 w-4" />Request Withdrawal</Button>;
 
+  const renderStepContent = () => {
+      switch (step) {
+          case 1:
+              return (
+                <>
+                    <DialogHeader>
+                        <DialogTitle>Step 1: Select Your Bank</DialogTitle>
+                        <DialogDescription>Find your bank from the list below.</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <div className="flex overflow-x-auto space-x-2 pb-2 -mx-6 px-6">
+                            {bankCategories.map(category => (
+                                <Button
+                                    key={category.value}
+                                    onClick={() => setSelectedCategory(category.value)}
+                                    variant={selectedCategory === category.value ? 'default' : 'outline'}
+                                    size="sm"
+                                    className="h-auto py-1 px-3 whitespace-nowrap"
+                                >
+                                    <span className="mr-2">{category.icon}</span>
+                                    <span>{category.label}</span>
+                                </Button>
+                            ))}
+                        </div>
+                        <div className="relative">
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input 
+                                placeholder="Search for your bank..." 
+                                className="pl-8"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+                        </div>
+                        <ScrollArea className="h-48 rounded-md border p-2">
+                            {filteredBanks.length > 0 ? (
+                                filteredBanks.map(bank => (
+                                    <button
+                                        key={bank.code}
+                                        onClick={() => handleBankSelect(bank)}
+                                        className={cn("w-full text-left p-2 rounded-md text-sm hover:bg-accent", bankCode === bank.code && "bg-accent font-semibold")}
+                                    >
+                                        {bank.name}
+                                    </button>
+                                ))
+                            ) : (
+                                <div className="text-center text-sm text-muted-foreground p-4">No banks found.</div>
+                            )}
+                        </ScrollArea>
+                        
+                        {bankName && (
+                            <Alert variant="default" className="border-green-300 bg-green-50 text-green-800">
+                            <AlertDescription>Selected Bank: <span className="font-semibold">{bankName}</span></AlertDescription>
+                            </Alert>
+                        )}
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+                        <Button onClick={handleDetailsSubmit} disabled={!bankCode}>
+                            Next
+                        </Button>
+                    </DialogFooter>
+                </>
+              );
+          case 2:
+            return (
+                 <>
+                    <DialogHeader>
+                         <DialogTitle>Step 2: Account & Amount</DialogTitle>
+                         <DialogDescription>Enter your account details and withdrawal amount.</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="accountNumber">Account Number</Label>
+                            <Input id="accountNumber" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} maxLength={10} placeholder="0123456789" />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="accountName">Account Name</Label>
+                            <Input id="accountName" value={accountName} onChange={(e) => setAccountName(e.target.value)} placeholder="e.g. John Doe" />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="amount">Amount (₦)</Label>
+                            <Input id="amount" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} min="1000" />
+                            <p className="text-xs text-muted-foreground">Your balance: ₦{user.balance.toLocaleString()}</p>
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setStep(1)}><ArrowLeft className="mr-2 h-4 w-4"/>Back</Button>
+                        <Button onClick={handleAccountAndAmountSubmit}>Next</Button>
+                    </DialogFooter>
+                 </>
+            );
+          case 3:
+              return (
+                <>
+                    <DialogHeader>
+                        <DialogTitle>Step 3: Confirm Details</DialogTitle>
+                        <DialogDescription>Please double-check the details below before confirming.</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <Alert variant="default" className="text-sm">
+                            <ShieldCheck className="h-4 w-4" />
+                            <AlertTitle>Review Your Withdrawal</AlertTitle>
+                            <AlertDescription className="space-y-2 mt-2">
+                               <p><strong>Bank:</strong> {bankName}</p>
+                               <p><strong>Account Number:</strong> {accountNumber}</p>
+                               <p><strong>Account Name:</strong> {accountName}</p>
+                               <p className="font-bold text-lg mt-2">Amount: ₦{parseFloat(amount).toLocaleString()}</p>
+                            </AlertDescription>
+                        </Alert>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setStep(2)}><ArrowLeft className="mr-2 h-4 w-4"/>Back</Button>
+                        <Button onClick={() => setStep(4)}>Confirm & Proceed</Button>
+                    </DialogFooter>
+                </>
+              );
+          case 4:
+              return (
+                  <>
+                    <DialogHeader>
+                        <DialogTitle>Step 4: Enter Your PIN</DialogTitle>
+                        <DialogDescription>To authorize this transaction, please enter your 4-digit PIN.</DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-8 flex justify-center">
+                        <div className="space-y-2 text-center">
+                            <Label htmlFor="pin">Your 4-Digit PIN</Label>
+                            <Input id="pin" type="password" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••" className="text-center text-2xl h-12 w-32 tracking-[0.5em]" />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setStep(3)}><ArrowLeft className="mr-2 h-4 w-4"/>Back</Button>
+                        <Button onClick={handleRequestWithdrawal} disabled={isLoading}>
+                             {isLoading && <Loader2 className="animate-spin mr-2" />}
+                            Request Withdrawal
+                        </Button>
+                    </DialogFooter>
+                  </>
+              );
+          case 5:
+              return (
+                  <>
+                     <DialogHeader className="text-center">
+                        <div className="flex justify-center">
+                            <CheckCircle className="h-12 w-12 text-green-500" />
+                        </div>
+                        <DialogTitle>Request Sent</DialogTitle>
+                        <DialogDescription>Your withdrawal request for ₦{parseFloat(amount).toLocaleString()} has been sent for processing.</DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4 text-center text-sm text-muted-foreground">
+                        <p>You will be notified once an administrator approves it. This usually takes 1-2 business days.</p>
+                    </div>
+                    <DialogFooter>
+                        <Button className="w-full" onClick={() => setOpen(false)}>Done</Button>
+                    </DialogFooter>
+                  </>
+              );
+      }
+  }
+
   return (
     <Dialog open={open} onOpenChange={(o) => {setOpen(o); if(!o) resetState()}}>
       <DialogTrigger asChild>
         {trigger}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
-        {step === 1 && (
-            <>
-                <DialogHeader>
-                    <DialogTitle>Request Withdrawal</DialogTitle>
-                    <DialogDescription>Enter your withdrawal details. Minimum is ₦1,000.</DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4 py-4">
-                    <div className="flex overflow-x-auto space-x-2 pb-2 -mx-6 px-6">
-                        {bankCategories.map(category => (
-                            <Button
-                                key={category.value}
-                                onClick={() => setSelectedCategory(category.value)}
-                                variant={selectedCategory === category.value ? 'default' : 'outline'}
-                                size="sm"
-                                className="h-auto py-1 px-3 whitespace-nowrap"
-                            >
-                                <span className="mr-2">{category.icon}</span>
-                                <span>{category.label}</span>
-                            </Button>
-                        ))}
-                    </div>
-                    <div className="relative">
-                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input 
-                            placeholder="Search for your bank..." 
-                            className="pl-8"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                        />
-                    </div>
-                    <ScrollArea className="h-40 rounded-md border p-2">
-                        {filteredBanks.length > 0 ? (
-                             filteredBanks.map(bank => (
-                                <button
-                                    key={bank.code}
-                                    onClick={() => handleBankSelect(bank)}
-                                    className={cn("w-full text-left p-2 rounded-md text-sm hover:bg-accent", bankCode === bank.code && "bg-accent font-semibold")}
-                                >
-                                    {bank.name}
-                                </button>
-                            ))
-                        ) : (
-                            <div className="text-center text-sm text-muted-foreground p-4">No banks found.</div>
-                        )}
-                    </ScrollArea>
-                    
-                    {bankName && (
-                        <Alert variant="default" className="border-green-300 bg-green-50 text-green-800">
-                           <AlertDescription>Selected Bank: <span className="font-semibold">{bankName}</span></AlertDescription>
-                        </Alert>
-                    )}
-
-                    <div className="space-y-2">
-                        <Label htmlFor="accountNumber">Account Number</Label>
-                        <Input id="accountNumber" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} maxLength={10} placeholder="0123456789" />
-                    </div>
-                     <div className="space-y-2">
-                        <Label htmlFor="accountName">Account Name</Label>
-                        <Input id="accountName" value={accountName} onChange={(e) => setAccountName(e.target.value)} placeholder="e.g. John Doe" />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="amount">Amount (₦)</Label>
-                        <Input id="amount" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} min="1000" />
-                    </div>
-                </div>
-                <DialogFooter>
-                    <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-                    <Button onClick={handleDetailsSubmit} disabled={isLoading}>
-                        Continue
-                    </Button>
-                </DialogFooter>
-            </>
-        )}
-        {step === 2 && (
-             <>
-                <DialogHeader>
-                    <DialogTitle>Confirm Details & Enter PIN</DialogTitle>
-                    <DialogDescription>Please double-check the details below before confirming.</DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4 py-4">
-                    <Alert variant="default">
-                        <ShieldCheck className="h-4 w-4" />
-                        <AlertTitle>Confirm Withdrawal Details</AlertTitle>
-                        <AlertDescription>
-                           <p><strong>Bank:</strong> {bankName}</p>
-                           <p><strong>Account Number:</strong> {accountNumber}</p>
-                           <p><strong>Account Name:</strong> {accountName}</p>
-                           <p className="font-bold text-lg mt-2">Amount: ₦{parseFloat(amount).toLocaleString()}</p>
-                        </AlertDescription>
-                    </Alert>
-                    <Button variant="link" size="sm" className="p-0 h-auto" onClick={() => setStep(1)}>
-                        <Edit2 className="mr-2 h-3 w-3" />
-                        Edit Details
-                    </Button>
-                     <div className="space-y-2 pt-4">
-                        <Label htmlFor="pin">Your 4-Digit PIN</Label>
-                        <Input id="pin" type="password" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••" />
-                    </div>
-                </div>
-                <DialogFooter>
-                    <Button variant="outline" onClick={() => setStep(1)}>Back</Button>
-                    <Button onClick={handleRequestWithdrawal} disabled={isLoading}>
-                         {isLoading && <Loader2 className="animate-spin mr-2" />}
-                        Confirm Withdrawal
-                    </Button>
-                </DialogFooter>
-            </>
-        )}
-        {step === 3 && (
-            <>
-                 <DialogHeader className="text-center">
-                    <div className="flex justify-center">
-                        <CheckCircle className="h-12 w-12 text-green-500" />
-                    </div>
-                    <DialogTitle>Request Sent</DialogTitle>
-                    <DialogDescription>Your withdrawal request for ₦{parseFloat(amount).toLocaleString()} has been sent for processing.</DialogDescription>
-                </DialogHeader>
-                <div className="py-4 text-center text-sm text-muted-foreground">
-                    <p>You will be notified once an administrator approves it. This usually takes 1-2 business days.</p>
-                </div>
-                <DialogFooter>
-                     <Button className="w-full" onClick={() => setOpen(false)}>Done</Button>
-                </DialogFooter>
-            </>
-        )}
+      <DialogContent className="sm:max-w-md">
+        {renderStepContent()}
       </DialogContent>
     </Dialog>
   );
