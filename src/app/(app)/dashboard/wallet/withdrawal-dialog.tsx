@@ -1,6 +1,6 @@
 
 'use client';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -15,44 +15,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { allUsers, pendingTransactions, userTransactions, saveData } from '@/lib/data-manager';
-import { Loader2, ShieldCheck, CheckCircle, MinusCircle, Search } from 'lucide-react';
+import { Loader2, ShieldCheck, CheckCircle, MinusCircle, Search, Edit2 } from 'lucide-react';
 import { SecurityGenerators } from '@/lib/security';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { User, Transaction } from '@/lib/types';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-
-type VerificationResult = 
-    | { success: true; accountName: string }
-    | { success: false; errorMessage: string };
-
-async function verifyBankAccount(accountNumber: string, bankCode: string): Promise<VerificationResult> {
-    const apiUrl = `/api/verify-bank?account_number=${accountNumber}&bank_code=${bankCode}`;
-    
-    try {
-        const response = await fetch(apiUrl, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            return { success: false, errorMessage: data.message || `Verification failed with status: ${response.status}` };
-        }
-        
-        if (data && data.account_name) {
-            return { success: true, accountName: data.account_name };
-        } else {
-            return { success: false, errorMessage: data.message || 'Account name not found in API response.' };
-        }
-    } catch (error: any) {
-         return { success: false, errorMessage: 'Could not connect to the verification service. Please try again later.' };
-    }
-}
-
 
 const comprehensiveBanks = [
     // Traditional Commercial Banks
@@ -137,7 +105,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
   const [bankCode, setBankCode] = useState('');
   const [bankName, setBankName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
-  const [verifiedAccountName, setVerifiedAccountName] = useState('');
+  const [accountName, setAccountName] = useState('');
   
   const [amount, setAmount] = useState('1000');
   const [pin, setPin] = useState('');
@@ -151,7 +119,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
     setBankCode('');
     setBankName('');
     setAccountNumber('');
-    setVerifiedAccountName('');
+    setAccountName('');
     setAmount('1000');
     setPin('');
     setSearchTerm('');
@@ -163,7 +131,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
     setBankName(bank.name);
   };
 
-  const handleVerifyAccount = async () => {
+  const handleDetailsSubmit = () => {
     if (accountNumber.length !== 10) {
         toast({ variant: 'destructive', title: 'Invalid Account Number', description: 'Account number must be 10 digits.' });
         return;
@@ -172,25 +140,11 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
          toast({ variant: 'destructive', title: 'Bank Not Selected', description: 'Please select a bank.' });
         return;
     }
-
-    setIsLoading(true);
-    const result = await verifyBankAccount(accountNumber, bankCode);
-    
-    if (result.success) {
-        setVerifiedAccountName(result.accountName);
-        setStep(2);
-    } else {
-        toast({
-            variant: 'destructive',
-            title: 'Verification Failed',
-            description: result.errorMessage
-        });
+    if (!accountName.trim()) {
+        toast({ variant: 'destructive', title: 'Account Name Required', description: 'Please enter the account holder name.' });
+        return;
     }
-    setIsLoading(false);
-  };
-  
-  const handleRequestWithdrawal = async () => {
-    const numAmount = parseFloat(amount);
+     const numAmount = parseFloat(amount);
     if (isNaN(numAmount) || numAmount < 1000) {
         toast({ variant: 'destructive', title: 'Invalid Amount', description: 'Minimum withdrawal is ₦1,000.' });
         return;
@@ -199,6 +153,11 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
         toast({ variant: 'destructive', title: 'Insufficient Funds', description: 'Your balance is not enough for this withdrawal.' });
         return;
     }
+
+    setStep(2);
+  };
+  
+  const handleRequestWithdrawal = async () => {
     if (!user.transferPin) {
         toast({ variant: 'destructive', title: 'PIN Not Set', description: 'Please set up a transfer PIN in your settings first.' });
         return;
@@ -218,6 +177,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
     }
 
     setTimeout(() => {
+        const numAmount = parseFloat(amount);
         const newWithdrawalRequest: Transaction = {
             id: SecurityGenerators.generateTransactionId(),
             userId: user.id,
@@ -229,7 +189,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
             withdrawalDetails: {
                 bankName: bankName,
                 accountNumber,
-                accountName: verifiedAccountName,
+                accountName: accountName.trim(),
             }
         };
 
@@ -272,7 +232,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
             <>
                 <DialogHeader>
                     <DialogTitle>Request Withdrawal</DialogTitle>
-                    <DialogDescription>Select your bank and enter account details to start.</DialogDescription>
+                    <DialogDescription>Enter your withdrawal details. Minimum is ₦1,000.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
                     <div className="flex overflow-x-auto space-x-2 pb-2 -mx-6 px-6">
@@ -298,7 +258,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
-                    <ScrollArea className="h-60 rounded-md border p-2">
+                    <ScrollArea className="h-40 rounded-md border p-2">
                         {filteredBanks.length > 0 ? (
                              filteredBanks.map(bank => (
                                 <button
@@ -321,15 +281,22 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
                     )}
 
                     <div className="space-y-2">
-                        <Label htmlFor="accountNumber">Account Number (10 digits)</Label>
+                        <Label htmlFor="accountNumber">Account Number</Label>
                         <Input id="accountNumber" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} maxLength={10} placeholder="0123456789" />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="accountName">Account Name</Label>
+                        <Input id="accountName" value={accountName} onChange={(e) => setAccountName(e.target.value)} placeholder="e.g. John Doe" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="amount">Amount (₦)</Label>
+                        <Input id="amount" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} min="1000" />
                     </div>
                 </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-                    <Button onClick={handleVerifyAccount} disabled={isLoading || accountNumber.length !== 10 || !bankCode}>
-                        {isLoading && <Loader2 className="animate-spin mr-2" />}
-                        Verify Account
+                    <Button onClick={handleDetailsSubmit} disabled={isLoading}>
+                        Continue
                     </Button>
                 </DialogFooter>
             </>
@@ -337,25 +304,25 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
         {step === 2 && (
              <>
                 <DialogHeader>
-                    <DialogTitle>Confirm Details & Amount</DialogTitle>
-                    <DialogDescription>Verify the account name and enter the amount you wish to withdraw.</DialogDescription>
+                    <DialogTitle>Confirm Details & Enter PIN</DialogTitle>
+                    <DialogDescription>Please double-check the details below before confirming.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
-                    <Alert variant="default" className="border-green-300 bg-green-50">
-                        <ShieldCheck className="h-4 w-4 text-green-700" />
-                        <AlertTitle className="text-green-800">Account Verified</AlertTitle>
-                        <AlertDescription className="text-green-700">
-                           <p>Bank: {bankName}</p>
-                           <p>Account Number: {accountNumber}</p>
-                           <p className="font-bold">Account Name: {verifiedAccountName}</p>
+                    <Alert variant="default">
+                        <ShieldCheck className="h-4 w-4" />
+                        <AlertTitle>Confirm Withdrawal Details</AlertTitle>
+                        <AlertDescription>
+                           <p><strong>Bank:</strong> {bankName}</p>
+                           <p><strong>Account Number:</strong> {accountNumber}</p>
+                           <p><strong>Account Name:</strong> {accountName}</p>
+                           <p className="font-bold text-lg mt-2">Amount: ₦{parseFloat(amount).toLocaleString()}</p>
                         </AlertDescription>
                     </Alert>
-                    <div className="space-y-2">
-                        <Label htmlFor="amount">Amount (₦)</Label>
-                        <Input id="amount" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} min="1000" />
-                        <p className='text-xs text-muted-foreground'>Minimum withdrawal: ₦1,000</p>
-                    </div>
-                     <div className="space-y-2">
+                    <Button variant="link" size="sm" className="p-0 h-auto" onClick={() => setStep(1)}>
+                        <Edit2 className="mr-2 h-3 w-3" />
+                        Edit Details
+                    </Button>
+                     <div className="space-y-2 pt-4">
                         <Label htmlFor="pin">Your 4-Digit PIN</Label>
                         <Input id="pin" type="password" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••" />
                     </div>
@@ -364,7 +331,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
                     <Button variant="outline" onClick={() => setStep(1)}>Back</Button>
                     <Button onClick={handleRequestWithdrawal} disabled={isLoading}>
                          {isLoading && <Loader2 className="animate-spin mr-2" />}
-                        Request Withdrawal
+                        Confirm Withdrawal
                     </Button>
                 </DialogFooter>
             </>
