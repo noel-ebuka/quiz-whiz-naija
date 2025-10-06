@@ -98,13 +98,14 @@ const comprehensiveBanks = [
     { code: "000023", name: "Chipper Cash", type: "FINTECH" },
     { code: "000024", name: "Piggyvest", type: "FINTECH" },
     { code: "50931", name: "Sparkle", type: "FINTECH" },
+    { code: "090175", name: "VFD Microfinance Bank", type: "MICROFINANCE" }, // Also known as VBank
+
 
     // Microfinance Banks
     { code: "50013", name: "Accion Microfinance Bank", type: "MICROFINANCE" },
     { code: "50022", name: "Baobab Microfinance Bank", type: "MICROFINANCE" },
     { code: "50026", name: "Lapo Microfinance Bank", type: "MICROFINANCE" },
     { code: "50036", name: "Renmoney Microfinance Bank", type: "MICROFINANCE" },
-    { code: "50162", name: "VFD Microfinance Bank", type: "MICROFINANCE" },
 
     // Payment Service Banks (PSB)
     { code: "120001", name: "9PSB", type: "PSB" },
