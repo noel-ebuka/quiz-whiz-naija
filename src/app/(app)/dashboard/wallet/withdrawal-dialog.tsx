@@ -58,15 +58,19 @@ async function verifyBankAccount(accountNumber: string, bankCode: string): Promi
             }
         });
 
+        const data = await response.json();
+
         if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.error || `API error: ${response.statusText}`);
+            throw new Error(data.error || `API error: ${response.statusText}`);
         }
 
-        const data = await response.json();
         if (data.account_name) {
             return { accountName: data.account_name };
         } else {
+             // Check if the API returned a specific error message
+            if (data.error) {
+                throw new Error(data.error);
+            }
             throw new Error('Account name not found in API response.');
         }
     } catch (error: any) {
