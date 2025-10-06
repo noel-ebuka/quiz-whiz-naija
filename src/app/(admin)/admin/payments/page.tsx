@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { allUsers, userTransactions, pendingTransactions, saveData, loadData, type Transaction } from '@/lib/data-manager';
+import { allUsers, userTransactions, pendingTransactions, saveData, loadData, type Transaction, userNotifications } from '@/lib/data-manager';
 import { CheckCircle, XCircle, MessageSquare, Copy } from 'lucide-react';
 import {
   AlertDialog,
@@ -24,6 +24,7 @@ import { Label } from '@/components/ui/label';
 import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format } from 'date-fns';
+import { Textarea } from '@/components/ui/textarea';
 
 
 export default function AdminPaymentsPage() {
@@ -80,7 +81,7 @@ export default function AdminPaymentsPage() {
     });
   };
   
-  const handleWithdrawalAction = (txId: string, action: 'approve' | 'reject') => {
+  const handleWithdrawalAction = (txId: string, action: 'approve' | 'reject', reason?: string) => {
     const txAdminIndex = pendingTransactions.findIndex(t => t.id === txId);
     if (txAdminIndex === -1) return;
     
@@ -88,10 +89,6 @@ export default function AdminPaymentsPage() {
     const txUserIndex = userTransactions.findIndex(t => t.id === txId);
 
     if (action === 'approve') {
-        // In a real app, you would not deduct balance here.
-        // You would mark as 'PROCESSED' and the user's balance would already be deducted
-        // upon request, or you'd have a separate mechanism.
-        // For this prototype, we'll assume the withdrawal amount hasn't been deducted yet.
         const userIndex = allUsers.findIndex(u => u.id === tx.userId);
         if (userIndex > -1) {
             allUsers[userIndex].balance += tx.amount; // amount is negative, so this subtracts
@@ -101,12 +98,29 @@ export default function AdminPaymentsPage() {
             userTransactions[txUserIndex].status = 'COMPLETED';
             userTransactions[txUserIndex].processedAt = new Date().toISOString();
         }
+        userNotifications.unshift({
+            id: `notif-withdraw-approve-${tx.id}`,
+            userId: tx.userId,
+            title: 'Withdrawal Approved',
+            message: `Your withdrawal request for ₦${Math.abs(tx.amount).toLocaleString()} has been approved and processed.`,
+            read: false,
+            createdAt: new Date().toISOString(),
+        });
+
     } else { // Reject
         if (txUserIndex > -1) {
-            // If rejected, we don't need to do anything to the balance since it wasn't touched.
             userTransactions[txUserIndex].status = 'REJECTED';
             userTransactions[txUserIndex].processedAt = new Date().toISOString();
+            userTransactions[txUserIndex].adminNotes = reason || 'No reason provided.';
         }
+        userNotifications.unshift({
+            id: `notif-withdraw-reject-${tx.id}`,
+            userId: tx.userId,
+            title: 'Withdrawal Rejected',
+            message: `Your withdrawal for ₦${Math.abs(tx.amount).toLocaleString()} was rejected. Reason: ${reason || 'No reason provided.'}`,
+            read: false,
+            createdAt: new Date().toISOString(),
+        });
     }
 
     pendingTransactions.splice(txAdminIndex, 1);
@@ -151,6 +165,42 @@ export default function AdminPaymentsPage() {
     );
   }
   
+  const RejectWithdrawalDialog = ({ tx, onReject }: { tx: Transaction, onReject: (txId: string, action: 'reject', reason?: string) => void }) => {
+      const [reason, setReason] = useState('');
+      
+      return (
+         <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <Button variant="ghost" size="icon" className="text-red-600 hover:text-red-700">
+                    <XCircle className="h-5 w-5" />
+                    <span className="sr-only">Reject</span>
+                </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Are you sure you want to reject?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                    This will reject the withdrawal request for ₦{Math.abs(tx.amount).toLocaleString()} for {tx.username}.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <div className="py-4 space-y-2">
+                    <Label htmlFor="reject-reason">Reason for Rejection (Optional)</Label>
+                    <Textarea
+                        id="reject-reason"
+                        placeholder="e.g., Bank details do not match user name."
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                    />
+                </div>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => onReject(tx.id, 'reject', reason)} className='bg-destructive hover:bg-destructive/90'>Reject</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+      );
+  }
+
   const copyToClipboard = (text: string, type: string) => {
     navigator.clipboard.writeText(text);
     toast({ title: `${type} Copied`, description: 'Copied to clipboard.' });
@@ -289,26 +339,7 @@ export default function AdminPaymentsPage() {
                                         </AlertDialogContent>
                                     </AlertDialog>
 
-                                    <AlertDialog>
-                                        <AlertDialogTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="text-red-600 hover:text-red-700">
-                                            <XCircle className="h-5 w-5" />
-                                            <span className="sr-only">Reject</span>
-                                        </Button>
-                                        </AlertDialogTrigger>
-                                        <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                            <AlertDialogTitle>Are you sure you want to reject?</AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                            This will reject the withdrawal request for ₦{Math.abs(tx.amount).toLocaleString()} for {tx.username}. This action cannot be undone.
-                                            </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                            <AlertDialogAction onClick={() => handleWithdrawalAction(tx.id, 'reject')} className='bg-destructive hover:bg-destructive/90'>Reject</AlertDialogAction>
-                                        </AlertDialogFooter>
-                                        </AlertDialogContent>
-                                    </AlertDialog>
+                                    <RejectWithdrawalDialog tx={tx} onReject={handleWithdrawalAction} />
 
                                     <Link href={`/admin/messages/new?userId=${tx.userId}&subject=Regarding your withdrawal`}>
                                         <Button variant="ghost" size="icon">
