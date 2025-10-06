@@ -80,7 +80,9 @@ export type Transaction = {
     bankName: string;
     accountNumber: string;
     accountName: string;
-  }
+  };
+  senderId?: string;
+  receiverId?: string;
 };
 
 export type Participant = {

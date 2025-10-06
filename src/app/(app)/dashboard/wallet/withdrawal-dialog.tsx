@@ -15,69 +15,58 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { allUsers, pendingTransactions, userTransactions, saveData } from '@/lib/data-manager';
-import { Loader2, Banknote, ShieldCheck, CheckCircle, MinusCircle } from 'lucide-react';
+import { Loader2, ShieldCheck, CheckCircle, MinusCircle } from 'lucide-react';
 import { SecurityGenerators } from '@/lib/security';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { User, Transaction } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const nigerianBanks = [
-  { name: "Access Bank", code: "044" },
-  { name: "Citibank", code: "023" },
-  { name: "Ecobank Nigeria", code: "050" },
-  { name: "Fidelity Bank", code: "070" },
-  { name: "First Bank of Nigeria", code: "011" },
-  { name: "First City Monument Bank (FCMB)", code: "214" },
-  { name: "Guaranty Trust Bank (GTB)", code: "058" },
-  { name: "Keystone Bank", code: "082" },
-  { name: "Polaris Bank", code: "076" },
-  { name: "Stanbic IBTC Bank", code: "221" },
-  { name: "Standard Chartered Bank", code: "068" },
-  { name: "Sterling Bank", code: "232" },
-  { name: "Suntrust Bank", code: "100" },
-  { name: "Union Bank of Nigeria", code: "032" },
-  { name: "United Bank for Africa (UBA)", code: "033" },
-  { name: "Unity Bank", code: "215" },
-  { name: "Wema Bank", code: "035" },
-  { name: "Zenith Bank", code: "057" },
+    { name: "Access Bank", code: "044" },
+    { name: "Citibank", code: "023" },
+    { name: "Ecobank Nigeria", code: "050" },
+    { name: "Fidelity Bank", code: "070" },
+    { name: "First Bank of Nigeria", code: "011" },
+    { name: "First City Monument Bank (FCMB)", code: "214" },
+    { name: "Guaranty Trust Bank (GTB)", code: "058" },
+    { name: "Keystone Bank", code: "082" },
+    { name: "Kuda Bank", code: "50211" },
+    { name: "Opay", code: "999992" },
+    { name: "Palmpay", code: "999991" },
+    { name: "Polaris Bank", code: "076" },
+    { name: "Stanbic IBTC Bank", code: "221" },
+    { name: "Standard Chartered Bank", code: "068" },
+    { name: "Sterling Bank", code: "232" },
+    { name: "Suntrust Bank", code: "100" },
+    { name: "Union Bank of Nigeria", code: "032" },
+    { name: "United Bank for Africa (UBA)", code: "033" },
+    { name: "Unity Bank", code: "215" },
+    { name: "Wema Bank", code: "035" },
+    { name: "Zenith Bank", code: "057" },
 ];
 
 async function verifyBankAccount(accountNumber: string, bankCode: string): Promise<{ accountName: string }> {
-    console.log(`Verifying account ${accountNumber} with bank code ${bankCode}...`);
+    console.log(`Simulating verification for account ${accountNumber} with bank code ${bankCode}...`);
     
-    // IMPORTANT: Replace 'YOUR_BEARER_TOKEN' with your actual secret key,
-    // preferably by calling a secure backend endpoint instead of exposing it here.
-    const bearerToken = 'YOUR_BEARER_TOKEN'; 
+    // Simulate API call delay
+    await new Promise(resolve => setTimeout(resolve, 1000));
 
-    const headers = new Headers({
-        'Authorization': `Bearer ${bearerToken}`,
-        'Content-Type': 'application/json'
-    });
+    // For prototyping, we'll return a mock successful response.
+    // This avoids the need for a real, secret API key in the frontend.
+    // In a real application, you would replace this with a secure backend call
+    // to the bank verification API.
     
-    // This API call will likely fail without a valid token.
-    // This is for demonstration of the structure.
-    const response = await fetch(`https://nubapi.com/api/verify?account_number=${accountNumber}&bank_code=${bankCode}`, {
-        method: 'GET',
-        headers: headers
-    });
+    // A simple mock logic to generate a plausible name.
+    const mockFirstName = "JOHN";
+    const mockLastName = "DOE";
 
-    if (!response.ok) {
-        // If the API returns a 401, it's an authentication error.
-        if (response.status === 401) {
-             console.error("API Authentication Failed: The provided Bearer Token is invalid or missing.");
-             throw new Error("Account verification service is currently unavailable. Please contact support.");
-        }
-        const errorData = await response.json().catch(() => ({ message: "An unknown verification error occurred." }));
-        throw new Error(errorData.message || `Bank verification failed with status: ${response.status}`);
-    }
+    return { accountName: `${mockFirstName} ${mockLastName}` };
+}
 
-    const data = await response.json();
-    
-    if (data && data.account_name) {
-        return { accountName: data.account_name };
-    } else {
-        throw new Error("Could not retrieve account name from the verification service.");
-    }
+interface WithdrawalDialogProps {
+  user: User;
+  onWithdrawalRequest: () => void;
+  children?: React.ReactNode;
 }
 
 
@@ -157,7 +146,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
             id: SecurityGenerators.generateTransactionId(),
             userId: user.id,
             username: user.username,
-            amount: numAmount,
+            amount: -numAmount, // Make amount negative for withdrawal
             type: 'Withdrawal',
             status: 'PENDING',
             createdAt: new Date().toISOString(),
@@ -201,7 +190,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
                             <SelectValue placeholder="Select a bank" />
                           </SelectTrigger>
                           <SelectContent>
-                            {nigerianBanks.map(bank => (
+                            {nigerianBanks.sort((a,b) => a.name.localeCompare(b.name)).map(bank => (
                               <SelectItem key={bank.code} value={bank.code}>{bank.name}</SelectItem>
                             ))}
                           </SelectContent>

@@ -85,21 +85,25 @@ export default function AdminPaymentsPage() {
     if (txAdminIndex === -1) return;
     
     const tx = pendingTransactions[txAdminIndex];
-    
     const txUserIndex = userTransactions.findIndex(t => t.id === txId);
 
     if (action === 'approve') {
+        // In a real app, you would not deduct balance here.
+        // You would mark as 'PROCESSED' and the user's balance would already be deducted
+        // upon request, or you'd have a separate mechanism.
+        // For this prototype, we'll assume the withdrawal amount hasn't been deducted yet.
         const userIndex = allUsers.findIndex(u => u.id === tx.userId);
         if (userIndex > -1) {
-            allUsers[userIndex].balance -= tx.amount;
+            allUsers[userIndex].balance += tx.amount; // amount is negative, so this subtracts
         }
-
-        if(txUserIndex > -1) {
+        
+        if (txUserIndex > -1) {
             userTransactions[txUserIndex].status = 'COMPLETED';
             userTransactions[txUserIndex].processedAt = new Date().toISOString();
         }
     } else { // Reject
         if (txUserIndex > -1) {
+            // If rejected, we don't need to do anything to the balance since it wasn't touched.
             userTransactions[txUserIndex].status = 'REJECTED';
             userTransactions[txUserIndex].processedAt = new Date().toISOString();
         }
@@ -111,7 +115,7 @@ export default function AdminPaymentsPage() {
 
     toast({
       title: `Withdrawal ${action === 'approve' ? 'Approved' : 'Rejected'}`,
-      description: `The withdrawal request from ${tx.username} for ₦${tx.amount.toLocaleString()} has been ${action === 'approve' ? 'processed' : 'rejected'}.`,
+      description: `The withdrawal request from ${tx.username} for ₦${Math.abs(tx.amount).toLocaleString()} has been ${action === 'approve' ? 'processed' : 'rejected'}.`,
     });
   };
 
@@ -257,8 +261,8 @@ export default function AdminPaymentsPage() {
                                 </TableCell>
                                 <TableCell>
                                      <div className='flex items-center gap-1'>
-                                        <span>{tx.amount.toLocaleString()}</span>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => copyToClipboard(tx.amount.toString(), 'Amount')}>
+                                        <span>{Math.abs(tx.amount).toLocaleString()}</span>
+                                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => copyToClipboard(Math.abs(tx.amount).toString(), 'Amount')}>
                                             <Copy className="h-3 w-3"/>
                                         </Button>
                                     </div>
@@ -275,7 +279,7 @@ export default function AdminPaymentsPage() {
                                             <AlertDialogHeader>
                                                 <AlertDialogTitle>Confirm Withdrawal?</AlertDialogTitle>
                                                 <AlertDialogDescription>
-                                                    Approving this will mark the request as complete and deduct the funds from the user's balance. Ensure you have made the bank transfer before confirming. This cannot be undone.
+                                                    Approving this will mark the request as complete. Ensure you have made the bank transfer before confirming. This cannot be undone.
                                                 </AlertDialogDescription>
                                             </AlertDialogHeader>
                                             <AlertDialogFooter>
@@ -296,7 +300,7 @@ export default function AdminPaymentsPage() {
                                         <AlertDialogHeader>
                                             <AlertDialogTitle>Are you sure you want to reject?</AlertDialogTitle>
                                             <AlertDialogDescription>
-                                            This will reject the withdrawal request for ₦{tx.amount.toLocaleString()} for {tx.username}. This action cannot be undone.
+                                            This will reject the withdrawal request for ₦{Math.abs(tx.amount).toLocaleString()} for {tx.username}. This action cannot be undone.
                                             </AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>

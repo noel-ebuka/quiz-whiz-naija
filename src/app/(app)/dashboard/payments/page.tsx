@@ -10,8 +10,7 @@ import { DepositDialog } from '../wallet/deposit-dialog';
 import { useEffect, useState, useMemo } from 'react';
 import type { User } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import { ArrowDown, ArrowUp, PlusCircle, MinusCircle, ArrowRightLeft } from 'lucide-react';
-import Link from 'next/link';
+import { ArrowDown, ArrowUp, PlusCircle, MinusCircle } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { WithdrawalDialog } from '../wallet/withdrawal-dialog';
 
