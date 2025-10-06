@@ -22,32 +22,34 @@ import type { User, Transaction } from '@/lib/types';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 
-// This function now calls our internal API route instead of the external one.
-async function verifyBankAccount(accountNumber: string, bankCode: string): Promise<{ accountName: string }> {
+type VerificationResult = 
+    | { success: true; accountName: string }
+    | { success: false; errorMessage: string };
+
+async function verifyBankAccount(accountNumber: string, bankCode: string): Promise<VerificationResult> {
     const apiUrl = `/api/verify-bank?account_number=${accountNumber}&bank_code=${bankCode}`;
     
-    const response = await fetch(apiUrl, {
-        method: 'GET',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-    });
+    try {
+        const response = await fetch(apiUrl, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+        });
 
-    if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ message: 'An unknown error occurred during verification.' }));
-        throw new Error(errorData.message || `Verification failed with status: ${response.status}`);
-    }
+        const data = await response.json();
 
-    const data = await response.json();
-    
-    if (data && data.account_name) {
-        return { accountName: data.account_name };
-    } else if (data && data.message) {
-        // The API successfully returned a specific error message (e.g., "Account not found")
-        throw new Error(data.message);
-    } else {
-        // The API call was successful but the response format was unexpected
-        throw new Error('Could not retrieve account name. Please check the details and try again.');
+        if (!response.ok) {
+            return { success: false, errorMessage: data.message || `Verification failed with status: ${response.status}` };
+        }
+        
+        if (data && data.account_name) {
+            return { success: true, accountName: data.account_name };
+        } else {
+            return { success: false, errorMessage: data.message || 'Account name not found in API response.' };
+        }
+    } catch (error: any) {
+         return { success: false, errorMessage: 'Could not connect to the verification service. Please try again later.' };
     }
 }
 
@@ -172,15 +174,16 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
     }
 
     setIsLoading(true);
-    try {
-        const { accountName } = await verifyBankAccount(accountNumber, bankCode);
-        setVerifiedAccountName(accountName);
+    const result = await verifyBankAccount(accountNumber, bankCode);
+    
+    if (result.success) {
+        setVerifiedAccountName(result.accountName);
         setStep(2);
-    } catch (error: any) {
+    } else {
         toast({
             variant: 'destructive',
             title: 'Verification Failed',
-            description: error.message || 'An unknown error occurred. Please check the details and try again.'
+            description: result.errorMessage
         });
     }
     setIsLoading(false);
