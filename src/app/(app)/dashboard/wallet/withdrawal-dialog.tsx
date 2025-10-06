@@ -22,20 +22,41 @@ import type { User, Transaction } from '@/lib/types';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 
-// This is a mock function to simulate the API call and ensure the flow works.
-// It replaces the live API call which was causing "Verification Failed" errors.
+// Live API verification function
 async function verifyBankAccount(accountNumber: string, bankCode: string): Promise<{ accountName: string, bankName: string }> {
-    console.log('⚠️ USING TEMPORARY VERIFICATION - FIX API ASAP');
-    
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    // Return simulated successful response
-    const selectedBank = comprehensiveBanks.find(b => b.code === bankCode);
-    return {
-        accountName: 'TEMPORARY VERIFIED NAME',
-        bankName: selectedBank?.name || 'TEST BANK',
-    };
+    const apiKey = 'mnGcTv4ZAE0RPgFFCDJknqkvKv0l1AS2Kk0qmcKj86935992';
+    const url = `https://nubapi.com/api/verify?account_number=${accountNumber}&bank_code=${bankCode}`;
+
+    try {
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${apiKey}`,
+                'Content-Type': 'application/json',
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            // If the API returns a server-side error message
+            throw new Error(data.message || `API error: ${response.statusText}`);
+        }
+
+        if (data.account_name) {
+            const selectedBank = comprehensiveBanks.find(b => b.code === bankCode);
+            return {
+                accountName: data.account_name,
+                bankName: data.Bank_name || selectedBank?.name || 'Unknown Bank',
+            };
+        } else {
+            // Handle cases where the API returns a 200 OK but no account name (e.g., invalid account)
+            throw new Error(data.error || 'Verification failed. Please check account details.');
+        }
+    } catch (error: any) {
+        console.error("Bank verification failed:", error);
+        throw new Error(error.message || 'An unknown error occurred during verification.');
+    }
 }
 
 
@@ -67,40 +88,34 @@ const comprehensiveBanks = [
     { code: "057", name: "Zenith Bank", type: "COMMERCIAL" },
 
     // Major Fintechs & Digital Banks
-    { code: "51226", name: "Kuda Bank", type: "FINTECH" },
-    { code: "315", name: "Moniepoint", type: "FINTECH" },
-    { code: "999992", name: "OPay", type: "FINTECH" },
-    { code: "999991", name: "Palmpay", type: "FINTECH" },
-    { code: "565", name: "Carbon", type: "FINTECH" },
-    { code: "50320", name: "FairMoney", type: "FINTECH" },
-    { code: "090175", name: "Branch", type: "FINTECH" },
-    { code: "313", name: "Paga", type: "FINTECH" },
-    { code: "090267", name: "Chipper Cash", type: "FINTECH" },
-    { code: "212", name: "Piggyvest", type: "FINTECH" },
-    { code: "509", name: "VBank", type: "FINTECH" },
-    { code: "50211", name: "Kuda Microfinance Bank", type: "FINTECH" },
+    { code: "000015", name: "Kuda Bank", type: "FINTECH" },
+    { code: "000016", name: "Moniepoint", type: "FINTECH" },
+    { code: "000017", name: "OPay", type: "FINTECH" },
+    { code: "000018", name: "Palmpay", type: "FINTECH" },
+    { code: "000019", name: "Carbon", type: "FINTECH" },
+    { code: "000020", name: "FairMoney", type: "FINTECH" },
+    { code: "000021", name: "Branch", type: "FINTECH" },
+    { code: "000022", name: "Paga", type: "FINTECH" },
+    { code: "000023", name: "Chipper Cash", type: "FINTECH" },
+    { code: "000024", name: "Piggyvest", type: "FINTECH" },
     { code: "50931", name: "Sparkle", type: "FINTECH" },
-    { code: "50201", name: "Eyowo", type: "FINTECH" },
-    { code: "50550", name: "Mintyn Bank", type: "FINTECH" },
 
     // Microfinance Banks
     { code: "50013", name: "Accion Microfinance Bank", type: "MICROFINANCE" },
     { code: "50022", name: "Baobab Microfinance Bank", type: "MICROFINANCE" },
     { code: "50026", name: "Lapo Microfinance Bank", type: "MICROFINANCE" },
     { code: "50036", name: "Renmoney Microfinance Bank", type: "MICROFINANCE" },
-    { code: "50057", name: "AB Microfinance Bank", type: "MICROFINANCE" },
-    { code: "090391", name: "VFD Microfinance Bank", type: "MICROFINANCE" },
+    { code: "50162", name: "VFD Microfinance Bank", type: "MICROFINANCE" },
 
     // Payment Service Banks (PSB)
     { code: "120001", name: "9PSB", type: "PSB" },
     { code: "120002", name: "MoneyMaster PSB", type: "PSB" },
     { code: "120003", name: "Hope PSB", type: "PSB" },
-    { code: "120004", name: "Smartcash PSB", type: "PSB" },
 ];
 
 const popularBankCodes = [
-    "044", "058", "033", "035", "057", // Commercial
-    "51226", "315", "999992", "999991" // Kuda, Moniepoint, Opay, Palmpay
+    "044", "058", "033", "035", "057", "011", // Commercial
+    "000015", "000016", "000017", "000018" // Kuda, Moniepoint, Opay, Palmpay
 ];
 
 
