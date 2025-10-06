@@ -76,6 +76,11 @@ export type Transaction = {
   type: 'Deposit' | 'Withdrawal' | 'Entry Fee' | 'Late Entry Fee' | 'Retake Fee' | 'Winnings' | 'P2P Transfer';
   username?: string;
   description?: string;
+  withdrawalDetails?: {
+    bankName: string;
+    accountNumber: string;
+    accountName: string;
+  }
 };
 
 export type Participant = {

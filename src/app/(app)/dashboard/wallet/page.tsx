@@ -12,7 +12,7 @@ import type { User } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { isAfter } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { Trash2, RefreshCw, Eye, ArrowUpRight, Wallet, ArrowDownLeft, Copy, Check } from 'lucide-react';
+import { Trash2, RefreshCw, Eye, ArrowUpRight, Wallet, ArrowDownLeft, Copy, Check, MinusCircle } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +25,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { SendMoneyDialog } from './send-money-dialog';
+import { WithdrawalDialog } from './withdrawal-dialog';
 
 
 export default function WalletPage() {
@@ -147,12 +148,14 @@ export default function WalletPage() {
                     <span className="text-xs text-muted-foreground">Deposit</span>
                 </Button>
             </DepositDialog>
-            <Button variant="ghost" className="flex flex-col h-auto gap-2">
-                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Wallet className="text-primary"/>
-                </div>
-                <span className="text-xs text-muted-foreground">Withdraw</span>
-            </Button>
+             <WithdrawalDialog user={user} onWithdrawalRequest={updateData}>
+                <Button variant="ghost" className="flex flex-col h-auto gap-2">
+                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                        <Wallet className="text-primary"/>
+                    </div>
+                    <span className="text-xs text-muted-foreground">Withdraw</span>
+                </Button>
+             </WithdrawalDialog>
         </CardContent>
       </Card>
 
@@ -193,13 +196,16 @@ export default function WalletPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right space-x-2">
-                    {currentStatus === 'PENDING' && (
+                    {currentStatus === 'PENDING' && tx.type === 'Deposit' && (
                         <>
                            <DepositDialog user={user} onDepositSuccess={updateData} existingTransaction={tx}>
                                 <Button size="sm">Complete Payment</Button>
                            </DepositDialog>
                            <Button variant="outline" size="sm" onClick={() => handleAction(tx.id, 'cancel')}>Cancel</Button>
                         </>
+                    )}
+                     {currentStatus === 'PENDING' && tx.type === 'Withdrawal' && (
+                        <Button variant="destructive" size="sm" onClick={() => handleAction(tx.id, 'cancel')}>Cancel</Button>
                     )}
                     {currentStatus === 'EXPIRED' && (
                          <>
