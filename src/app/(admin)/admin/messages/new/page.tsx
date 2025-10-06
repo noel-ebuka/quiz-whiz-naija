@@ -59,11 +59,12 @@ export default function NewMessagePage() {
 
     const recipients = sendToAll ? allUsers.filter(u => !u.isAdmin) : selectedUsers;
     const recipientNames = sendToAll ? 'all users' : recipients.map(u => u.username).join(', ');
+    const timestamp = Date.now();
 
-    recipients.forEach(user => {
+    recipients.forEach((user, index) => {
         const uniqueIdPart = Math.random().toString(36).substring(2, 9);
         const newMessage = {
-            id: `msg-${Date.now()}-${user.id}-${uniqueIdPart}`,
+            id: `msg-${timestamp}-${user.id}-${uniqueIdPart}-${index}`,
             userId: user.id,
             username: user.username,
             userAvatar: `https://avatar.vercel.sh/${user.username}.png`,
@@ -76,7 +77,7 @@ export default function NewMessagePage() {
         userMessages.unshift(newMessage);
 
         const newNotification = {
-            id: `notif-${Date.now()}-${user.id}-${uniqueIdPart}`,
+            id: `notif-${timestamp}-${user.id}-${uniqueIdPart}-${index}`,
             userId: user.id,
             title: `New message from Admin: ${subject}`,
             message: message.substring(0, 100) + (message.length > 100 ? '...' : ''),
