@@ -71,7 +71,8 @@ async function verifyBankAccount(accountNumber: string, bankCode: string): Promi
             if (data.error) {
                 throw new Error(data.error);
             }
-            throw new Error('Account name not found in API response.');
+             // If response is OK but no account name, it's likely an invalid account
+            throw new Error('Invalid account number or bank. Please check and try again.');
         }
     } catch (error: any) {
         console.error("Bank verification failed:", error);
