@@ -1,6 +1,6 @@
 
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -15,35 +15,72 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { allUsers, pendingTransactions, userTransactions, saveData } from '@/lib/data-manager';
-import { Loader2, ShieldCheck, CheckCircle, MinusCircle } from 'lucide-react';
+import { Loader2, ShieldCheck, CheckCircle, MinusCircle, Search } from 'lucide-react';
 import { SecurityGenerators } from '@/lib/security';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { User, Transaction } from '@/lib/types';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { cn } from '@/lib/utils';
 
-const nigerianBanks = [
-    { name: "Access Bank", code: "044" },
-    { name: "Citibank", code: "023" },
-    { name: "Ecobank Nigeria", code: "050" },
-    { name: "Fidelity Bank", code: "070" },
-    { name: "First Bank of Nigeria", code: "011" },
-    { name: "First City Monument Bank (FCMB)", code: "214" },
-    { name: "Guaranty Trust Bank (GTB)", code: "058" },
-    { name: "Keystone Bank", code: "082" },
-    { name: "Kuda Bank", code: "50211" },
-    { name: "Opay", code: "999992" },
-    { name: "Palmpay", code: "999991" },
-    { name: "Polaris Bank", code: "076" },
-    { name: "Stanbic IBTC Bank", code: "221" },
-    { name: "Standard Chartered Bank", code: "068" },
-    { name: "Sterling Bank", code: "232" },
-    { name: "Suntrust Bank", code: "100" },
-    { name: "Union Bank of Nigeria", code: "032" },
-    { name: "United Bank for Africa (UBA)", code: "033" },
-    { name: "Unity Bank", code: "215" },
-    { name: "Wema Bank", code: "035" },
-    { name: "Zenith Bank", code: "057" },
+// Comprehensive bank list from your provided code
+const comprehensiveBanks = [
+    { code: "044", name: "Access Bank", type: "COMMERCIAL" },
+    { code: "063", name: "Access Bank (Diamond)", type: "COMMERCIAL" },
+    { code: "035A", name: "ALAT by WEMA", type: "DIGITAL" },
+    { code: "401", name: "ASO Savings and Loans", type: "MICROFINANCE" },
+    { code: "023", name: "Citibank Nigeria", type: "COMMERCIAL" },
+    { code: "050", name: "Ecobank Nigeria", type: "COMMERCIAL" },
+    { code: "070", name: "Fidelity Bank", type: "COMMERCIAL" },
+    { code: "011", name: "First Bank of Nigeria", type: "COMMERCIAL" },
+    { code: "214", name: "First City Monument Bank", type: "COMMERCIAL" },
+    { code: "058", name: "Guaranty Trust Bank", type: "COMMERCIAL" },
+    { code: "030", name: "Heritage Bank", type: "COMMERCIAL" },
+    { code: "301", name: "Jaiz Bank", type: "COMMERCIAL" },
+    { code: "082", name: "Keystone Bank", type: "COMMERCIAL" },
+    { code: "076", name: "Polaris Bank", type: "COMMERCIAL" },
+    { code: "101", name: "Providus Bank", type: "COMMERCIAL" },
+    { code: "221", name: "Stanbic IBTC Bank", type: "COMMERCIAL" },
+    { code: "068", name: "Standard Chartered Bank", type: "COMMERCIAL" },
+    { code: "232", name: "Sterling Bank", type: "COMMERCIAL" },
+    { code: "100", name: "Suntrust Bank", type: "COMMERCIAL" },
+    { code: "032", name: "Union Bank of Nigeria", type: "COMMERCIAL" },
+    { code: "033", name: "United Bank For Africa", type: "COMMERCIAL" },
+    { code: "215", name: "Unity Bank", type: "COMMERCIAL" },
+    { code: "035", name: "Wema Bank", type: "COMMERCIAL" },
+    { code: "057", name: "Zenith Bank", type: "COMMERCIAL" },
+    { code: "51226", name: "Kuda Bank", type: "FINTECH" },
+    { code: "315", name: "Moniepoint", type: "FINTECH" },
+    { code: "999992", name: "OPay", type: "FINTECH" },
+    { code: "999991", name: "Palmpay", type: "FINTECH" },
+    { code: "565", name: "Carbon", type: "FINTECH" },
+    { code: "50320", name: "FairMoney", type: "FINTECH" },
+    { code: "090175", name: "Branch", type: "FINTECH" },
+    { code: "313", name: "Paga", type: "FINTECH" },
+    { code: "090267", name: "Chipper Cash", type: "FINTECH" },
+    { code: "212", name: "Piggyvest", type: "FINTECH" },
+    { code: "509", name: "VBank", type: "FINTECH" },
+    { code: "50211", name: "Kuda Microfinance Bank", type: "FINTECH" },
+    { code: "50931", name: "Sparkle", type: "FINTECH" },
+    { code: "50201", name: "Eyowo", type: "FINTECH" },
+    { code: "50550", name: "Mintyn Bank", type: "FINTECH" },
+    { code: "50013", name: "Accion Microfinance Bank", type: "MICROFINANCE" },
+    { code: "090115", name: "Baobab Microfinance Bank", type: "MICROFINANCE" },
+    { code: "090177", name: "Lapo Microfinance Bank", type: "MICROFINANCE" },
+    { code: "070010", name: "Renmoney Microfinance Bank", type: "MICROFINANCE" },
+    { code: "090114", name: "AB Microfinance Bank", type: "MICROFINANCE" },
+    { code: "090391", name: "VFD Microfinance Bank", type: "MICROFINANCE" },
+    { code: "120001", name: "9PSB", type: "PSB" },
+    { code: "120002", name: "MoneyMaster PSB", type: "PSB" },
+    { code: "120003", name: "Hope PSB", type: "PSB" },
+    { code: "120004", name: "Smartcash PSB", type: "PSB" },
 ];
+
+const popularBankCodes = [
+    "044", "058", "033", "035", "057", // Commercial
+    "51226", "315", "999992", "999991" // Kuda, Moniepoint, Opay, Palmpay
+];
+const popularBanks = comprehensiveBanks.filter(b => popularBankCodes.includes(b.code));
+
 
 async function verifyBankAccount(accountNumber: string, bankCode: string): Promise<{ accountName: string }> {
     const apiKey = "mnGcTv4ZAE0RPgFFCDJknqkvKv0l1AS2Kk0qmcKj86935992";
@@ -67,12 +104,8 @@ async function verifyBankAccount(accountNumber: string, bankCode: string): Promi
         if (data.account_name) {
             return { accountName: data.account_name };
         } else {
-             // Check if the API returned a specific error message
-            if (data.error) {
-                throw new Error(data.error);
-            }
              // If response is OK but no account name, it's likely an invalid account
-            throw new Error('Invalid account number or bank. Please check and try again.');
+            throw new Error(data.message || 'Invalid account number or bank. Please check and try again.');
         }
     } catch (error: any) {
         console.error("Bank verification failed:", error);
@@ -80,12 +113,20 @@ async function verifyBankAccount(accountNumber: string, bankCode: string): Promi
     }
 }
 
+
 interface WithdrawalDialogProps {
   user: User;
   onWithdrawalRequest: () => void;
   children?: React.ReactNode;
 }
 
+const bankCategories = [
+    { value: 'POPULAR', label: 'Popular', icon: '⭐' },
+    { value: 'ALL', label: 'All Banks', icon: '🏦' },
+    { value: 'COMMERCIAL', label: 'Commercial', icon: '💼' },
+    { value: 'FINTECH', label: 'Fintech', icon: '📱' },
+    { value: 'MICROFINANCE', label: 'Microfinance', icon: '💰' },
+];
 
 export function WithdrawalDialog({ user, onWithdrawalRequest, children }: WithdrawalDialogProps) {
   const [open, setOpen] = useState(false);
@@ -93,23 +134,33 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
-  // Step 1 state
   const [bankCode, setBankCode] = useState('');
+  const [bankName, setBankName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [verifiedAccountName, setVerifiedAccountName] = useState('');
   
-  // Step 2 state
   const [amount, setAmount] = useState('1000');
   const [pin, setPin] = useState('');
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('POPULAR');
   
   const resetState = () => {
     setStep(1);
     setIsLoading(false);
     setBankCode('');
+    setBankName('');
     setAccountNumber('');
     setVerifiedAccountName('');
     setAmount('1000');
     setPin('');
+    setSearchTerm('');
+    setSelectedCategory('POPULAR');
+  };
+
+  const handleBankSelect = (bank: { code: string, name: string }) => {
+    setBankCode(bank.code);
+    setBankName(bank.name);
   };
 
   const handleVerifyAccount = async () => {
@@ -158,17 +209,16 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
     }
 
     setTimeout(() => {
-        const bank = nigerianBanks.find(b => b.code === bankCode);
         const newWithdrawalRequest: Transaction = {
             id: SecurityGenerators.generateTransactionId(),
             userId: user.id,
             username: user.username,
-            amount: -numAmount, // Make amount negative for withdrawal
+            amount: -numAmount, 
             type: 'Withdrawal',
             status: 'PENDING',
             createdAt: new Date().toISOString(),
             withdrawalDetails: {
-                bankName: bank ? bank.name : 'Unknown Bank',
+                bankName: bankName,
                 accountNumber,
                 accountName: verifiedAccountName,
             }
@@ -184,36 +234,84 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
     }, 1000);
   };
 
-  const trigger = children ? <div onClick={() => setOpen(true)} className="inline-block">{children}</div> : <Button><MinusCircle className="mr-2 h-4 w-4" />Request Withdrawal</Button>;
+  const filteredBanks = comprehensiveBanks
+    .filter(bank => {
+        let categoryMatch = true;
+        if (selectedCategory === 'POPULAR') {
+            categoryMatch = popularBankCodes.includes(bank.code);
+        } else if (selectedCategory !== 'ALL') {
+            categoryMatch = bank.type === selectedCategory;
+        }
 
+        const searchMatch = searchTerm.length > 0 
+            ? bank.name.toLowerCase().includes(searchTerm.toLowerCase())
+            : true;
+
+        return categoryMatch && searchMatch;
+    })
+    .sort((a,b) => a.name.localeCompare(b.name));
+
+  const trigger = children ? <div onClick={() => setOpen(true)} className="inline-block">{children}</div> : <Button><MinusCircle className="mr-2 h-4 w-4" />Request Withdrawal</Button>;
 
   return (
     <Dialog open={open} onOpenChange={(o) => {setOpen(o); if(!o) resetState()}}>
       <DialogTrigger asChild>
         {trigger}
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="sm:max-w-lg">
         {step === 1 && (
             <>
                 <DialogHeader>
                     <DialogTitle>Request Withdrawal</DialogTitle>
-                    <DialogDescription>Enter your bank details to start the withdrawal process.</DialogDescription>
+                    <DialogDescription>Select your bank and enter account details to start.</DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="bankName">Bank Name</Label>
-                        <Select onValueChange={setBankCode} value={bankCode}>
-                          <SelectTrigger id="bankName">
-                            <SelectValue placeholder="Select a bank" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {nigerianBanks.sort((a,b) => a.name.localeCompare(b.name)).map(bank => (
-                              <SelectItem key={bank.code} value={bank.code}>{bank.name}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                    <div className="flex overflow-x-auto space-x-2 pb-2 -mx-6 px-6">
+                        {bankCategories.map(category => (
+                            <Button
+                                key={category.value}
+                                onClick={() => setSelectedCategory(category.value)}
+                                variant={selectedCategory === category.value ? 'default' : 'outline'}
+                                size="sm"
+                                className="h-auto py-1 px-3 whitespace-nowrap"
+                            >
+                                <span className="mr-2">{category.icon}</span>
+                                <span>{category.label}</span>
+                            </Button>
+                        ))}
                     </div>
-                     <div className="space-y-2">
+                    <div className="relative">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input 
+                            placeholder="Search for your bank..." 
+                            className="pl-8"
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                        />
+                    </div>
+                    <ScrollArea className="h-60 rounded-md border p-2">
+                        {filteredBanks.length > 0 ? (
+                             filteredBanks.map(bank => (
+                                <button
+                                    key={bank.code}
+                                    onClick={() => handleBankSelect(bank)}
+                                    className={cn("w-full text-left p-2 rounded-md text-sm hover:bg-accent", bankCode === bank.code && "bg-accent font-semibold")}
+                                >
+                                    {bank.name}
+                                </button>
+                            ))
+                        ) : (
+                            <div className="text-center text-sm text-muted-foreground p-4">No banks found.</div>
+                        )}
+                    </ScrollArea>
+                    
+                    {bankName && (
+                        <Alert variant="default" className="border-green-300 bg-green-50 text-green-800">
+                           <AlertDescription>Selected Bank: <span className="font-semibold">{bankName}</span></AlertDescription>
+                        </Alert>
+                    )}
+
+                    <div className="space-y-2">
                         <Label htmlFor="accountNumber">Account Number (10 digits)</Label>
                         <Input id="accountNumber" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} maxLength={10} placeholder="0123456789" />
                     </div>
@@ -238,7 +336,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
                         <ShieldCheck className="h-4 w-4 text-green-700" />
                         <AlertTitle className="text-green-800">Account Verified</AlertTitle>
                         <AlertDescription className="text-green-700">
-                           <p>Bank: {nigerianBanks.find(b => b.code === bankCode)?.name}</p>
+                           <p>Bank: {bankName}</p>
                            <p>Account Number: {accountNumber}</p>
                            <p className="font-bold">Account Name: {verifiedAccountName}</p>
                         </AlertDescription>
@@ -283,3 +381,4 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
     </Dialog>
   );
 }
+
