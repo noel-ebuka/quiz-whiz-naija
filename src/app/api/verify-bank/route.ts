@@ -1,8 +1,10 @@
 
 import { NextResponse } from 'next/server';
 
-const apiKey = 'mnGcTv4ZAE0RPgFFCDJknqkvKv0l1AS2Kk0qmcKj86935992';
-const nubanApiUrl = 'https://nubapi.com/api/verify';
+// New RapidAPI details
+const rapidApiKey = '8adaf13aaamsh75a590349835580p115927jsn99cd149ffd33';
+const rapidApiHost = 'nigeria-bank-account-validation.p.rapidapi.com';
+const rapidApiUrl = 'https://nigeria-bank-account-validation.p.rapidapi.com/';
 
 export async function GET(request: Request) {
   try {
@@ -14,25 +16,30 @@ export async function GET(request: Request) {
       return NextResponse.json({ message: 'Account number and bank code are required' }, { status: 400 });
     }
 
-    const apiUrl = `${nubanApiUrl}?account_number=${accountNumber}&bank_code=${bankCode}`;
+    const apiUrl = `${rapidApiUrl}?account_number=${accountNumber}&bank_code=${bankCode}`;
 
     const apiResponse = await fetch(apiUrl, {
       method: 'GET',
       headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'User-Agent': 'QuizWhizNaija/1.0'
+        'x-rapidapi-key': rapidApiKey,
+        'x-rapidapi-host': rapidApiHost,
       },
     });
 
+    const data = await apiResponse.json();
+
     if (!apiResponse.ok) {
-       const errorData = await apiResponse.json().catch(() => ({ message: 'An unknown API error occurred' }));
-       return NextResponse.json({ message: errorData.message || `API Error: ${apiResponse.statusText}` }, { status: apiResponse.status });
+       return NextResponse.json({ message: data.message || `API Error: ${apiResponse.statusText}` }, { status: apiResponse.status });
     }
 
-    const data = await apiResponse.json();
-    
-    return NextResponse.json(data);
+    // Handle the structure of the new API response
+    if (data.status === 'success' && data.data && data.data.account_name) {
+      // Send back a success response compatible with the frontend
+      return NextResponse.json({ account_name: data.data.account_name });
+    } else {
+      // Send back a failure response compatible with the frontend
+      return NextResponse.json({ message: data.message || 'Verification failed.' }, { status: 400 });
+    }
 
   } catch (error: any) {
     console.error('Proxy verification error:', error);
