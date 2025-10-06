@@ -26,31 +26,28 @@ import { cn } from '@/lib/utils';
 async function verifyBankAccount(accountNumber: string, bankCode: string): Promise<{ accountName: string }> {
     const apiUrl = `/api/verify-bank?account_number=${accountNumber}&bank_code=${bankCode}`;
     
-    try {
-        const response = await fetch(apiUrl, {
-            method: 'GET',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-        });
+    const response = await fetch(apiUrl, {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+    });
 
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.message || `Verification failed with status: ${response.status}`);
-        }
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: 'An unknown error occurred during verification.' }));
+        throw new Error(errorData.message || `Verification failed with status: ${response.status}`);
+    }
 
-        const data = await response.json();
-        
-        if (data && data.account_name) {
-            return { accountName: data.account_name };
-        } else if (data && data.message) {
-            throw new Error(data.message);
-        } else {
-            throw new Error('Account name not found in API response.');
-        }
-    } catch (error: any) {
-        console.error("Bank verification failed:", error);
-        throw new Error(error.message || 'An unknown error occurred during verification.');
+    const data = await response.json();
+    
+    if (data && data.account_name) {
+        return { accountName: data.account_name };
+    } else if (data && data.message) {
+        // The API successfully returned a specific error message (e.g., "Account not found")
+        throw new Error(data.message);
+    } else {
+        // The API call was successful but the response format was unexpected
+        throw new Error('Could not retrieve account name. Please check the details and try again.');
     }
 }
 
@@ -180,7 +177,11 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
         setVerifiedAccountName(accountName);
         setStep(2);
     } catch (error: any) {
-        toast({ variant: 'destructive', title: 'Verification Failed', description: error.message || 'Could not verify account details.' });
+        toast({
+            variant: 'destructive',
+            title: 'Verification Failed',
+            description: error.message || 'An unknown error occurred. Please check the details and try again.'
+        });
     }
     setIsLoading(false);
   };
