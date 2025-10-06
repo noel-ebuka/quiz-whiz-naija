@@ -26,11 +26,19 @@ export async function GET(request: Request) {
       },
     });
 
-    const data = await apiResponse.json();
-
+    // First, check if the request was successful before trying to parse JSON
     if (!apiResponse.ok) {
-       return NextResponse.json({ message: data.message || `API Error: ${apiResponse.statusText}` }, { status: apiResponse.status });
+       const errorBody = await apiResponse.text();
+       // Try to parse error JSON, but fall back to text if it fails
+       try {
+         const errorJson = JSON.parse(errorBody);
+         return NextResponse.json({ message: errorJson.message || `API Error: ${apiResponse.statusText}` }, { status: apiResponse.status });
+       } catch {
+         return NextResponse.json({ message: `API Error: ${apiResponse.statusText}`, details: errorBody }, { status: apiResponse.status });
+       }
     }
+    
+    const data = await apiResponse.json();
 
     // Handle the structure of the new API response
     if (data.status === 'success' && data.data && data.data.account_name) {
