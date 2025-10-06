@@ -16,6 +16,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ message: 'Account number and bank code are required' }, { status: 400 });
     }
 
+    // Correctly construct the API URL without the extra slash
     const apiUrl = `${rapidApiUrl}?account_number=${accountNumber}&bank_code=${bankCode}`;
 
     const apiResponse = await fetch(apiUrl, {
