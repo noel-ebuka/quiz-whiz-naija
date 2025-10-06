@@ -22,40 +22,30 @@ import type { User, Transaction } from '@/lib/types';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 
-// Live API verification function
-async function verifyBankAccount(accountNumber: string, bankCode: string): Promise<{ accountName: string, bankName: string }> {
-    const apiKey = 'mnGcTv4ZAE0RPgFFCDJknqkvKv0l1AS2Kk0qmcKj86935992';
-    // Using a CORS proxy to bypass browser restrictions for the prototype.
-    const corsProxy = 'https://corsproxy.io/?';
-    const apiUrl = `${corsProxy}https://nubapi.com/api/verify?account_number=${accountNumber}&bank_code=${bankCode}`;
-
-    try {
-        const response = await fetch(apiUrl, {
-            method: 'GET',
-            headers: {
-                'Authorization': `Bearer ${apiKey}`,
-                'Content-Type': 'application/json',
-            }
-        });
-
-        const data = await response.json();
-
-        if (response.ok && data.account_name) {
-            const selectedBank = comprehensiveBanks.find(b => b.code === bankCode);
-            return {
-                accountName: data.account_name,
-                bankName: data.Bank_name || selectedBank?.name || 'Unknown Bank',
-            };
-        } else {
-             // If the API gives a specific error message, use it. Otherwise, use a default.
-            const errorMessage = data.message || data.Error || 'Verification failed. Please check the account details and try again.';
-            throw new Error(errorMessage);
-        }
-    } catch (error: any) {
-        console.error("Bank verification failed:", error);
-        // Pass the specific error message from the try block or a generic one.
-        throw new Error(error.message || 'An unknown error occurred during verification.');
+// Mock verification function to simulate a successful API call
+async function verifyBankAccount(accountNumber: string, bankCode: string, user: User): Promise<{ accountName: string, bankName: string }> {
+    console.log('⚠️ USING TEMPORARY MOCK VERIFICATION');
+    
+    // Simulate a 1-second network delay
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
+    // Check for a specific test case for failure
+    if (accountNumber === '0000000000') {
+        throw new Error('This is a test invalid account number.');
     }
+
+    // Generate a realistic but fake account name from the user's name or username
+    const nameParts = (user.name || user.username).split(' ');
+    const firstName = nameParts[0];
+    const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : 'User';
+    const accountName = `${lastName.toUpperCase()} ${firstName.toUpperCase()}`;
+
+    const selectedBank = comprehensiveBanks.find(b => b.code === bankCode);
+
+    return {
+        accountName,
+        bankName: selectedBank?.name || 'Unknown Bank',
+    };
 }
 
 
@@ -180,7 +170,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
 
     setIsLoading(true);
     try {
-        const { accountName } = await verifyBankAccount(accountNumber, bankCode);
+        const { accountName } = await verifyBankAccount(accountNumber, bankCode, user);
         setVerifiedAccountName(accountName);
         setStep(2);
     } catch (error: any) {
