@@ -10,8 +10,11 @@ import { DepositDialog } from '../wallet/deposit-dialog';
 import { useEffect, useState, useMemo } from 'react';
 import type { User } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import { ArrowDown, ArrowUp, PlusCircle, MinusCircle } from 'lucide-react';
+import { ArrowDown, ArrowUp, PlusCircle, MinusCircle, ArrowRightLeft } from 'lucide-react';
 import Link from 'next/link';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { WithdrawalDialog } from '../wallet/withdrawal-dialog';
+
 
 export default function PaymentsPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -69,6 +72,59 @@ export default function PaymentsPage() {
     }
     return 'N/A';
   }
+  
+  const allTxns = transactions;
+  const p2pTxns = transactions.filter(tx => tx.type === 'P2P Transfer');
+
+  const TransactionTable = ({ txns }: { txns: Transaction[] }) => (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Date</TableHead>
+          <TableHead>Type</TableHead>
+          <TableHead>Description</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead className="text-right">Amount (₦)</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {txns.map((tx) => (
+          <TableRow key={tx.id}>
+            <TableCell>{format(new Date(tx.createdAt), 'MMM d, yyyy, h:mm a')}</TableCell>
+            <TableCell>
+              <div className="flex items-center gap-2">
+                {tx.type === 'P2P Transfer' ? (
+                  tx.amount > 0 ? <ArrowDown className="h-4 w-4 text-green-600" /> : <ArrowUp className="h-4 w-4 text-red-600" />
+                ) : (
+                  tx.amount > 0 ? <ArrowDown className="h-4 w-4 text-green-600" /> : <ArrowUp className="h-4 w-4 text-red-600" />
+                )}
+                {tx.type}
+              </div>
+            </TableCell>
+            <TableCell className="text-xs text-muted-foreground max-w-[150px] truncate">{getTransactionDescription(tx)}</TableCell>
+            <TableCell>
+              <Badge variant={statusVariant[tx.status]} className={statusClass[tx.status]}>
+                {tx.status}
+              </Badge>
+            </TableCell>
+            <TableCell
+              className={`text-right font-medium ${
+                tx.amount > 0 ? 'text-green-600' : 'text-red-600'
+              }`}
+            >
+              {tx.amount > 0 ? `+${tx.amount.toLocaleString()}` : tx.amount.toLocaleString()}
+            </TableCell>
+          </TableRow>
+        ))}
+        {txns.length === 0 && (
+          <TableRow>
+            <TableCell colSpan={5} className="text-center py-10">You have no transactions of this type yet.</TableCell>
+          </TableRow>
+        )}
+      </TableBody>
+    </Table>
+  );
+
 
   return (
     <div className="space-y-6">
@@ -90,14 +146,16 @@ export default function PaymentsPage() {
          <CardFooter className="gap-4">
              <DepositDialog user={user} onDepositSuccess={updateData}>
                 <Button>
-                    <PlusCircle className="mr-2" />
+                    <PlusCircle className="mr-2 h-4 w-4" />
                     New Deposit
                 </Button>
              </DepositDialog>
-             <Button variant="outline">
-                <MinusCircle className="mr-2" />
-                Request Withdrawal
-             </Button>
+              <WithdrawalDialog user={user} onWithdrawalRequest={updateData}>
+                <Button variant="outline">
+                    <MinusCircle className="mr-2 h-4 w-4" />
+                    Request Withdrawal
+                </Button>
+             </WithdrawalDialog>
         </CardFooter>
       </Card>
       
@@ -107,52 +165,18 @@ export default function PaymentsPage() {
         <CardDescription>A complete log of all your transactions.</CardDescription>
         </CardHeader>
         <CardContent>
-             <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Amount (₦)</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {transactions.map((tx) => (
-                    <TableRow key={tx.id}>
-                      <TableCell>{format(new Date(tx.createdAt), 'MMM d, yyyy, h:mm a')}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                            {tx.type === 'P2P Transfer' ? (
-                              tx.amount > 0 ? <ArrowDown className="h-4 w-4 text-green-600"/> : <ArrowUp className="h-4 w-4 text-red-600"/>
-                            ) : (
-                              tx.amount > 0 ? <ArrowDown className="h-4 w-4 text-green-600"/> : <ArrowUp className="h-4 w-4 text-red-600"/>
-                            )}
-                            {tx.type}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground max-w-[150px] truncate">{getTransactionDescription(tx)}</TableCell>
-                      <TableCell>
-                        <Badge variant={statusVariant[tx.status]} className={statusClass[tx.status]}>
-                          {tx.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell
-                        className={`text-right font-medium ${
-                          tx.amount > 0 ? 'text-green-600' : 'text-red-600'
-                        }`}
-                      >
-                        {tx.amount > 0 ? `+${tx.amount.toLocaleString()}` : tx.amount.toLocaleString()}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {transactions.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={5} className="text-center py-10">You have no transactions yet.</TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
+             <Tabs defaultValue="all">
+                <TabsList>
+                    <TabsTrigger value="all">All Transactions</TabsTrigger>
+                    <TabsTrigger value="p2p">P2P Transfers</TabsTrigger>
+                </TabsList>
+                <TabsContent value="all">
+                    <TransactionTable txns={allTxns} />
+                </TabsContent>
+                <TabsContent value="p2p">
+                    <TransactionTable txns={p2pTxns} />
+                </TabsContent>
+             </Tabs>
         </CardContent>
     </Card>
     </div>

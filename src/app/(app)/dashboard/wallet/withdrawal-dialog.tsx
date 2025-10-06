@@ -15,31 +15,68 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { allUsers, pendingTransactions, userTransactions, saveData } from '@/lib/data-manager';
-import { Loader2, Banknote, ShieldCheck, CheckCircle } from 'lucide-react';
+import { Loader2, Banknote, ShieldCheck, CheckCircle, MinusCircle } from 'lucide-react';
 import { SecurityGenerators } from '@/lib/security';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { User, Transaction } from '@/lib/types';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-interface WithdrawalDialogProps {
-  user: User;
-  onWithdrawalRequest: () => void;
-  children?: React.ReactNode;
-}
+const nigerianBanks = [
+  { name: "Access Bank", code: "044" },
+  { name: "Citibank", code: "023" },
+  { name: "Ecobank Nigeria", code: "050" },
+  { name: "Fidelity Bank", code: "070" },
+  { name: "First Bank of Nigeria", code: "011" },
+  { name: "First City Monument Bank (FCMB)", code: "214" },
+  { name: "Guaranty Trust Bank (GTB)", code: "058" },
+  { name: "Keystone Bank", code: "082" },
+  { name: "Polaris Bank", code: "076" },
+  { name: "Stanbic IBTC Bank", code: "221" },
+  { name: "Standard Chartered Bank", code: "068" },
+  { name: "Sterling Bank", code: "232" },
+  { name: "Suntrust Bank", code: "100" },
+  { name: "Union Bank of Nigeria", code: "032" },
+  { name: "United Bank for Africa (UBA)", code: "033" },
+  { name: "Unity Bank", code: "215" },
+  { name: "Wema Bank", code: "035" },
+  { name: "Zenith Bank", code: "057" },
+];
 
-// Mock API function
-async function verifyBankAccount(accountNumber: string, bankName: string): Promise<{ accountName: string }> {
-    console.log(`Verifying account ${accountNumber} at ${bankName}...`);
-    await new Promise(resolve => setTimeout(resolve, 1500));
+async function verifyBankAccount(accountNumber: string, bankCode: string): Promise<{ accountName: string }> {
+    console.log(`Verifying account ${accountNumber} with bank code ${bankCode}...`);
     
-    // In a real app, this would be a list of valid test accounts.
-    // For this prototype, any 10-digit number is "valid".
-    if (/^\d{10}$/.test(accountNumber)) {
-        // Return a plausible-sounding name based on a simple hash of the account number
-        const names = ["Adekunle Ciroma", "Fatima Bello", "Tunde Okoro", "Aisha Lawal"];
-        const index = parseInt(accountNumber.slice(-1), 10) % names.length;
-        return { accountName: names[index] };
+    // IMPORTANT: Replace 'YOUR_BEARER_TOKEN' with your actual secret key,
+    // preferably by calling a secure backend endpoint instead of exposing it here.
+    const bearerToken = 'YOUR_BEARER_TOKEN'; 
+
+    const headers = new Headers({
+        'Authorization': `Bearer ${bearerToken}`,
+        'Content-Type': 'application/json'
+    });
+    
+    // This API call will likely fail without a valid token.
+    // This is for demonstration of the structure.
+    const response = await fetch(`https://nubapi.com/api/verify?account_number=${accountNumber}&bank_code=${bankCode}`, {
+        method: 'GET',
+        headers: headers
+    });
+
+    if (!response.ok) {
+        // If the API returns a 401, it's an authentication error.
+        if (response.status === 401) {
+             console.error("API Authentication Failed: The provided Bearer Token is invalid or missing.");
+             throw new Error("Account verification service is currently unavailable. Please contact support.");
+        }
+        const errorData = await response.json().catch(() => ({ message: "An unknown verification error occurred." }));
+        throw new Error(errorData.message || `Bank verification failed with status: ${response.status}`);
+    }
+
+    const data = await response.json();
+    
+    if (data && data.account_name) {
+        return { accountName: data.account_name };
     } else {
-        throw new Error("Invalid account details provided.");
+        throw new Error("Could not retrieve account name from the verification service.");
     }
 }
 
@@ -51,7 +88,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
   const { toast } = useToast();
 
   // Step 1 state
-  const [bankName, setBankName] = useState('');
+  const [bankCode, setBankCode] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [verifiedAccountName, setVerifiedAccountName] = useState('');
   
@@ -62,7 +99,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
   const resetState = () => {
     setStep(1);
     setIsLoading(false);
-    setBankName('');
+    setBankCode('');
     setAccountNumber('');
     setVerifiedAccountName('');
     setAmount('1000');
@@ -74,14 +111,14 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
         toast({ variant: 'destructive', title: 'Invalid Account Number', description: 'Account number must be 10 digits.' });
         return;
     }
-    if (!bankName) {
-         toast({ variant: 'destructive', title: 'Bank Name Required', description: 'Please select or enter a bank name.' });
+    if (!bankCode) {
+         toast({ variant: 'destructive', title: 'Bank Not Selected', description: 'Please select a bank.' });
         return;
     }
 
     setIsLoading(true);
     try {
-        const { accountName } = await verifyBankAccount(accountNumber, bankName);
+        const { accountName } = await verifyBankAccount(accountNumber, bankCode);
         setVerifiedAccountName(accountName);
         setStep(2);
     } catch (error: any) {
@@ -115,6 +152,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
     }
 
     setTimeout(() => {
+        const bank = nigerianBanks.find(b => b.code === bankCode);
         const newWithdrawalRequest: Transaction = {
             id: SecurityGenerators.generateTransactionId(),
             userId: user.id,
@@ -124,7 +162,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
             status: 'PENDING',
             createdAt: new Date().toISOString(),
             withdrawalDetails: {
-                bankName,
+                bankName: bank ? bank.name : 'Unknown Bank',
                 accountNumber,
                 accountName: verifiedAccountName,
             }
@@ -158,7 +196,16 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
                 <div className="space-y-4 py-4">
                     <div className="space-y-2">
                         <Label htmlFor="bankName">Bank Name</Label>
-                        <Input id="bankName" value={bankName} onChange={(e) => setBankName(e.target.value)} placeholder="e.g., WEMA Bank" />
+                        <Select onValueChange={setBankCode} value={bankCode}>
+                          <SelectTrigger id="bankName">
+                            <SelectValue placeholder="Select a bank" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {nigerianBanks.map(bank => (
+                              <SelectItem key={bank.code} value={bank.code}>{bank.name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="accountNumber">Account Number (10 digits)</Label>
@@ -167,7 +214,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
                 </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-                    <Button onClick={handleVerifyAccount} disabled={isLoading || accountNumber.length !== 10 || !bankName}>
+                    <Button onClick={handleVerifyAccount} disabled={isLoading || accountNumber.length !== 10 || !bankCode}>
                         {isLoading && <Loader2 className="animate-spin mr-2" />}
                         Verify Account
                     </Button>
@@ -185,7 +232,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
                         <ShieldCheck className="h-4 w-4 text-green-700" />
                         <AlertTitle className="text-green-800">Account Verified</AlertTitle>
                         <AlertDescription className="text-green-700">
-                           <p>Bank: {bankName}</p>
+                           <p>Bank: {nigerianBanks.find(b => b.code === bankCode)?.name}</p>
                            <p>Account Number: {accountNumber}</p>
                            <p className="font-bold">Account Name: {verifiedAccountName}</p>
                         </AlertDescription>
