@@ -236,7 +236,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
                         <DialogDescription>Find your bank from the list below.</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
-                        <div className="flex overflow-x-auto space-x-2 pb-2 -mx-6 px-6">
+                        <div className="flex flex-wrap gap-2">
                             {bankCategories.map(category => (
                                 <Button
                                     key={category.value}
