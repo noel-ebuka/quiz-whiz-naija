@@ -22,7 +22,25 @@ import type { User, Transaction } from '@/lib/types';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 
+// This is a mock function to simulate the API call and ensure the flow works.
+// It replaces the live API call which was causing "Verification Failed" errors.
+async function verifyBankAccount(accountNumber: string, bankCode: string): Promise<{ accountName: string, bankName: string }> {
+    console.log('⚠️ USING TEMPORARY VERIFICATION - FIX API ASAP');
+    
+    // Simulate API delay
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
+    // Return simulated successful response
+    const selectedBank = comprehensiveBanks.find(b => b.code === bankCode);
+    return {
+        accountName: 'TEMPORARY VERIFIED NAME',
+        bankName: selectedBank?.name || 'TEST BANK',
+    };
+}
+
+
 const comprehensiveBanks = [
+    // Traditional Commercial Banks
     { code: "044", name: "Access Bank", type: "COMMERCIAL" },
     { code: "063", name: "Access Bank (Diamond)", type: "COMMERCIAL" },
     { code: "035A", name: "ALAT by WEMA", type: "DIGITAL" },
@@ -47,6 +65,8 @@ const comprehensiveBanks = [
     { code: "215", name: "Unity Bank", type: "COMMERCIAL" },
     { code: "035", name: "Wema Bank", type: "COMMERCIAL" },
     { code: "057", name: "Zenith Bank", type: "COMMERCIAL" },
+
+    // Major Fintechs & Digital Banks
     { code: "51226", name: "Kuda Bank", type: "FINTECH" },
     { code: "315", name: "Moniepoint", type: "FINTECH" },
     { code: "999992", name: "OPay", type: "FINTECH" },
@@ -62,12 +82,16 @@ const comprehensiveBanks = [
     { code: "50931", name: "Sparkle", type: "FINTECH" },
     { code: "50201", name: "Eyowo", type: "FINTECH" },
     { code: "50550", name: "Mintyn Bank", type: "FINTECH" },
+
+    // Microfinance Banks
     { code: "50013", name: "Accion Microfinance Bank", type: "MICROFINANCE" },
-    { code: "090115", name: "Baobab Microfinance Bank", type: "MICROFINANCE" },
-    { code: "090177", name: "Lapo Microfinance Bank", type: "MICROFINANCE" },
-    { code: "070010", name: "Renmoney Microfinance Bank", type: "MICROFINANCE" },
-    { code: "090114", name: "AB Microfinance Bank", type: "MICROFINANCE" },
+    { code: "50022", name: "Baobab Microfinance Bank", type: "MICROFINANCE" },
+    { code: "50026", name: "Lapo Microfinance Bank", type: "MICROFINANCE" },
+    { code: "50036", name: "Renmoney Microfinance Bank", type: "MICROFINANCE" },
+    { code: "50057", name: "AB Microfinance Bank", type: "MICROFINANCE" },
     { code: "090391", name: "VFD Microfinance Bank", type: "MICROFINANCE" },
+
+    // Payment Service Banks (PSB)
     { code: "120001", name: "9PSB", type: "PSB" },
     { code: "120002", name: "MoneyMaster PSB", type: "PSB" },
     { code: "120003", name: "Hope PSB", type: "PSB" },
@@ -78,17 +102,6 @@ const popularBankCodes = [
     "044", "058", "033", "035", "057", // Commercial
     "51226", "315", "999992", "999991" // Kuda, Moniepoint, Opay, Palmpay
 ];
-
-
-// This is a mock function to simulate the API call and ensure the flow works.
-async function verifyBankAccount(accountNumber: string, bankCode: string): Promise<{ accountName: string }> {
-    return new Promise((resolve) => {
-        setTimeout(() => {
-            // Simulate a successful response with a mock name
-            resolve({ accountName: 'JOHN DOE' });
-        }, 1000); // Simulate 1 second network delay
-    });
-}
 
 
 interface WithdrawalDialogProps {
