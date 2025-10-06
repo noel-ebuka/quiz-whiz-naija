@@ -10,9 +10,10 @@ import { DepositDialog } from '../wallet/deposit-dialog';
 import { useEffect, useState, useMemo } from 'react';
 import type { User } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import { ArrowDown, ArrowUp, PlusCircle, MinusCircle } from 'lucide-react';
+import { ArrowDown, ArrowUp, PlusCircle, MinusCircle, Receipt } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { WithdrawalDialog } from '../wallet/withdrawal-dialog';
+import { ReceiptDialog } from '@/components/receipt-dialog';
 
 
 export default function PaymentsPage() {
@@ -84,6 +85,7 @@ export default function PaymentsPage() {
           <TableHead>Description</TableHead>
           <TableHead>Status</TableHead>
           <TableHead className="text-right">Amount (₦)</TableHead>
+          <TableHead className="text-right">Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -113,11 +115,20 @@ export default function PaymentsPage() {
             >
               {tx.amount > 0 ? `+${tx.amount.toLocaleString()}` : tx.amount.toLocaleString()}
             </TableCell>
+            <TableCell className="text-right">
+                {(tx.status === 'COMPLETED') && (tx.type === 'Deposit' || tx.type === 'Withdrawal' || tx.type === 'P2P Transfer') && (
+                    <ReceiptDialog transaction={tx} user={user} allUsers={allUsers}>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <Receipt className="h-4 w-4" />
+                        </Button>
+                    </ReceiptDialog>
+                )}
+            </TableCell>
           </TableRow>
         ))}
         {txns.length === 0 && (
           <TableRow>
-            <TableCell colSpan={5} className="text-center py-10">You have no transactions of this type yet.</TableCell>
+            <TableCell colSpan={6} className="text-center py-10">You have no transactions of this type yet.</TableCell>
           </TableRow>
         )}
       </TableBody>
