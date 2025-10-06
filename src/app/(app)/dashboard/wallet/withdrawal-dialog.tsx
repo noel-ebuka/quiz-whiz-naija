@@ -46,21 +46,33 @@ const nigerianBanks = [
 ];
 
 async function verifyBankAccount(accountNumber: string, bankCode: string): Promise<{ accountName: string }> {
-    console.log(`Simulating verification for account ${accountNumber} with bank code ${bankCode}...`);
-    
-    // Simulate API call delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    const apiKey = "mnGcTv4ZAE0RPgFFCDJknqkvKv0l1AS2Kk0qmcKj86935992";
+    const url = `https://nubapi.com/api/verify?account_number=${accountNumber}&bank_code=${bankCode}`;
 
-    // For prototyping, we'll return a mock successful response.
-    // This avoids the need for a real, secret API key in the frontend.
-    // In a real application, you would replace this with a secure backend call
-    // to the bank verification API.
-    
-    // A simple mock logic to generate a plausible name.
-    const mockFirstName = "JOHN";
-    const mockLastName = "DOE";
+    try {
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${apiKey}`,
+                'Content-Type': 'application/json'
+            }
+        });
 
-    return { accountName: `${mockFirstName} ${mockLastName}` };
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || `API error: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        if (data.account_name) {
+            return { accountName: data.account_name };
+        } else {
+            throw new Error('Account name not found in API response.');
+        }
+    } catch (error: any) {
+        console.error("Bank verification failed:", error);
+        throw new Error(error.message || 'An unknown error occurred during verification.');
+    }
 }
 
 interface WithdrawalDialogProps {
