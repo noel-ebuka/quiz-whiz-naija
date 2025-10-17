@@ -361,7 +361,7 @@ export default function QuizLobbyPage() {
              {hasJoined && !isQuizTime && (
                 <Button size="lg" className="w-full" disabled>
                     <Clock className="mr-2 h-4 w-4" />
-                    Quiz starts in <Countdown to={quiz.quizStart} />
+                    Quiz starts in <Countdown to={quiz.quizStart} className="text-white" />
                 </Button>
             )}
 

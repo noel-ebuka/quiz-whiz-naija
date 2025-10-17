@@ -3,8 +3,9 @@
 
 import { useState, useEffect } from 'react';
 import { differenceInSeconds, isAfter } from 'date-fns';
+import { cn } from '@/lib/utils';
 
-export function Countdown({ to }: { to: string }) {
+export function Countdown({ to, className }: { to: string, className?: string }) {
     const [timeLeft, setTimeLeft] = useState<number | null>(null);
 
     useEffect(() => {
@@ -28,7 +29,7 @@ export function Countdown({ to }: { to: string }) {
     }
 
     if (timeLeft <= 0) {
-        return <span className="text-destructive font-semibold">Expired</span>;
+        return <span className={cn("text-destructive font-semibold", className)}>Expired</span>;
     }
     
     const days = Math.floor(timeLeft / (3600 * 24));
@@ -42,5 +43,5 @@ export function Countdown({ to }: { to: string }) {
     if (minutes > 0) parts.push(`${minutes}m`);
     if (seconds > 0 || parts.length === 0) parts.push(`${seconds}s`);
 
-    return <span className="font-semibold text-primary">{parts.join(' ')}</span>;
+    return <span className={cn("font-semibold text-primary", className)}>{parts.join(' ')}</span>;
 }
