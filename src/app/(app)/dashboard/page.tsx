@@ -1,12 +1,11 @@
 
-
 'use client';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { allUsers, loadData, allPosts, saveData, allQuizzes, type Quiz, userNotifications } from '@/lib/data-manager';
-import { ThumbsUp, MessageSquare, Share2, Eye, ArrowRight, Users } from 'lucide-react';
-import { useEffect, useState, useMemo } from 'react';
+import { ThumbsUp, MessageSquare, Share2, Eye, ArrowRight, Users, Download, Loader2 } from 'lucide-react';
+import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import type { User, Post, Comment } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -17,6 +16,9 @@ import { Separator } from '@/components/ui/separator';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import * as htmlToImage from 'html-to-image';
+import { Icons } from '@/components/icons';
 
 export default function SocialPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -293,11 +295,6 @@ function PostCard({ post, currentUser, onPostUpdate }: { post: Post, currentUser
             allPosts[postIndex] = currentPost;
             saveData();
             onPostUpdate(currentPost);
-            
-            toast({
-                title: 'Shared!',
-                description: 'This post has been shared.',
-            })
         }
     }
     
@@ -363,10 +360,12 @@ function PostCard({ post, currentUser, onPostUpdate }: { post: Post, currentUser
                         <MessageSquare className="mr-2 h-4 w-4" />
                         Comment
                     </Button>
-                    <Button variant="ghost" className="w-full" onClick={handleShare}>
-                        <Share2 className="mr-2 h-4 w-4" />
-                        Share
-                    </Button>
+                    <SharePostDialog post={post} onShare={handleShare}>
+                        <Button variant="ghost" className="w-full">
+                            <Share2 className="mr-2 h-4 w-4" />
+                            Share
+                        </Button>
+                    </SharePostDialog>
                 </div>
             </CardFooter>
             {showComments && (
@@ -435,3 +434,115 @@ function CommentSection({ post, currentUser, onCommentCreated }: { post: Post, c
         </div>
     )
 }
+
+// Share Post Components
+
+interface SharePostDialogProps {
+    post: Post;
+    children: React.ReactNode;
+    onShare: () => void;
+}
+
+function SharePostDialog({ post, children, onShare }: SharePostDialogProps) {
+    const { toast } = useToast();
+    const cardRef = useRef<HTMLDivElement>(null);
+    const [isDownloading, setIsDownloading] = useState(false);
+    const [open, setOpen] = useState(false);
+
+    const handleDownload = useCallback(() => {
+        if (!cardRef.current) return;
+        setIsDownloading(true);
+        htmlToImage.toPng(cardRef.current, { cacheBust: true, pixelRatio: 2 })
+            .then((dataUrl) => {
+                const link = document.createElement('a');
+                link.download = `quizwhiz-post-${post.username}-${post.id}.png`;
+                link.href = dataUrl;
+                link.click();
+                onShare();
+                setOpen(false);
+                toast({ title: "Image downloaded!", description: "Your shareable post has been saved." });
+            })
+            .catch((err) => {
+                console.error('Failed to generate image', err);
+                toast({ variant: 'destructive', title: 'Download Failed', description: 'Could not generate the image.' });
+            })
+            .finally(() => {
+                setIsDownloading(false);
+            });
+    }, [cardRef, post, toast, onShare]);
+
+    return (
+        <>
+            <div className="fixed -left-[9999px] top-0">
+                <SharePostCard ref={cardRef} post={post} />
+            </div>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>{children}</DialogTrigger>
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Share Post</DialogTitle>
+                        <DialogDescription>
+                            Download this image and share it with your friends on social media.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4">
+                        <div className="border rounded-lg overflow-hidden">
+                            <SharePostCard post={post} />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button className="w-full" onClick={handleDownload} disabled={isDownloading}>
+                            {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                            Download Image
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}
+
+interface SharePostCardProps {
+    post: Post;
+}
+
+const SharePostCard = React.forwardRef<HTMLDivElement, SharePostCardProps>(
+  ({ post }, ref) => {
+    return (
+      <div 
+        ref={ref} 
+        className="w-[420px] bg-gradient-to-br from-card to-muted p-6 flex flex-col font-sans border"
+      >
+        <div className="flex items-center gap-3 z-10 pb-4">
+            <Icons.logo className="h-8 w-8 text-primary" />
+            <h1 className="text-xl font-bold tracking-wider text-foreground">QuizWhiz Naija</h1>
+        </div>
+        
+        <div className="flex-grow flex flex-col justify-center space-y-4 z-10 bg-background p-4 rounded-lg shadow-inner">
+             <div className="flex items-center gap-3">
+                <Avatar className="h-12 w-12 border-2 border-primary">
+                    <AvatarImage src={post.userAvatar} />
+                    <AvatarFallback>{post.username.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div>
+                    <p className="font-bold text-lg">{post.username}</p>
+                    <p className="text-xs text-muted-foreground">{formatDistanceToNow(new Date(post.createdAt), { addSuffix: true })}</p>
+                </div>
+            </div>
+            <p className="text-base text-foreground whitespace-pre-wrap line-clamp-6">{post.content}</p>
+        </div>
+
+        <div className="flex justify-between items-center z-10 pt-4 text-xs text-muted-foreground">
+            <p>Join the conversation at quizwhiz.app</p>
+            <div className="flex items-center gap-4">
+                <div className="flex items-center gap-1"><ThumbsUp className="h-4 w-4" /> {post.likes.length}</div>
+                <div className="flex items-center gap-1"><MessageSquare className="h-4 w-4" /> {post.comments.length}</div>
+            </div>
+        </div>
+      </div>
+    );
+  }
+);
+SharePostCard.displayName = 'SharePostCard';
+
+    
