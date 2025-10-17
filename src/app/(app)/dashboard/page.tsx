@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -554,7 +553,7 @@ const SharePostCard = React.forwardRef<HTMLDivElement, SharePostCardProps>(
         <div className="flex-grow flex flex-col justify-center space-y-4 z-10 bg-background p-4 rounded-lg shadow-inner">
              <div className="flex items-center gap-3">
                 <Avatar className="h-12 w-12 border-2 border-primary">
-                    <AvatarImage src={avatarDataUrl || undefined} crossOrigin="anonymous"/>
+                    <AvatarImage src={avatarDataUrl || ''} />
                     <AvatarFallback>{post.username.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div>
@@ -581,3 +580,4 @@ SharePostCard.displayName = 'SharePostCard';
     
 
     
+
