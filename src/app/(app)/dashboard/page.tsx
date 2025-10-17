@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { allUsers, loadData, allPosts, saveData, allQuizzes, type Quiz, userNotifications } from '@/lib/data-manager';
 import { ThumbsUp, MessageSquare, Share2, Eye, ArrowRight, Users, Download, Loader2 } from 'lucide-react';
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
+import * as React from 'react';
 import type { User, Post, Comment } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
