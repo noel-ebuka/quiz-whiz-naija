@@ -4,7 +4,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { allUsers, loadData, allPosts, saveData, allQuizzes, type Quiz } from '@/lib/data-manager';
+import { allUsers, loadData, allPosts, saveData, allQuizzes, type Quiz, userNotifications } from '@/lib/data-manager';
 import { ThumbsUp, MessageSquare, Share2, Eye, ArrowRight, Users } from 'lucide-react';
 import { useEffect, useState, useMemo } from 'react';
 import type { User, Post, Comment } from '@/lib/types';
@@ -255,6 +255,17 @@ function PostCard({ post, currentUser, onPostUpdate }: { post: Post, currentUser
                 currentPost.likes.splice(userLikeIndex, 1);
             } else {
                 currentPost.likes.push(currentUser.id);
+                // Notify post author
+                if (post.userId !== currentUser.id) {
+                    userNotifications.unshift({
+                        id: `notif-like-${post.id}-${currentUser.id}-${Date.now()}`,
+                        userId: post.userId,
+                        title: `${currentUser.username} liked your post`,
+                        message: `"${currentPost.content.substring(0, 30)}..."`,
+                        read: false,
+                        createdAt: new Date().toISOString(),
+                    });
+                }
             }
             allPosts[postIndex] = currentPost;
             saveData();
@@ -267,10 +278,22 @@ function PostCard({ post, currentUser, onPostUpdate }: { post: Post, currentUser
         if(postIndex > -1) {
             const currentPost = allPosts[postIndex];
             currentPost.shares = (currentPost.shares || 0) + 1;
+
+            if (post.userId !== currentUser.id) {
+                 userNotifications.unshift({
+                    id: `notif-share-${post.id}-${currentUser.id}-${Date.now()}`,
+                    userId: post.userId,
+                    title: `${currentUser.username} shared your post`,
+                    message: `Your post "${currentPost.content.substring(0, 30)}..." was shared.`,
+                    read: false,
+                    createdAt: new Date().toISOString(),
+                });
+            }
+
             allPosts[postIndex] = currentPost;
             saveData();
             onPostUpdate(currentPost);
-            // In a real app, this would trigger a share dialog
+            
             toast({
                 title: 'Shared!',
                 description: 'This post has been shared.',
@@ -283,6 +306,18 @@ function PostCard({ post, currentUser, onPostUpdate }: { post: Post, currentUser
         if(postIndex > -1) {
             const currentPost = allPosts[postIndex];
             currentPost.comments.push(newComment);
+
+            if (post.userId !== currentUser.id) {
+                 userNotifications.unshift({
+                    id: `notif-comment-${post.id}-${currentUser.id}-${Date.now()}`,
+                    userId: post.userId,
+                    title: `${currentUser.username} commented on your post`,
+                    message: `"${newComment.content.substring(0, 30)}..."`,
+                    read: false,
+                    createdAt: new Date().toISOString(),
+                });
+            }
+
             allPosts[postIndex] = currentPost;
             saveData();
             onPostUpdate(currentPost);
@@ -400,4 +435,3 @@ function CommentSection({ post, currentUser, onCommentCreated }: { post: Post, c
         </div>
     )
 }
-
