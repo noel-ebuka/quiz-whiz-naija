@@ -4,50 +4,112 @@
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { loadData, userTransactions, allUsers } from '@/lib/data-manager';
+import { format, subDays, startOfWeek, isWithinInterval } from 'date-fns';
+import type { Transaction, User } from '@/lib/types';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
-const revenueData = [
-  { date: 'Mon', prizePool: 2350, lateFees: 400, retakeFees: 150 },
-  { date: 'Tue', prizePool: 4100, lateFees: 300, retakeFees: 250 },
-  { date: 'Wed', prizePool: 3200, lateFees: 500, retakeFees: 100 },
-  { date: 'Thu', prizePool: 5800, lateFees: 200, retakeFees: 400 },
-  { date: 'Fri', prizePool: 4500, lateFees: 600, retakeFees: 50 },
-  { date: 'Sat', prizePool: 7200, lateFees: 800, retakeFees: 300 },
-  { date: 'Sun', prizePool: 6500, lateFees: 700, retakeFees: 200 },
-];
 
-const p2pData = [
-  { date: 'Mon', Sent: 1500, Received: 2200 },
-  { date: 'Tue', Sent: 1800, Received: 1500 },
-  { date: 'Wed', Sent: 2500, Received: 3200 },
-  { date: 'Thu', Sent: 2000, Received: 1800 },
-  { date: 'Fri', Sent: 3000, Received: 2500 },
-  { date: 'Sat', Sent: 4500, Received: 4000 },
-  { date: 'Sun', Sent: 4200, Received: 3800 },
-];
+const processAnalyticsData = (transactions: Transaction[], users: User[], timeRange: '7d' | '30d') => {
+    const today = new Date();
+    const daysToCover = timeRange === '7d' ? 7 : 30;
+    const startDate = subDays(today, daysToCover - 1);
 
-const userActivityData = [
-  { date: 'Mon', logins: 150, signups: 20 },
-  { date: 'Tue', logins: 180, signups: 25 },
-  { date: 'Wed', logins: 220, signups: 30 },
-  { date: 'Thu', logins: 200, signups: 28 },
-  { date: 'Fri', logins: 250, signups: 40 },
-  { date: 'Sat', logins: 300, signups: 50 },
-  { date: 'Sun', logins: 280, signups: 45 },
-];
+    const dateArray = Array.from({ length: daysToCover }, (_, i) => {
+        const date = subDays(today, daysToCover - 1 - i);
+        return format(date, 'MMM d');
+    });
 
-const engagementData = [
-  { date: 'Mon', quizJoins: 50 },
-  { date: 'Tue', quizJoins: 65 },
-  { date: 'Wed', quizJoins: 80 },
-  { date: 'Thu', quizJoins: 70 },
-  { date: 'Fri', quizJoins: 90 },
-  { date: 'Sat', quizJoins: 110 },
-  { date: 'Sun', quizJoins: 100 },
-];
+    const dailyData: { [key: string]: any } = dateArray.reduce((acc, date) => {
+        acc[date] = {
+            date,
+            prizePool: 0,
+            lateFees: 0,
+            retakeFees: 0,
+            p2pVolume: 0,
+            logins: 0, // Mocked for now
+            signups: 0,
+            quizJoins: 0,
+        };
+        return acc;
+    }, {} as { [key: string]: any });
+
+    transactions.forEach(tx => {
+        const txDate = new Date(tx.createdAt);
+        if (isWithinInterval(txDate, { start: startDate, end: today })) {
+            const formattedDate = format(txDate, 'MMM d');
+            if (dailyData[formattedDate]) {
+                switch (tx.type) {
+                    case 'Entry Fee':
+                        dailyData[formattedDate].prizePool += Math.abs(tx.amount);
+                        dailyData[formattedDate].quizJoins += 1;
+                        break;
+                    case 'Late Entry Fee':
+                        dailyData[formattedDate].lateFees += Math.abs(tx.amount);
+                        dailyData[formattedDate].quizJoins += 1;
+                        break;
+                    case 'Retake Fee':
+                        dailyData[formattedDate].retakeFees += Math.abs(tx.amount);
+                        break;
+                    case 'P2P Transfer':
+                        if (tx.amount < 0) { // Count only one side of the transfer
+                            dailyData[formattedDate].p2pVolume += Math.abs(tx.amount);
+                        }
+                        break;
+                }
+            }
+        }
+    });
+
+    users.forEach(user => {
+        const userDate = new Date(user.createdAt);
+         if (isWithinInterval(userDate, { start: startDate, end: today })) {
+            const formattedDate = format(userDate, 'MMM d');
+            if (dailyData[formattedDate]) {
+                dailyData[formattedDate].signups += 1;
+            }
+        }
+        // Mock logins based on last login date for demonstration
+        const lastLoginDate = new Date(user.lastLogin);
+        if (isWithinInterval(lastLoginDate, { start: startDate, end: today })) {
+             const formattedDate = format(lastLoginDate, 'MMM d');
+             if (dailyData[formattedDate]) {
+                dailyData[formattedDate].logins += 1;
+            }
+        }
+    });
+
+    const revenueData = Object.values(dailyData).map(d => ({ date: d.date, prizePool: d.prizePool, lateFees: d.lateFees, retakeFees: d.retakeFees }));
+    const p2pData = Object.values(dailyData).map(d => ({ date: d.date, Volume: d.p2pVolume }));
+    const userActivityData = Object.values(dailyData).map(d => ({ date: d.date, logins: d.logins, signups: d.signups }));
+    const engagementData = Object.values(dailyData).map(d => ({ date: d.date, quizJoins: d.quizJoins }));
+    
+    return { revenueData, p2pData, userActivityData, engagementData };
+};
+
 
 export default function AnalyticsPage() {
-  const [timeRange, setTimeRange] = useState('7d');
+  const [timeRange, setTimeRange] = useState<'7d' | '30d'>('7d');
+  const [isLoading, setIsLoading] = useState(true);
+  const [analyticsData, setAnalyticsData] = useState<ReturnType<typeof processAnalyticsData> | null>(null);
+
+  useEffect(() => {
+    loadData();
+    const data = processAnalyticsData(userTransactions, allUsers, timeRange);
+    setAnalyticsData(data);
+    setIsLoading(false);
+  }, [timeRange]);
+
+  if (isLoading || !analyticsData) {
+        return (
+             <div className="flex justify-center items-center h-full">
+                <LoadingSpinner />
+            </div>
+        );
+    }
+    
+  const { revenueData, p2pData, userActivityData, engagementData } = analyticsData;
 
   return (
     <div className="space-y-6">
@@ -57,12 +119,11 @@ export default function AnalyticsPage() {
           <p className="text-muted-foreground">A detailed look at your platform's performance.</p>
         </div>
         <div className="mt-4 sm:mt-0">
-          <Select value={timeRange} onValueChange={setTimeRange}>
+          <Select value={timeRange} onValueChange={(value) => setTimeRange(value as '7d' | '30d')}>
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Select time range" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="24h">Last 24 Hours</SelectItem>
               <SelectItem value="7d">Last 7 Days</SelectItem>
               <SelectItem value="30d">Last 30 Days</SelectItem>
             </SelectContent>
@@ -123,8 +184,7 @@ export default function AnalyticsPage() {
                                 labelStyle={{ color: 'hsl(var(--foreground))' }}
                             />
                             <Legend iconSize={10} />
-                            <Bar dataKey="Received" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="Sent" fill="hsl(var(--destructive))" radius={[0, 0, 4, 4]} />
+                            <Bar dataKey="Volume" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                         </BarChart>
                     </ResponsiveContainer>
                 </CardContent>
