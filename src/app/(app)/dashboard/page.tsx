@@ -243,6 +243,7 @@ function CreatePost({ user, onPostCreated }: { user: User, onPostCreated: (post:
 
 function PostCard({ post, currentUser, onPostUpdate }: { post: Post, currentUser: User, onPostUpdate: (post: Post) => void }) {
     const [showComments, setShowComments] = useState(false);
+    const { toast } = useToast();
 
     const handleLike = () => {
         const postIndex = allPosts.findIndex(p => p.id === post.id);
@@ -399,3 +400,4 @@ function CommentSection({ post, currentUser, onCommentCreated }: { post: Post, c
         </div>
     )
 }
+
