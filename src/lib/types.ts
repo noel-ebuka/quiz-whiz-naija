@@ -5,6 +5,13 @@ export type SecurityQuestion = {
     answer: string;
 };
 
+export type Lifeline = {
+    fiftyFifty: {
+        count: number;
+        resetsOn: string; // ISO date string
+    };
+};
+
 export type User = {
   id: string;
   username: string;
@@ -28,6 +35,7 @@ export type User = {
   riskScore?: number;
   deviceFingerprint?: string;
   lastSecurityReview?: string;
+  lifelines?: Lifeline;
 };
 
 export type Quiz = {

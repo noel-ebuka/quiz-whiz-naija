@@ -1,6 +1,9 @@
 
 
 import type { User, Quiz, Transaction, Notification, Message, Question, LeaderboardEntry, Post } from './types';
+import { endOfWeek, add } from 'date-fns';
+
+const getNextSunday = () => endOfWeek(new Date(), { weekStartsOn: 1 });
 
 export const platformStats = {
   totalUsers: 0,
@@ -24,6 +27,12 @@ export const mockUser: User = {
   accountId: 'AB123CD456',
   transferPin: '$2b$12$dummyhashforjohndoe', // Placeholder for hashed PIN
   pinAttempts: 0,
+  lifelines: {
+    fiftyFifty: {
+      count: 5,
+      resetsOn: getNextSunday().toISOString(),
+    }
+  }
 };
 
 export const mockAdminUser: User = {
@@ -89,6 +98,12 @@ export let allUsers: User[] = [
     isAdmin: false,
     accountId: 'EF789GH012',
     transferPin: '$2b$12$dummyhashforjanesmith',
+    lifelines: {
+        fiftyFifty: {
+            count: 2,
+            resetsOn: getNextSunday().toISOString(),
+        }
+    }
   },
   {
     id: 'user-3',

@@ -7,8 +7,8 @@ import { Progress } from '@/components/ui/progress';
 import { allQuizzes, quizQuestions, loadData, allUsers, userTransactions, leaderboardEntries, saveData } from '@/lib/data-manager';
 import { notFound, useRouter, useParams } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Check, X, Clock, Hourglass, Ban, RefreshCw, BarChart, Share2, Download, Copy, Loader2, Trophy } from 'lucide-react';
-import { isAfter, differenceInSeconds } from 'date-fns';
+import { Check, X, Clock, Hourglass, Ban, RefreshCw, BarChart, Share2, Download, Copy, Loader2, Trophy, Zap } from 'lucide-react';
+import { isAfter, differenceInSeconds, endOfWeek, isBefore } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import { PointsCalculator } from '@/lib/scoring';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
@@ -28,16 +28,8 @@ import {
 import * as React from 'react';
 import * as htmlToImage from 'html-to-image';
 import { Icons } from '@/components/icons';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-
+import { cn } from '@/lib/utils';
+import { useQuizSounds } from '@/hooks/use-quiz-sounds';
 
 // Fisher-Yates shuffle algorithm
 function shuffleArray<T>(array: T[]): T[] {
@@ -56,6 +48,7 @@ type QuizState = {
     streak: number;
     quizComplete: boolean;
     questionStartTime: string | null; // Added to track timer
+    lifelineUsed: boolean;
 };
 
 
@@ -81,7 +74,9 @@ export default function QuizPlayPage() {
   const [quizComplete, setQuizComplete] = useState(false);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [questionStartTime, setQuestionStartTime] = useState<string | null>(null);
-
+  const [lifelineUsed, setLifelineUsed] = useState(false);
+  const [fiftyFiftyOptions, setFiftyFiftyOptions] = useState<string[]>([]);
+  const { playSound, startTickTock, stopTickTock } = useQuizSounds();
 
   const getLocalStorageKey = useCallback(() => {
     if (!user || !quiz) return null;
@@ -91,10 +86,8 @@ export default function QuizPlayPage() {
   const pointsCalculator = useMemo(() => new PointsCalculator(), []);
   
   const shuffleAndInitializeQuiz = useCallback((originalQuestions: Question[]) => {
-    // 1. Shuffle question order
     const shuffledQuestionOrder = shuffleArray(originalQuestions);
 
-    // 2. Shuffle options for each question
     const questionsWithOptionsShuffled = shuffledQuestionOrder.map(q => {
       if (!q.options || !q.correctAnswer) return q;
       const originalCorrectValue = q.options[q.correctAnswer];
@@ -123,6 +116,26 @@ export default function QuizPlayPage() {
     return questionsWithOptionsShuffled as Question[];
   }, []);
 
+  const handleLifelineReset = useCallback(() => {
+    if (!user) return;
+
+    const now = new Date();
+    const resetsOn = user.lifelines?.fiftyFifty?.resetsOn ? new Date(user.lifelines.fiftyFifty.resetsOn) : now;
+
+    if (!user.lifelines || isAfter(now, resetsOn)) {
+      const userIndex = allUsers.findIndex(u => u.id === user.id);
+      if (userIndex > -1) {
+        allUsers[userIndex].lifelines = {
+          fiftyFifty: {
+            count: 5,
+            resetsOn: endOfWeek(now, { weekStartsOn: 1 }).toISOString(),
+          }
+        };
+        setUser(allUsers[userIndex]);
+        saveData();
+      }
+    }
+  }, [user]);
 
   useEffect(() => {
     loadData();
@@ -132,20 +145,21 @@ export default function QuizPlayPage() {
     const quizId = params?.id as string;
     
     if (userId) {
-      setUser(allUsers.find(u => u.id === userId) || null);
+        const currentUser = allUsers.find(u => u.id === userId) || null;
+        setUser(currentUser);
+        handleLifelineReset();
     }
     if (quizId) {
       const currentQuiz = allQuizzes.find((q) => q.id === quizId);
       if (currentQuiz) {
           setQuiz(currentQuiz);
-          // Don't set timeLeft here, wait for state restoration
           const entriesForQuiz = leaderboardEntries
             .filter(entry => entry.quizId === quizId)
             .sort((a, b) => b.score - a.score);
           setLeaderboard(entriesForQuiz);
       }
     }
-  }, [params]);
+  }, [params, handleLifelineReset]);
 
   useEffect(() => {
     const key = getLocalStorageKey();
@@ -160,6 +174,7 @@ export default function QuizPlayPage() {
         setStreak(savedState.streak);
         setQuizComplete(savedState.quizComplete);
         setQuestionStartTime(savedState.questionStartTime);
+        setLifelineUsed(savedState.lifelineUsed);
 
         if (savedState.questionStartTime && !savedState.quizComplete) {
             const elapsed = differenceInSeconds(new Date(), new Date(savedState.questionStartTime));
@@ -174,7 +189,7 @@ export default function QuizPlayPage() {
             const freshShuffledQuestions = shuffleAndInitializeQuiz(originalQuestions);
             setShuffledQuestions(freshShuffledQuestions);
             setTimeLeft(quiz.timePerQuestion);
-            if (!questionStartTime) { // Only set if not already set (e.g. by start countdown)
+            if (!questionStartTime) {
                setQuestionStartTime(new Date().toISOString());
             }
         }
@@ -191,15 +206,16 @@ export default function QuizPlayPage() {
         streak,
         quizComplete,
         questionStartTime,
+        lifelineUsed,
     };
     localStorage.setItem(key, JSON.stringify(stateToSave));
-  }, [getLocalStorageKey, shuffledQuestions, currentQuestionIndex, score, streak, quizComplete, questionStartTime]);
+  }, [getLocalStorageKey, shuffledQuestions, currentQuestionIndex, score, streak, quizComplete, questionStartTime, lifelineUsed]);
 
   useEffect(() => {
     if (quizStarted && !quizComplete) {
       saveQuizState();
     }
-  }, [shuffledQuestions, currentQuestionIndex, score, streak, quizComplete, questionStartTime, saveQuizState, quizStarted]);
+  }, [shuffledQuestions, currentQuestionIndex, score, streak, quizComplete, questionStartTime, lifelineUsed, saveQuizState, quizStarted]);
 
 
   const completeQuiz = useCallback((finalScore: number) => {
@@ -208,7 +224,6 @@ export default function QuizPlayPage() {
     const existingEntryIndex = leaderboardEntries.findIndex(e => e.userId === user.id && e.quizId === quiz.id);
 
     if (existingEntryIndex > -1) {
-        // If retaking, only update if the new score is higher
         if (finalScore > leaderboardEntries[existingEntryIndex].score) {
             const scoreDifference = finalScore - leaderboardEntries[existingEntryIndex].score;
             const userIndex = allUsers.findIndex(u => u.id === user.id);
@@ -226,7 +241,6 @@ export default function QuizPlayPage() {
             score: finalScore,
             completedAt: new Date().toISOString()
         });
-        // Add score to user's total score
         const userIndex = allUsers.findIndex(u => u.id === user.id);
         if (userIndex > -1) {
             allUsers[userIndex].totalScore = (allUsers[userIndex].totalScore || 0) + finalScore;
@@ -235,14 +249,13 @@ export default function QuizPlayPage() {
 
     saveData();
     
-    // Refresh leaderboard state after saving
     const entriesForQuiz = leaderboardEntries
       .filter(entry => entry.quizId === quiz.id)
       .sort((a, b) => b.score - a.score);
     setLeaderboard(entriesForQuiz);
     
     setQuizComplete(true);
-    setQuestionStartTime(null); // Clear start time on completion
+    setQuestionStartTime(null);
 
     const key = getLocalStorageKey();
     if (key) {
@@ -258,6 +271,7 @@ export default function QuizPlayPage() {
   const goToNextQuestion = useCallback(() => {
     setIsAnswered(false);
     setSelectedAnswer(null);
+    setFiftyFiftyOptions([]);
     
     if (quiz && currentQuestionIndex < quiz.questionCount - 1) {
       setCurrentQuestionIndex((prev) => prev + 1);
@@ -270,13 +284,12 @@ export default function QuizPlayPage() {
 
 
   const handleNextQuestion = useCallback(() => {
-    if (isAnswered) return; // Prevent moving on if already handled
-    
-    // If time runs out, it's an incorrect answer, reset streak
+    if (isAnswered) return;
+    playSound('incorrect');
     setStreak(0);
     goToNextQuestion();
     
-  }, [isAnswered, goToNextQuestion]);
+  }, [isAnswered, goToNextQuestion, playSound]);
 
 
   useEffect(() => {
@@ -319,7 +332,13 @@ export default function QuizPlayPage() {
 
 
   useEffect(() => {
-    if (!quizStarted || isAnswered || isDisqualified || quizComplete) return;
+    if (!quizStarted || isAnswered || isDisqualified || quizComplete) {
+        stopTickTock();
+        return;
+    };
+    if (timeLeft <= 5 && timeLeft > 0) {
+        startTickTock();
+    }
     if (timeLeft <= 0) {
       handleNextQuestion();
       return;
@@ -327,8 +346,11 @@ export default function QuizPlayPage() {
     const timer = setInterval(() => {
       setTimeLeft((prev) => prev - 1);
     }, 1000);
-    return () => clearInterval(timer);
-  }, [timeLeft, isAnswered, quizStarted, handleNextQuestion, isDisqualified, quizComplete]);
+    return () => {
+        clearInterval(timer);
+        stopTickTock();
+    };
+  }, [timeLeft, isAnswered, quizStarted, handleNextQuestion, isDisqualified, quizComplete, startTickTock, stopTickTock]);
 
   useEffect(() => {
     const handleVisibilityChange = () => {
@@ -368,6 +390,7 @@ export default function QuizPlayPage() {
             streak: 0,
             quizComplete: false,
             questionStartTime: newTimestamp,
+            lifelineUsed: false,
         };
         localStorage.setItem(key, JSON.stringify(stateToSave));
     }
@@ -380,6 +403,8 @@ export default function QuizPlayPage() {
     setQuizComplete(false);
     setTimeLeft(quiz.timePerQuestion);
     setQuestionStartTime(newTimestamp);
+    setLifelineUsed(false);
+    setFiftyFiftyOptions([]);
   }
 
   const handleRetakeQuiz = () => {
@@ -398,7 +423,6 @@ export default function QuizPlayPage() {
     setIsRetaking(true);
     
     setTimeout(() => {
-        // --- Transactional Logic ---
         const userIndex = allUsers.findIndex(u => u.id === user.id);
         if (userIndex === -1) {
             toast({ variant: 'destructive', title: 'Error', description: 'Could not find your user account.' });
@@ -406,11 +430,9 @@ export default function QuizPlayPage() {
             return;
         }
 
-        // 1. Deduct fee
         allUsers[userIndex].balance -= retakeFee;
         setUser({...allUsers[userIndex]});
 
-        // 2. Create transaction record
         userTransactions.unshift({
             id: `tx-retake-${Date.now()}`,
             userId: user.id,
@@ -427,29 +449,26 @@ export default function QuizPlayPage() {
         toast({ title: 'Retake Started!', description: `₦${retakeFee.toLocaleString()} has been deducted. Good luck!` });
         
         try {
-            // 3. Reset quiz state
             resetQuiz();
         } catch (error: any) {
-            // --- Refund Logic ---
             console.error("Failed to reset quiz, refunding user.", error);
             
-            allUsers[userIndex].balance += retakeFee; // Add the money back
-            setUser({...allUsers[userIndex]}); // Update UI state
+            allUsers[userIndex].balance += retakeFee;
+            setUser({...allUsers[userIndex]});
             
-            // Create a refund transaction for record-keeping
              userTransactions.unshift({
                 id: `tx-refund-retake-${Date.now()}`,
                 userId: user.id,
                 quizId: quiz.id,
-                amount: retakeFee, // Positive amount
-                type: 'Deposit', // Or a new 'Refund' type
+                amount: retakeFee,
+                type: 'Deposit',
                 status: 'COMPLETED',
                 createdAt: new Date().toISOString(),
                 username: user.username,
                 description: `Refund for failed retake of "${quiz.title}"`
             });
             
-            saveData(); // Save the refunded state
+            saveData();
             
             toast({
                 variant: 'destructive',
@@ -457,12 +476,31 @@ export default function QuizPlayPage() {
                 description: `Could not start the quiz. Your fee of ₦${retakeFee.toLocaleString()} has been refunded.`,
                 duration: 10000,
             });
-            setQuizComplete(true); // Stay on the results screen
+            setQuizComplete(true);
         } finally {
             setIsRetaking(false);
         }
     }, 1000);
   }
+  
+  const handleUseFiftyFifty = () => {
+    if (!user || lifelineUsed || (user.lifelines?.fiftyFifty?.count ?? 0) <= 0) return;
+
+    const userIndex = allUsers.findIndex(u => u.id === user.id);
+    if(userIndex > -1) {
+      allUsers[userIndex].lifelines!.fiftyFifty.count--;
+      setUser(allUsers[userIndex]);
+      setLifelineUsed(true);
+      saveData();
+
+      const currentQ = shuffledQuestions[currentQuestionIndex];
+      const incorrectOptions = Object.keys(currentQ.options).filter(o => o !== currentQ.correctAnswer);
+      const shuffledIncorrect = shuffleArray(incorrectOptions);
+      setFiftyFiftyOptions(shuffledIncorrect.slice(0, 2));
+
+      toast({title: '50/50 Lifeline Used!', description: 'Two incorrect answers have been removed.'});
+    }
+  };
 
   if (!isClient || !quiz) {
      return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>;
@@ -533,20 +571,21 @@ export default function QuizPlayPage() {
         isCorrect,
         timeTaken,
         totalTime: quiz.timePerQuestion * 1000,
-        difficulty: 'MEDIUM', // This can be dynamic in the future
+        difficulty: 'MEDIUM',
         streakCount: streak
     });
     
     let updatedScore = score;
     if (isCorrect) {
+        playSound('correct');
         updatedScore = score + scoreResult.points;
         setScore(updatedScore);
         setStreak((prev) => prev + 1);
     } else {
+        playSound('incorrect');
         setStreak(0);
     }
 
-    // Automatically move to the next question after a short delay
     setTimeout(() => {
         goToNextQuestion();
     }, 1500);
@@ -555,8 +594,12 @@ export default function QuizPlayPage() {
   
   const getButtonClass = (option: string) => {
     if (!isAnswered) return 'bg-background hover:bg-accent';
-    if (option === currentQuestion.correctAnswer) return 'bg-green-500 text-white';
-    if (option === selectedAnswer && option !== currentQuestion.correctAnswer) return 'bg-red-500 text-white';
+    const isCorrect = option === currentQuestion.correctAnswer;
+    const isSelected = option === selectedAnswer;
+
+    if (isCorrect) return 'bg-green-500 text-white animate-pulse';
+    if (isSelected && !isCorrect) return 'bg-red-500 text-white animate-shake';
+    
     return 'bg-muted';
   }
 
@@ -661,11 +704,24 @@ export default function QuizPlayPage() {
         </div>
         <Progress value={progress} />
         <Card className='shadow-xl'>
-            <CardHeader className="text-center">
+            <CardHeader className="flex flex-row items-center justify-between">
+                <Button variant="outline" size="icon" className='invisible'>
+                    <Zap className="h-5 w-5" />
+                </Button>
                 <div className='flex items-center justify-center gap-2 text-primary font-bold text-lg'>
                     <Clock className='w-6 h-6'/>
                     <span>{timeLeft}s</span>
                 </div>
+                <Button variant="outline" size="icon" 
+                    onClick={handleUseFiftyFifty} 
+                    disabled={isAnswered || lifelineUsed || (user?.lifelines?.fiftyFifty?.count ?? 0) <= 0}
+                    className="relative"
+                >
+                    <Zap className="h-5 w-5" />
+                    <span className="absolute -top-1 -right-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                        {user?.lifelines?.fiftyFifty?.count ?? 0}
+                    </span>
+                </Button>
             </CardHeader>
             <CardContent>
                 <p className="text-2xl font-semibold text-center min-h-[8rem] flex items-center justify-center p-4">
@@ -679,9 +735,12 @@ export default function QuizPlayPage() {
                 <Button
                     key={key}
                     variant="outline"
-                    className={`h-auto min-h-[4rem] whitespace-normal justify-start text-left py-4 text-base transition-all duration-300 transform hover:scale-105 ${getButtonClass(key)}`}
+                    className={cn(
+                        `h-auto min-h-[4rem] whitespace-normal justify-start text-left py-4 text-base transition-all duration-300 transform hover:scale-105`,
+                         getButtonClass(key)
+                    )}
                     onClick={() => handleAnswer(key)}
-                    disabled={isAnswered}
+                    disabled={isAnswered || fiftyFiftyOptions.includes(key)}
                 >
                     <div className='flex items-center w-full'>
                         <div className="mr-4 font-bold text-lg">{key}</div>
@@ -695,7 +754,6 @@ export default function QuizPlayPage() {
     </div>
   );
 }
-
 
 type ShareScoreDialogProps = {
     user: User;
@@ -754,7 +812,6 @@ function ShareScoreDialog({ user, quiz, score, maxScore, rank }: ShareScoreDialo
 
     return (
         <>
-        {/* Hidden component to be converted to image */}
         <div className="fixed -left-[9999px] top-0">
             <ShareCard 
                 ref={cardRef}
@@ -812,7 +869,6 @@ const ShareCard = React.forwardRef<HTMLDivElement, ShareCardProps>(
         ref={ref} 
         className="w-[450px] h-[450px] bg-gradient-to-br from-primary to-green-700 text-white p-6 flex flex-col font-sans relative overflow-hidden"
       >
-        {/* Decorative elements */}
         <div className="absolute top-0 left-0 w-full h-full" style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`}}></div>
 
 
@@ -853,16 +909,3 @@ const ShareCard = React.forwardRef<HTMLDivElement, ShareCardProps>(
 );
 ShareCard.displayName = 'ShareCard';
     
-
-
-
-
-    
-
-    
-
-
-
-    
-
-
