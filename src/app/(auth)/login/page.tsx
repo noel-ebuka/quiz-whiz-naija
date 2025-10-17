@@ -37,10 +37,13 @@ export default function LoginPage() {
       description: `Welcome back, ${user.username}!`,
     });
 
+    // Centralized redirection logic
     if (user.isAdmin) {
-      router.push('/admin');
+        router.push('/admin');
+    } else if (!user.securityQuestions || user.securityQuestions.length === 0) {
+        router.push('/auth/security-questions');
     } else {
-      router.push('/dashboard');
+        router.push('/dashboard');
     }
   };
 
@@ -87,13 +90,9 @@ export default function LoginPage() {
             createdAt: new Date().toISOString(),
         });
         saveData();
-        // New user must set security questions
-        localStorage.setItem('loggedInUserId', user.id);
-        router.push('/auth/security-questions');
-
-      } else {
-        handleSuccessfulLogin(user);
       }
+      
+      handleSuccessfulLogin(user);
 
     } catch (error: any) {
       // Don't show an error toast if the user simply closes the pop-up.

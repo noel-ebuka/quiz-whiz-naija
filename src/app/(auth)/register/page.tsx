@@ -42,8 +42,14 @@ export default function RegisterPage() {
       description: `Welcome, ${user.username}! Let's secure your account.`,
     });
 
-    // Redirect to security questions page
-    router.push('/auth/security-questions');
+    // Admins don't need security questions, other new users do.
+    if (user.isAdmin) {
+        router.push('/admin');
+    } else if (!user.securityQuestions || user.securityQuestions.length === 0) {
+        router.push('/auth/security-questions');
+    } else {
+        router.push('/dashboard');
+    }
   };
 
   const handleGoogleSignIn = async () => {
@@ -90,15 +96,23 @@ export default function RegisterPage() {
             read: false,
             createdAt: new Date().toISOString(),
         });
+        
         handleNewUserSetup(user);
 
       } else {
-        // User already exists, prompt them to log in
+        // User already exists, log them in
+        localStorage.setItem('loggedInUserId', user.id);
         toast({
-            title: 'Account Already Exists',
-            description: 'An account with this Google account already exists. Please log in.',
+            title: 'Welcome Back!',
+            description: 'You have been logged in successfully.',
         });
-        router.push('/login');
+        if (user.isAdmin) {
+            router.push('/admin');
+        } else if (!user.securityQuestions || user.securityQuestions.length === 0) {
+            router.push('/auth/security-questions');
+        } else {
+            router.push('/dashboard');
+        }
       }
 
     } catch (error: any) {
@@ -271,5 +285,3 @@ export default function RegisterPage() {
     </Card>
   );
 }
-
-    

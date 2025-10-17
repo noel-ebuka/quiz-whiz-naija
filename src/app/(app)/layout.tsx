@@ -29,26 +29,21 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     const userId = localStorage.getItem('loggedInUserId');
     if (userId) {
       const currentUser = allUsers.find(u => u.id === userId);
-      setUser(currentUser || null);
       if (currentUser) {
+        setUser(currentUser);
         setMessages(userMessages.filter(m => m.userId === currentUser.id));
+      } else {
+        // If user ID in storage is invalid, clear it and redirect
+        localStorage.removeItem('loggedInUserId');
+        router.push('/login');
       }
+    } else {
+      router.push('/login');
     }
      setLeaderboard([...allUsers].filter(u => !u.isAdmin).sort((a,b) => b.totalWinnings - a.totalWinnings).slice(0, 5));
     setActiveQuizzes(allQuizzes.filter((q) => q.status === 'REGISTRATION_OPEN' || q.status === 'LIVE'));
     setIsLoading(false);
-  }, []);
-
-  useEffect(() => {
-    if (!isLoading) {
-      if (!user && pathname !== '/login' && pathname !== '/register') {
-        router.push('/login');
-      } else if (user && (!user.securityQuestions || user.securityQuestions.length === 0)) {
-        // If user is logged in but has no security questions, redirect them.
-        router.push('/auth/security-questions');
-      }
-    }
-  }, [isLoading, user, pathname, router]);
+  }, [router]);
 
   const unreadMessages = messages.filter(m => !m.isRead).length;
 
@@ -110,7 +105,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     },
   ];
 
-  if (isLoading || !user || (user && (!user.securityQuestions || user.securityQuestions.length === 0))) {
+  if (isLoading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <LoadingSpinner />
