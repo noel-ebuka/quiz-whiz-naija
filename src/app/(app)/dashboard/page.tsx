@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -75,7 +76,7 @@ export default function SocialPage() {
       setUser(allUsers.find(u => u.id === userId) || null);
     }
     const postsWithViews = allPosts.map(p => ({...p, views: (p.views || 0) + 1 }));
-    saveData();
+    // saveData(); // This was causing rapid writes, let's only save on meaningful interaction
     setPosts(postsWithViews.sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
     
     const liveQuizzes = allQuizzes.filter(q => q.status === 'LIVE');
@@ -580,4 +581,5 @@ SharePostCard.displayName = 'SharePostCard';
     
 
     
+
 

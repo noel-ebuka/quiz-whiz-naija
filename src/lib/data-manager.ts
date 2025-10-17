@@ -17,21 +17,19 @@ let leaderboardEntries: LeaderboardEntry[] = [];
 let allPosts: Post[] = [];
 let platformStats = {...initialPlatformStats};
 
-
 const isBrowser = typeof window !== 'undefined';
+let isDataLoaded = false;
 
 function loadData() {
-    if (!isBrowser) return;
+    if (!isBrowser || isDataLoaded) return;
     try {
         const storedUsers = localStorage.getItem('allUsers');
         let loadedUsers: User[] = storedUsers ? JSON.parse(storedUsers) : [...initialUsers];
         // Ensure all users have an account ID
-        allUsers = loadedUsers.map(user => {
-            if (!user.accountId) {
-                user.accountId = SecurityGenerators.generateSecureAccountId(user.id);
-            }
-            return user;
-        });
+        allUsers = loadedUsers.map(user => ({
+            ...user,
+            accountId: user.accountId || SecurityGenerators.generateSecureAccountId(user.id),
+        }));
 
 
         const storedQuizzes = localStorage.getItem('allQuizzes');
@@ -66,7 +64,7 @@ function loadData() {
             comments: post.comments || []
         }));
 
-
+        isDataLoaded = true;
     } catch (error) {
         console.error("Failed to load data from localStorage", error);
         allUsers = [...initialUsers].map(user => ({
