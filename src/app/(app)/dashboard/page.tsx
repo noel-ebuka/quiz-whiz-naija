@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,26 @@ import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import * as htmlToImage from 'html-to-image';
 import { Icons } from '@/components/icons';
+
+// Helper function to convert an image URL to a data URI
+function toDataURL(url: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.onload = function () {
+            const reader = new FileReader();
+            reader.onloadend = function () {
+                resolve(reader.result as string);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(xhr.response);
+        };
+        xhr.onerror = reject;
+        xhr.open('GET', url);
+        xhr.responseType = 'blob';
+        xhr.send();
+    });
+}
+
 
 export default function SocialPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -449,6 +470,7 @@ function SharePostDialog({ post, children, onShare }: SharePostDialogProps) {
     const cardRef = useRef<HTMLDivElement>(null);
     const [isDownloading, setIsDownloading] = useState(false);
     const [open, setOpen] = useState(false);
+    const [avatarDataUrl, setAvatarDataUrl] = useState<string | null>(null);
 
     const handleDownload = useCallback(() => {
         if (!cardRef.current) return;
@@ -471,11 +493,19 @@ function SharePostDialog({ post, children, onShare }: SharePostDialogProps) {
                 setIsDownloading(false);
             });
     }, [cardRef, post, toast, onShare]);
+    
+    useEffect(() => {
+        if (open && post.userAvatar) {
+            toDataURL(post.userAvatar)
+                .then(dataUrl => setAvatarDataUrl(dataUrl))
+                .catch(e => console.error("Failed to convert avatar to data URL", e));
+        }
+    }, [open, post.userAvatar]);
 
     return (
         <>
             <div className="fixed -left-[9999px] top-0">
-                <SharePostCard ref={cardRef} post={post} />
+                <SharePostCard ref={cardRef} post={post} avatarDataUrl={avatarDataUrl}/>
             </div>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogTrigger asChild>{children}</DialogTrigger>
@@ -488,7 +518,7 @@ function SharePostDialog({ post, children, onShare }: SharePostDialogProps) {
                     </DialogHeader>
                     <div className="py-4">
                         <div className="border rounded-lg overflow-hidden">
-                            <SharePostCard post={post} />
+                            <SharePostCard post={post} avatarDataUrl={avatarDataUrl}/>
                         </div>
                     </div>
                     <DialogFooter>
@@ -505,10 +535,11 @@ function SharePostDialog({ post, children, onShare }: SharePostDialogProps) {
 
 interface SharePostCardProps {
     post: Post;
+    avatarDataUrl: string | null;
 }
 
 const SharePostCard = React.forwardRef<HTMLDivElement, SharePostCardProps>(
-  ({ post }, ref) => {
+  ({ post, avatarDataUrl }, ref) => {
 
     return (
       <div 
@@ -523,7 +554,7 @@ const SharePostCard = React.forwardRef<HTMLDivElement, SharePostCardProps>(
         <div className="flex-grow flex flex-col justify-center space-y-4 z-10 bg-background p-4 rounded-lg shadow-inner">
              <div className="flex items-center gap-3">
                 <Avatar className="h-12 w-12 border-2 border-primary">
-                    <AvatarImage src={post.userAvatar} />
+                    <AvatarImage src={avatarDataUrl || undefined} crossOrigin="anonymous"/>
                     <AvatarFallback>{post.username.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div>
