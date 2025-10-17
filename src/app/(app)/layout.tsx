@@ -40,7 +40,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     } else {
       router.push('/login');
     }
-     setLeaderboard([...allUsers].filter(u => !u.isAdmin).sort((a,b) => b.totalWinnings - a.totalWinnings).slice(0, 5));
+     setLeaderboard([...allUsers].filter(u => !u.isAdmin).sort((a,b) => (b.totalScore || 0) - (a.totalScore || 0)).slice(0, 5));
     setActiveQuizzes(allQuizzes.filter((q) => q.status === 'REGISTRATION_OPEN' || q.status === 'LIVE'));
     setIsLoading(false);
   }, [router]);
@@ -132,7 +132,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-lg">Top Earners</CardTitle>
+                    <CardTitle className="text-lg">Top Players</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-4">
@@ -145,7 +145,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                                     </Avatar>
                                     <span className="text-sm font-medium">{player.username}</span>
                                 </div>
-                                <span className="font-mono text-sm text-primary font-semibold">₦{player.totalWinnings.toLocaleString()}</span>
+                                <span className="font-mono text-sm text-primary font-semibold">{(player.totalScore || 0).toLocaleString()} pts</span>
                             </div>
                         ))}
                     </div>

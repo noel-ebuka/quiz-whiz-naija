@@ -21,7 +21,7 @@ export default function GlobalLeaderboardPage() {
     loadData();
     const sortedUsers = allUsers
       .filter(u => !u.isAdmin)
-      .sort((a, b) => b.totalWinnings - a.totalWinnings);
+      .sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0));
     setLeaderboard(sortedUsers);
     setQuizzes(allQuizzes.filter(q => q.status !== 'DRAFT'));
     setIsLoading(false);
@@ -120,7 +120,7 @@ export default function GlobalLeaderboardPage() {
       <Card>
         <CardHeader>
           <CardTitle>Global Leaderboard</CardTitle>
-          <CardDescription>Top earners across all quizzes on the platform.</CardDescription>
+          <CardDescription>Top players based on total points accumulated across all quizzes.</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -128,7 +128,7 @@ export default function GlobalLeaderboardPage() {
               <TableRow>
                 <TableHead className="w-[80px]">Rank</TableHead>
                 <TableHead>Player</TableHead>
-                <TableHead className="text-right">Total Winnings (₦)</TableHead>
+                <TableHead className="text-right">Total Score</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -151,7 +151,7 @@ export default function GlobalLeaderboardPage() {
                       </div>
                     </TableCell>
                     <TableCell className="text-right font-mono text-lg">
-                      {user.totalWinnings.toLocaleString()}
+                      {(user.totalScore || 0).toLocaleString()}
                     </TableCell>
                   </TableRow>
                 ))

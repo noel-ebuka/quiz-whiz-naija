@@ -40,6 +40,9 @@
         "totalWinnings": {
           "type": "number"
         },
+        "totalScore": {
+            "type": "number"
+        },
         "accountStatus": {
           "type": "string",
           "enum": [

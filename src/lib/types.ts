@@ -15,6 +15,7 @@ export type User = {
   createdAt: string;
   whatsappNumber?: string;
   totalWinnings: number; 
+  totalScore?: number;
   accountStatus: 'Active' | 'Inactive';
   lastLogin: string;
   securityQuestions?: SecurityQuestion[];

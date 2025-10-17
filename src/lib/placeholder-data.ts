@@ -16,6 +16,7 @@ export const mockUser: User = {
   password_hash: 'password',
   balance: 10000,
   totalWinnings: 25000,
+  totalScore: 7500,
   accountStatus: 'Active',
   createdAt: new Date('2023-01-15T09:30:00Z').toISOString(),
   lastLogin: new Date().toISOString(),
@@ -70,8 +71,8 @@ export const allQuizzes: Quiz[] = [
 export let userTransactions: Transaction[] = [];
 
 export let allUsers: User[] = [
-  { ...mockUser, balance: 10000, totalWinnings: 25000 },
-  { ...mockAdminUser, balance: 0, totalWinnings: 0 },
+  { ...mockUser, balance: 10000, totalWinnings: 25000, totalScore: 7500 },
+  { ...mockAdminUser, balance: 0, totalWinnings: 0, totalScore: 0 },
   {
     id: 'user-2',
     username: 'jane_smith',
@@ -81,6 +82,7 @@ export let allUsers: User[] = [
     whatsappNumber: '+2348012345670',
     balance: 5000,
     totalWinnings: 12000,
+    totalScore: 11200,
     accountStatus: 'Active',
     createdAt: new Date('2023-03-20T11:00:00Z').toISOString(),
     lastLogin: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
@@ -97,6 +99,7 @@ export let allUsers: User[] = [
     whatsappNumber: '+2348012345671',
     balance: 2500,
     totalWinnings: 0,
+    totalScore: 500,
     accountStatus: 'Inactive',
     createdAt: new Date('2023-05-10T14:00:00Z').toISOString(),
     lastLogin: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
@@ -112,6 +115,7 @@ export let allUsers: User[] = [
     whatsappNumber: '+2348012345672',
     balance: 50000,
     totalWinnings: 150000,
+    totalScore: 98000,
     accountStatus: 'Active',
     createdAt: new Date('2023-08-01T10:00:00Z').toISOString(),
     lastLogin: new Date().toISOString(),

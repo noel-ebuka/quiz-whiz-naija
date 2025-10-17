@@ -208,7 +208,15 @@ export default function QuizPlayPage() {
     const existingEntryIndex = leaderboardEntries.findIndex(e => e.userId === user.id && e.quizId === quiz.id);
 
     if (existingEntryIndex > -1) {
-        leaderboardEntries[existingEntryIndex].score = Math.max(leaderboardEntries[existingEntryIndex].score, finalScore);
+        // If retaking, only update if the new score is higher
+        if (finalScore > leaderboardEntries[existingEntryIndex].score) {
+            const scoreDifference = finalScore - leaderboardEntries[existingEntryIndex].score;
+            const userIndex = allUsers.findIndex(u => u.id === user.id);
+            if (userIndex > -1) {
+                allUsers[userIndex].totalScore = (allUsers[userIndex].totalScore || 0) + scoreDifference;
+            }
+            leaderboardEntries[existingEntryIndex].score = finalScore;
+        }
         leaderboardEntries[existingEntryIndex].completedAt = new Date().toISOString();
     } else {
         leaderboardEntries.push({
@@ -218,6 +226,11 @@ export default function QuizPlayPage() {
             score: finalScore,
             completedAt: new Date().toISOString()
         });
+        // Add score to user's total score
+        const userIndex = allUsers.findIndex(u => u.id === user.id);
+        if (userIndex > -1) {
+            allUsers[userIndex].totalScore = (allUsers[userIndex].totalScore || 0) + finalScore;
+        }
     }
 
     saveData();
@@ -410,6 +423,7 @@ export default function QuizPlayPage() {
         });
 
         saveData();
+        
         toast({ title: 'Retake Started!', description: `₦${retakeFee.toLocaleString()} has been deducted. Good luck!` });
         
         try {
@@ -850,4 +864,5 @@ ShareCard.displayName = 'ShareCard';
 
 
     
+
 
