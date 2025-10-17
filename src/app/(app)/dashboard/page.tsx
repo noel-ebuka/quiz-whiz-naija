@@ -509,18 +509,6 @@ interface SharePostCardProps {
 
 const SharePostCard = React.forwardRef<HTMLDivElement, SharePostCardProps>(
   ({ post }, ref) => {
-    const [avatarDataUrl, setAvatarDataUrl] = useState<string | undefined>(undefined);
-
-    useEffect(() => {
-        if (post.userAvatar) {
-            htmlToImage.toPng(document.createElement('img'), {
-                src: post.userAvatar,
-                width: 48,
-                height: 48,
-            }).then(setAvatarDataUrl)
-            .catch(e => console.error("Failed to convert avatar to data URL", e));
-        }
-    }, [post.userAvatar]);
 
     return (
       <div 
@@ -535,11 +523,8 @@ const SharePostCard = React.forwardRef<HTMLDivElement, SharePostCardProps>(
         <div className="flex-grow flex flex-col justify-center space-y-4 z-10 bg-background p-4 rounded-lg shadow-inner">
              <div className="flex items-center gap-3">
                 <Avatar className="h-12 w-12 border-2 border-primary">
-                    {avatarDataUrl ? (
-                         <AvatarImage src={avatarDataUrl} />
-                    ): (
-                        <AvatarFallback>{post.username.charAt(0).toUpperCase()}</AvatarFallback>
-                    )}
+                    <AvatarImage src={post.userAvatar} />
+                    <AvatarFallback>{post.username.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div>
                     <p className="font-bold text-lg">{post.username}</p>
@@ -561,5 +546,7 @@ const SharePostCard = React.forwardRef<HTMLDivElement, SharePostCardProps>(
   }
 );
 SharePostCard.displayName = 'SharePostCard';
+
+    
 
     
