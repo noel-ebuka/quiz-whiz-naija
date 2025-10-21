@@ -15,8 +15,8 @@ export default function AdminSettingsPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="whatsapp">WhatsApp Contact Number</Label>
-            <Input id="whatsapp" defaultValue="+2348012345678" />
+            <Label htmlFor="contact-number">Contact Number</Label>
+            <Input id="contact-number" defaultValue="+1-202-555-0192" />
           </div>
           <Button>Save Settings</Button>
         </CardContent>
@@ -29,7 +29,7 @@ export default function AdminSettingsPage() {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="bankName">Bank Name</Label>
-            <Input id="bankName" defaultValue="WEMA Bank" />
+            <Input id="bankName" defaultValue="Global Trust Bank" />
           </div>
           <div className="space-y-2">
             <Label htmlFor="accountNumber">Account Number</Label>
@@ -37,7 +37,7 @@ export default function AdminSettingsPage() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="accountName">Account Name</Label>
-            <Input id="accountName" defaultValue="QuizWhiz Naija Ltd." />
+            <Input id="accountName" defaultValue="QuizWhiz Ltd." />
           </div>
           <Button>Save Account Details</Button>
         </CardContent>

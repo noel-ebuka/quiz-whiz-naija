@@ -11,7 +11,7 @@ export default function TermsOfServicePage() {
         <header className="px-4 lg:px-6 h-16 flex items-center bg-card/80 backdrop-blur-sm sticky top-0 z-50 border-b">
             <Link href="/" className="flex items-center justify-center gap-2">
                 <Icons.logo className="h-6 w-6 text-primary" />
-                <span className="text-lg font-bold">QuizWhiz Naija</span>
+                <span className="text-lg font-bold">QuizWhiz</span>
             </Link>
              <nav className="ml-auto flex gap-4 sm:gap-6">
                 <Link href="/login">
@@ -34,7 +34,7 @@ export default function TermsOfServicePage() {
                         <p className="text-muted-foreground">Last updated: {new Date().toLocaleDateString()}</p>
                     </CardHeader>
                     <CardContent className="space-y-6 prose dark:prose-invert max-w-none">
-                        <p>Please read these Terms of Service carefully before using the QuizWhiz Naija website and services.</p>
+                        <p>Please read these Terms of Service carefully before using the QuizWhiz website and services.</p>
                         
                         <h3 className="font-semibold text-xl">1. Agreement to Terms</h3>
                         <p>By accessing or using our services, you agree to be bound by these Terms. If you disagree with any part of the terms, then you may not access the service.</p>
@@ -49,20 +49,20 @@ export default function TermsOfServicePage() {
                         <p>Switching browser tabs, using external help, or employing any form of cheating during a quiz will result in immediate disqualification. Entry fees for disqualified games are non-refundable.</p>
 
                         <h3 className="font-semibold text-xl">5. Intellectual Property</h3>
-                        <p>The service and its original content, features, and functionality are and will remain the exclusive property of QuizWhiz Naija and its licensors.</p>
+                        <p>The service and its original content, features, and functionality are and will remain the exclusive property of QuizWhiz and its licensors.</p>
 
                         <h3 className="font-semibold text-xl">6. Termination</h3>
                         <p>We may terminate or suspend your account immediately, without prior notice or liability, for any reason whatsoever, including without limitation if you breach the Terms.</p>
                         
                         <h3 className="font-semibold text-xl">7. Governing Law</h3>
-                        <p>These Terms shall be governed and construed in accordance with the laws of the Federal Republic of Nigeria, without regard to its conflict of law provisions.</p>
+                        <p>These Terms shall be governed and construed in accordance with the laws of your jurisdiction, without regard to its conflict of law provisions.</p>
                     </CardContent>
                 </Card>
             </div>
         </main>
 
         <footer className="flex flex-col gap-2 sm:flex-row py-6 w-full shrink-0 items-center px-4 md:px-6 border-t">
-            <p className="text-xs text-muted-foreground">&copy; 2024 QuizWhiz Naija. All rights reserved.</p>
+            <p className="text-xs text-muted-foreground">&copy; 2024 QuizWhiz. All rights reserved.</p>
             <nav className="sm:ml-auto flex gap-4 sm:gap-6">
             <Link href="/terms" className="text-xs hover:underline underline-offset-4">
                 Terms of Service

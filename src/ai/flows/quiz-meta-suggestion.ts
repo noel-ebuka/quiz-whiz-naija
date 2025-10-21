@@ -13,7 +13,7 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const QuizMetaSuggestionInputSchema = z.object({
-  category: z.string().describe('The primary category of the quiz, e.g., Nigerian History.'),
+  category: z.string().describe('The primary category of the quiz, e.g., World History.'),
   subTopics: z.array(z.string()).describe('A list of specific sub-topics to focus on.'),
 });
 export type QuizMetaSuggestionInput = z.infer<typeof QuizMetaSuggestionInputSchema>;

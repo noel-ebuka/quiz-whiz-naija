@@ -21,7 +21,6 @@ export default function RegisterPage() {
   const { toast } = useToast();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
-  const [whatsapp, setWhatsapp] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -91,7 +90,7 @@ export default function RegisterPage() {
         userNotifications.unshift({
             id: `notif-welcome-${newUser.id}`,
             userId: newUser.id,
-            title: 'Welcome to QuizWhiz Naija!',
+            title: 'Welcome to QuizWhiz!',
             message: 'Your account has been created successfully. Fund your wallet and start playing to win!',
             read: false,
             createdAt: new Date().toISOString(),
@@ -170,7 +169,6 @@ export default function RegisterPage() {
       email,
       password_hash: password, // Storing password
       accountId: SecurityGenerators.generateSecureAccountId(newUserId),
-      whatsappNumber: whatsapp,
       balance: 0, 
       totalWinnings: 0,
       accountStatus: 'Active',
@@ -185,7 +183,7 @@ export default function RegisterPage() {
     const welcomeNotification = {
         id: `notif-welcome-${newUser.id}`,
         userId: newUser.id,
-        title: 'Welcome to QuizWhiz Naija!',
+        title: 'Welcome to QuizWhiz!',
         message: 'Your account has been created successfully. Fund your wallet and start playing to win!',
         read: false,
         createdAt: new Date().toISOString(),
@@ -237,10 +235,6 @@ export default function RegisterPage() {
         <div className="grid gap-2">
           <Label htmlFor="email">Email</Label>
           <Input id="email" type="email" placeholder="m@example.com" value={email} onChange={e => setEmail(e.target.value)} />
-        </div>
-         <div className="grid gap-2">
-          <Label htmlFor="whatsapp">WhatsApp Number</Label>
-          <Input id="whatsapp" type="tel" placeholder="+2348012345678" value={whatsapp} onChange={e => setWhatsapp(e.target.value)} />
         </div>
         <div className="grid gap-2">
           <Label htmlFor="password">Password</Label>

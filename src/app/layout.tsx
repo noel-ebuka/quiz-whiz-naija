@@ -18,8 +18,8 @@ const playfairDisplay = Playfair_Display({
 
 
 export const metadata: Metadata = {
-  title: 'QuizWhiz Naija',
-  description: 'A Nigerian-focused competitive quiz platform.',
+  title: 'QuizWhiz',
+  description: 'A global competitive quiz platform.',
 };
 
 export default function RootLayout({

@@ -189,9 +189,9 @@ export function DepositDialog({ user, onDepositSuccess, existingTransaction, chi
             </DialogHeader>
             <div className="space-y-4 py-4">
                 <div className='p-4 rounded-lg border bg-card'>
-                    <p className="font-semibold">Bank Name: <span className='font-normal'>WEMA Bank</span></p>
+                    <p className="font-semibold">Bank Name: <span className='font-normal'>Global Trust Bank</span></p>
                     <p className="font-semibold">Account Number: <span className='font-normal'>1234567890</span></p>
-                    <p className="font-semibold">Account Name: <span className='font-normal'>QuizWhiz Naija Ltd.</span></p>
+                    <p className="font-semibold">Account Name: <span className='font-normal'>QuizWhiz Ltd.</span></p>
                 </div>
               <Alert>
                 <Terminal className="h-4 w-4" />

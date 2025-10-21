@@ -548,7 +548,7 @@ const SharePostCard = React.forwardRef<HTMLDivElement, SharePostCardProps>(
       >
         <div className="flex items-center gap-3 z-10 pb-4">
             <Icons.logo className="h-8 w-8 text-primary" />
-            <h1 className="text-xl font-bold tracking-wider text-foreground">QuizWhiz Naija</h1>
+            <h1 className="text-xl font-bold tracking-wider text-foreground">QuizWhiz</h1>
         </div>
         
         <div className="flex-grow flex flex-col justify-center space-y-4 z-10 bg-background p-4 rounded-lg shadow-inner">
@@ -577,9 +577,3 @@ const SharePostCard = React.forwardRef<HTMLDivElement, SharePostCardProps>(
   }
 );
 SharePostCard.displayName = 'SharePostCard';
-
-    
-
-    
-
-

@@ -157,7 +157,7 @@ export default function SupportPage() {
           <CardContent className="space-y-4">
             <Button variant="outline" className="w-full justify-start gap-3">
               <MessageCircle className="h-5 w-5 text-primary" />
-              <span>Chat on WhatsApp</span>
+              <span>Chat with Support</span>
             </Button>
             <Button variant="outline" className="w-full justify-start gap-3">
               <Mail className="h-5 w-5 text-primary" />

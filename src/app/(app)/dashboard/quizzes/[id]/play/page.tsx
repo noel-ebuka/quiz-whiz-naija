@@ -874,7 +874,7 @@ const ShareCard = React.forwardRef<HTMLDivElement, ShareCardProps>(
 
         <div className="flex items-center gap-3 z-10">
             <Icons.logo className="h-8 w-8" />
-            <h1 className="text-xl font-bold tracking-wider">QuizWhiz Naija</h1>
+            <h1 className="text-xl font-bold tracking-wider">QuizWhiz</h1>
         </div>
         
         <div className="flex-grow flex flex-col items-center justify-center text-center space-y-2 z-10 -mt-4">
@@ -908,4 +908,3 @@ const ShareCard = React.forwardRef<HTMLDivElement, ShareCardProps>(
   }
 );
 ShareCard.displayName = 'ShareCard';
-    

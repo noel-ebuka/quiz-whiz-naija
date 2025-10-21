@@ -8,7 +8,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="mb-6 flex flex-col items-center text-center gap-2">
           <Link href="/" className="flex items-center gap-2 text-primary">
             <Icons.logo className="h-8 w-8" />
-            <span className="text-2xl font-bold text-foreground">QuizWhiz Naija</span>
+            <span className="text-2xl font-bold text-foreground">QuizWhiz</span>
           </Link>
         </div>
         {children}

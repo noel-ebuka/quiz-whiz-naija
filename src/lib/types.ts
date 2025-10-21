@@ -20,7 +20,6 @@ export type User = {
   balance: number;
   isAdmin: boolean;
   createdAt: string;
-  whatsappNumber?: string;
   totalWinnings: number; 
   totalScore?: number;
   accountStatus: 'Active' | 'Inactive';
