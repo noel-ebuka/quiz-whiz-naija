@@ -1,13 +1,12 @@
 
-
 'use client';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { allUsers, loadData, allPosts, saveData, allQuizzes, type Quiz, userNotifications } from '@/lib/data-manager';
-import { ThumbsUp, MessageSquare, Share2, Eye, ArrowRight, Users, Download, Loader2 } from 'lucide-react';
+import { ThumbsUp, MessageSquare, Share2, ArrowRight, Users, Download, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import * as React from 'react';
-import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import type { User, Post, Comment } from '@/lib/types';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -15,173 +14,16 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow, isAfter } from 'date-fns';
 import { Separator } from '@/components/ui/separator';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import Link from 'next/link';
 import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import * as htmlToImage from 'html-to-image';
 import { Icons } from '@/components/icons';
+import { cn } from '@/lib/utils';
+import useEmblaCarousel, { type EmblaCarouselType } from 'embla-carousel-react';
+import Autoplay from 'embla-carousel-autoplay';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-export default function SocialPage() {
-  const [user, setUser] = useState<User | null>(null);
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [quizzes, setQuizzes] = useState<{
-    live: Quiz[];
-    upcoming: Quiz[];
-  }>({ live: [], upcoming: [] });
-  
-  useEffect(() => {
-    loadData();
-    // Logic to update quiz statuses based on time
-    const now = new Date();
-    let dataWasChanged = false;
-    allQuizzes.forEach(quiz => {
-        if (quiz.status === 'LIVE') {
-            const quizStartTime = new Date(quiz.quizStart);
-            const quizEndTime = new Date(quizStartTime.getTime() + quiz.durationMinutes * 60000);
-            if (isAfter(now, quizEndTime)) {
-                quiz.status = 'COMPLETED';
-                dataWasChanged = true;
-            }
-        }
-    });
-
-    if (dataWasChanged) {
-        saveData();
-    }
-
-
-    const userId = localStorage.getItem('loggedInUserId');
-    if (userId) {
-      setUser(allUsers.find(u => u.id === userId) || null);
-    }
-    const postsWithViews = allPosts.map(p => ({...p, views: (p.views || 0) + 1 }));
-    // saveData(); // This was causing rapid writes, let's only save on meaningful interaction
-    setPosts(postsWithViews.sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
-    
-    const liveQuizzes = allQuizzes.filter(q => q.status === 'LIVE');
-    const upcomingQuizzes = allQuizzes.filter(q => q.status === 'REGISTRATION_OPEN' || q.status === 'REGISTRATION_CLOSED');
-    setQuizzes({ live: liveQuizzes, upcoming: upcomingQuizzes });
-
-  }, []);
-
-  const handlePostCreated = (newPost: Post) => {
-    setPosts(prevPosts => [newPost, ...prevPosts]);
-  }
-
-  const handlePostUpdate = (updatedPost: Post) => {
-    setPosts(prevPosts => {
-      const index = prevPosts.findIndex(p => p.id === updatedPost.id);
-      if (index > -1) {
-        const newPosts = [...prevPosts];
-        newPosts[index] = updatedPost;
-        return newPosts;
-      }
-      return prevPosts;
-    });
-  };
-
-  if (!user) {
-    return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>
-  }
-
-  return (
-    <div className="space-y-8">
-        {quizzes.live.length > 0 && (
-            <section>
-                <h2 className="text-2xl font-bold tracking-tight font-headline mb-4">Live Quizzes</h2>
-                <Carousel opts={{ align: "start", loop: quizzes.live.length > 2 }} className="w-full">
-                    <CarouselContent>
-                        {quizzes.live.map((quiz) => (
-                            <CarouselItem key={quiz.id} className="md:basis-1/2 lg:basis-1/3">
-                                <QuizCard quiz={quiz} />
-                            </CarouselItem>
-                        ))}
-                    </CarouselContent>
-                    <CarouselPrevious className="hidden md:flex" />
-                    <CarouselNext className="hidden md:flex" />
-                </Carousel>
-            </section>
-        )}
-        
-        {quizzes.upcoming.length > 0 && (
-             <section>
-                <h2 className="text-2xl font-bold tracking-tight font-headline mb-4">Upcoming Quizzes</h2>
-                <Carousel opts={{ align: "start", loop: quizzes.upcoming.length > 2 }} className="w-full">
-                    <CarouselContent>
-                        {quizzes.upcoming.map((quiz) => (
-                            <CarouselItem key={quiz.id} className="md:basis-1/2 lg:basis-1/3">
-                                <QuizCard quiz={quiz} />
-                            </CarouselItem>
-                        ))}
-                    </CarouselContent>
-                    <CarouselPrevious className="hidden md:flex" />
-                    <CarouselNext className="hidden md:flex" />
-                </Carousel>
-            </section>
-        )}
-
-        <section className="space-y-6 max-w-xl mx-auto">
-            <CreatePost user={user} onPostCreated={handlePostCreated}/>
-            {posts.map(post => (
-                <PostCard key={post.id} post={post} currentUser={user} onPostUpdate={handlePostUpdate} />
-            ))}
-        </section>
-    </div>
-  );
-}
-
-function QuizCard({ quiz }: { quiz: Quiz }) {
-    const participantProgress = quiz.participantLimit !== 'Unlimited' ? (quiz.participants / quiz.participantLimit) * 100 : 0;
-    
-    return (
-        <div className="bg-card rounded-xl border border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-lg group p-1 bg-gradient-to-br from-card via-card to-accent/5">
-             <Link href={`/dashboard/quizzes/${quiz.id}`} className="h-full">
-                <div className="bg-card rounded-lg h-full flex flex-col">
-                    <CardHeader>
-                        <span className="px-3 py-1 bg-primary/10 text-primary self-start rounded-full text-xs font-medium">
-                            {quiz.category}
-                        </span>
-                        <CardTitle className="font-headline text-xl pt-2">{quiz.title}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex-grow space-y-4">
-                        <div className="space-y-3">
-                            <div className="flex justify-between text-sm">
-                                <span className="text-muted-foreground">Entry Fee</span>
-                                <span className="font-semibold">₦{quiz.entryFee.toLocaleString()}</span>
-                            </div>
-                            <div className="flex justify-between text-sm">
-                                <span className="text-muted-foreground">Prize Pool</span>
-                                <span className="font-semibold text-primary">
-                                    ₦{quiz.prizePool.toLocaleString()}
-                                </span>
-                            </div>
-                        </div>
-                       {quiz.participantLimit !== 'Unlimited' && (
-                         <div>
-                            <div className="flex justify-between text-sm mb-1 text-muted-foreground">
-                                <span className='flex items-center gap-1'><Users size={14} /> Participants</span>
-                                <span>{quiz.participants}/{quiz.participantLimit}</span>
-                            </div>
-                            <Progress value={participantProgress} className="h-2" />
-                        </div>
-                    )}
-                    </CardContent>
-                    <CardFooter>
-                        <Button
-                            className="w-full"
-                            variant={quiz.status === 'LIVE' ? 'default' : 'outline'}
-                            disabled={quiz.status !== 'REGISTRATION_OPEN' && quiz.status !== 'LIVE'}
-                        >
-                            {quiz.status === 'LIVE' ? 'Play Now' : 'Join Now'}
-                            {(quiz.status === 'REGISTRATION_OPEN' || quiz.status === 'LIVE') && <ArrowRight className="ml-2 h-4 w-4" />}
-                        </Button>
-                    </CardFooter>
-                </div>
-            </Link>
-        </div>
-    );
-}
 
 function CreatePost({ user, onPostCreated }: { user: User, onPostCreated: (post: Post) => void }) {
     const [content, setContent] = useState('');
@@ -247,7 +89,6 @@ function CreatePost({ user, onPostCreated }: { user: User, onPostCreated: (post:
 
 function PostCard({ post, currentUser, onPostUpdate }: { post: Post, currentUser: User, onPostUpdate: (post: Post) => void }) {
     const [showComments, setShowComments] = useState(false);
-    const { toast } = useToast();
 
     const handleLike = () => {
         const postIndex = allPosts.findIndex(p => p.id === post.id);
@@ -259,7 +100,6 @@ function PostCard({ post, currentUser, onPostUpdate }: { post: Post, currentUser
                 currentPost.likes.splice(userLikeIndex, 1);
             } else {
                 currentPost.likes.push(currentUser.id);
-                // Notify post author
                 if (post.userId !== currentUser.id) {
                     userNotifications.unshift({
                         id: `notif-like-${post.id}-${currentUser.id}-${Date.now()}`,
@@ -437,8 +277,6 @@ function CommentSection({ post, currentUser, onCommentCreated }: { post: Post, c
     )
 }
 
-// Share Post Components
-
 interface SharePostDialogProps {
     post: Post;
     children: React.ReactNode;
@@ -450,31 +288,11 @@ function SharePostDialog({ post, children, onShare }: SharePostDialogProps) {
     const cardRef = useRef<HTMLDivElement>(null);
     const [isDownloading, setIsDownloading] = useState(false);
     const [open, setOpen] = useState(false);
-    const [avatarDataUrl, setAvatarDataUrl] = useState<string | null>(null);
-
-    const toDataURL = async (url: string) => {
-        const response = await fetch(url);
-        const blob = await response.blob();
-        return new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result as string);
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-        });
-    };
-
-    useEffect(() => {
-        if (open && post.userAvatar) {
-            toDataURL(post.userAvatar)
-                .then(dataUrl => setAvatarDataUrl(dataUrl))
-                .catch(e => console.error("Failed to convert avatar to data URL", e));
-        }
-    }, [open, post.userAvatar]);
 
     const handleDownload = useCallback(() => {
         if (!cardRef.current) return;
         setIsDownloading(true);
-        htmlToImage.toPng(cardRef.current, { cacheBust: true, pixelRatio: 2, fetchRequestInit: { mode: 'no-cors' } })
+        htmlToImage.toPng(cardRef.current, { cacheBust: true, pixelRatio: 2, fetchRequestInit: { mode: 'cors' } })
             .then((dataUrl) => {
                 const link = document.createElement('a');
                 link.download = `quizwhiz-post-${post.username}-${post.id}.png`;
@@ -497,7 +315,7 @@ function SharePostDialog({ post, children, onShare }: SharePostDialogProps) {
     return (
         <>
             <div className="fixed -left-[9999px] top-0">
-                <SharePostCard ref={cardRef} post={post} avatarDataUrl={avatarDataUrl}/>
+                <SharePostCard ref={cardRef} post={post} />
             </div>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogTrigger asChild>{children}</DialogTrigger>
@@ -510,7 +328,7 @@ function SharePostDialog({ post, children, onShare }: SharePostDialogProps) {
                     </DialogHeader>
                     <div className="py-4">
                         <div className="border rounded-lg overflow-hidden">
-                            <SharePostCard post={post} avatarDataUrl={avatarDataUrl}/>
+                            <SharePostCard post={post}/>
                         </div>
                     </div>
                     <DialogFooter>
@@ -527,11 +345,10 @@ function SharePostDialog({ post, children, onShare }: SharePostDialogProps) {
 
 interface SharePostCardProps {
     post: Post;
-    avatarDataUrl: string | null;
 }
 
 const SharePostCard = React.forwardRef<HTMLDivElement, SharePostCardProps>(
-  ({ post, avatarDataUrl }, ref) => {
+  ({ post }, ref) => {
 
     return (
       <div 
@@ -546,7 +363,7 @@ const SharePostCard = React.forwardRef<HTMLDivElement, SharePostCardProps>(
         <div className="flex-grow flex flex-col justify-center space-y-4 z-10 bg-background p-4 rounded-lg shadow-inner">
              <div className="flex items-center gap-3">
                 <Avatar className="h-12 w-12 border-2 border-primary">
-                    <AvatarImage src={avatarDataUrl || undefined} />
+                    <AvatarImage src={post.userAvatar || undefined} />
                     <AvatarFallback>{post.username.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div>
@@ -569,3 +386,232 @@ const SharePostCard = React.forwardRef<HTMLDivElement, SharePostCardProps>(
   }
 );
 SharePostCard.displayName = 'SharePostCard';
+
+
+function QuizCard({ quiz }: { quiz: Quiz }) {
+    const participantProgress = quiz.participantLimit !== 'Unlimited' ? (quiz.participants / quiz.participantLimit) * 100 : 0;
+    
+    const categoryColors: { [key:string]: string } = {
+        'History': 'bg-orange-100 text-orange-800',
+        'Music': 'bg-purple-100 text-purple-800',
+        'Technology': 'bg-blue-100 text-blue-800',
+        'Sports': 'bg-green-100 text-green-800',
+        'Entertainment': 'bg-pink-100 text-pink-800',
+        'Science': 'bg-indigo-100 text-indigo-800',
+        'Nature': 'bg-teal-100 text-teal-800'
+    };
+    
+    return (
+        <div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden group hover:scale-105">
+             <Link href={`/dashboard/quizzes/${quiz.id}`} className="h-full">
+                <div className="bg-card rounded-lg h-full flex flex-col">
+                    <CardHeader>
+                        <span className={cn("px-3 py-1 self-start rounded-full text-xs font-semibold", categoryColors[quiz.category] || 'bg-gray-100 text-gray-800')}>
+                            {quiz.category}
+                        </span>
+                        <CardTitle className="font-headline text-xl pt-2">{quiz.title}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="flex-grow space-y-4">
+                        <div className="space-y-3">
+                             <div className="flex justify-between text-sm">
+                                <span className="text-muted-foreground">Prize Pool</span>
+                                <span className="font-semibold text-primary">
+                                    ₦{quiz.prizePool.toLocaleString()}
+                                </span>
+                            </div>
+                        </div>
+                       {quiz.participantLimit !== 'Unlimited' && (
+                         <div>
+                            <div className="flex justify-between text-sm mb-1 text-muted-foreground">
+                                <span className='flex items-center gap-1'><Users size={14} /> Participants</span>
+                                <span>{quiz.participants}/{quiz.participantLimit}</span>
+                            </div>
+                            <Progress value={participantProgress} className="h-2" />
+                        </div>
+                    )}
+                    </CardContent>
+                    <CardFooter>
+                        <Button
+                            className="w-full"
+                            variant={quiz.status === 'LIVE' ? 'default' : 'outline'}
+                            disabled={quiz.status !== 'REGISTRATION_OPEN' && quiz.status !== 'LIVE'}
+                        >
+                            {quiz.status === 'LIVE' ? 'Play Now' : 'Join Now'}
+                            {(quiz.status === 'REGISTRATION_OPEN' || quiz.status === 'LIVE') && <ArrowRight className="ml-2 h-4 w-4" />}
+                        </Button>
+                    </CardFooter>
+                </div>
+            </Link>
+        </div>
+    );
+}
+
+const QuizCarousel = ({ quizzes }: { quizzes: Quiz[] }) => {
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: false }, [Autoplay({ playOnInit: true, delay: 5000, stopOnInteraction: true, stopOnMouseEnter: true })]);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [scrollSnaps, setScrollSnaps] = useState<number[]>([]);
+
+  const scrollTo = useCallback((index: number) => emblaApi && emblaApi.scrollTo(index), [emblaApi]);
+
+  const onSelect = useCallback((emblaApi: EmblaCarouselType) => {
+    setSelectedIndex(emblaApi.selectedScrollSnap());
+  }, []);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+    onSelect(emblaApi);
+    setScrollSnaps(emblaApi.scrollSnapList());
+    emblaApi.on('select', onSelect);
+  }, [emblaApi, onSelect]);
+
+  const scrollPrev = useCallback(() => {
+    emblaApi?.scrollPrev();
+  }, [emblaApi]);
+
+  const scrollNext = useCallback(() => {
+    emblaApi?.scrollNext();
+  }, [emblaApi]);
+
+  if (quizzes.length === 0) {
+      return (
+          <Card className="flex items-center justify-center p-12">
+              <CardDescription>No quizzes available in this category right now.</CardDescription>
+          </Card>
+      )
+  }
+
+  return (
+    <div className="relative">
+      <div className="overflow-hidden" ref={emblaRef}>
+        <div className="flex -ml-4">
+          {quizzes.map((quiz) => (
+            <div key={quiz.id} className="pl-4 basis-full md:basis-1/2 lg:basis-1/3">
+              <QuizCard quiz={quiz} />
+            </div>
+          ))}
+        </div>
+      </div>
+       {quizzes.length > 3 && (
+         <>
+            <Button
+                variant="outline"
+                size="icon"
+                className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 rounded-full h-10 w-10 shadow-md z-10"
+                onClick={scrollPrev}
+            >
+                <ChevronLeft className="h-5 w-5" />
+            </Button>
+            <Button
+                variant="outline"
+                size="icon"
+                className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 rounded-full h-10 w-10 shadow-md z-10"
+                onClick={scrollNext}
+            >
+                <ChevronRight className="h-5 w-5" />
+            </Button>
+
+            <div className="flex justify-center space-x-2 mt-6">
+                {scrollSnaps.map((_, index) => (
+                    <button
+                        key={index}
+                        onClick={() => scrollTo(index)}
+                        className={cn(
+                            'w-2 h-2 rounded-full transition-all',
+                            index === selectedIndex ? 'bg-primary w-6' : 'bg-muted-foreground/50 hover:bg-muted-foreground'
+                        )}
+                    />
+                ))}
+            </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+
+export default function HomePage() {
+  const [user, setUser] = useState<User | null>(null);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [quizzes, setQuizzes] = useState<{
+    live: Quiz[];
+    upcoming: Quiz[];
+  }>({ live: [], upcoming: [] });
+  
+  useEffect(() => {
+    loadData();
+    const now = new Date();
+    let dataWasChanged = false;
+    allQuizzes.forEach(quiz => {
+        if (quiz.status === 'LIVE') {
+            const quizStartTime = new Date(quiz.quizStart);
+            const quizEndTime = new Date(quizStartTime.getTime() + quiz.durationMinutes * 60000);
+            if (isAfter(now, quizEndTime)) {
+                quiz.status = 'COMPLETED';
+                dataWasChanged = true;
+            }
+        }
+    });
+
+    if (dataWasChanged) {
+        saveData();
+    }
+
+    const userId = localStorage.getItem('loggedInUserId');
+    if (userId) {
+      setUser(allUsers.find(u => u.id === userId) || null);
+    }
+    const postsWithViews = allPosts.map(p => ({...p, views: (p.views || 0) + 1 }));
+    setPosts(postsWithViews.sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+    
+    const liveQuizzes = allQuizzes.filter(q => q.status === 'LIVE');
+    const upcomingQuizzes = allQuizzes.filter(q => q.status === 'REGISTRATION_OPEN' || q.status === 'REGISTRATION_CLOSED');
+    setQuizzes({ live: liveQuizzes, upcoming: upcomingQuizzes });
+
+  }, []);
+
+  const handlePostCreated = (newPost: Post) => {
+    setPosts(prevPosts => [newPost, ...prevPosts]);
+  }
+
+  const handlePostUpdate = (updatedPost: Post) => {
+    setPosts(prevPosts => {
+      const index = prevPosts.findIndex(p => p.id === updatedPost.id);
+      if (index > -1) {
+        const newPosts = [...prevPosts];
+        newPosts[index] = updatedPost;
+        return newPosts;
+      }
+      return prevPosts;
+    });
+  };
+
+  if (!user) {
+    return <div className="flex justify-center items-center h-full"><LoadingSpinner /></div>
+  }
+
+  return (
+    <div className="space-y-8">
+        <section>
+             <Tabs defaultValue="live" className="w-full">
+                <TabsList className="grid w-full grid-cols-2 max-w-sm mx-auto">
+                    <TabsTrigger value="live">🎯 Live Quizzes</TabsTrigger>
+                    <TabsTrigger value="upcoming">⏰ Upcoming Quizzes</TabsTrigger>
+                </TabsList>
+                <TabsContent value="live" className="mt-6">
+                    <QuizCarousel quizzes={quizzes.live} />
+                </TabsContent>
+                <TabsContent value="upcoming" className="mt-6">
+                    <QuizCarousel quizzes={quizzes.upcoming} />
+                </TabsContent>
+            </Tabs>
+        </section>
+
+        <section className="space-y-6 max-w-xl mx-auto">
+            <CreatePost user={user} onPostCreated={handlePostCreated}/>
+            {posts.map(post => (
+                <PostCard key={post.id} post={post} currentUser={user} onPostUpdate={handlePostUpdate} />
+            ))}
+        </section>
+    </div>
+  );
+}
