@@ -25,8 +25,6 @@ export const mockUser: User = {
   lastLogin: new Date().toISOString(),
   isAdmin: false,
   accountId: 'AB123CD456',
-  transferPin: '$2b$12$dummyhashforjohndoe', // Placeholder for hashed PIN
-  pinAttempts: 0,
   lifelines: {
     fiftyFifty: {
       count: 5,
@@ -96,7 +94,6 @@ export let allUsers: User[] = [
     lastLogin: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
     isAdmin: false,
     accountId: 'EF789GH012',
-    transferPin: '$2b$12$dummyhashforjanesmith',
     lifelines: {
         fiftyFifty: {
             count: 2,
@@ -133,7 +130,6 @@ export let allUsers: User[] = [
     lastLogin: new Date().toISOString(),
     isAdmin: true,
     accountId: 'MN901OP234',
-    transferPin: '$2b$12$dummyhashforcnoel',
   },
 ];
 

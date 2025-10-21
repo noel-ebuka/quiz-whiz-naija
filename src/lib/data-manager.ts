@@ -25,11 +25,14 @@ function loadData() {
     try {
         const storedUsers = localStorage.getItem('allUsers');
         let loadedUsers: User[] = storedUsers ? JSON.parse(storedUsers) : [...initialUsers];
-        // Ensure all users have an account ID
-        allUsers = loadedUsers.map(user => ({
-            ...user,
-            accountId: user.accountId || SecurityGenerators.generateSecureAccountId(user.id),
-        }));
+        // Ensure all users have an account ID and reset their PINs
+        allUsers = loadedUsers.map(user => {
+            const { transferPin, pinAttempts, pinLockedUntil, ...restOfUser } = user;
+            return {
+                ...restOfUser,
+                accountId: user.accountId || SecurityGenerators.generateSecureAccountId(user.id),
+            };
+        });
 
 
         const storedQuizzes = localStorage.getItem('allQuizzes');
@@ -67,10 +70,13 @@ function loadData() {
         isDataLoaded = true;
     } catch (error) {
         console.error("Failed to load data from localStorage", error);
-        allUsers = [...initialUsers].map(user => ({
-            ...user,
-            accountId: user.accountId || SecurityGenerators.generateSecureAccountId(user.id)
-        }));
+        allUsers = [...initialUsers].map(user => {
+             const { transferPin, pinAttempts, pinLockedUntil, ...restOfUser } = user;
+            return {
+                ...restOfUser,
+                accountId: user.accountId || SecurityGenerators.generateSecureAccountId(user.id),
+            };
+        });
         allQuizzes = [...initialQuizzes];
         userTransactions = [...initialUserTransactions];
         pendingTransactions = [...initialPendingTransactions];
