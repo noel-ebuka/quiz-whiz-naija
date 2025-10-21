@@ -11,7 +11,7 @@ import { useState, useEffect } from 'react';
 import { allUsers, saveData, loadData } from '@/lib/data-manager';
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Mail } from 'lucide-react';
 import { GoogleAuthProvider, signInWithPopup, Auth } from 'firebase/auth';
 import { useFirebase } from '@/firebase';
 
@@ -108,9 +108,9 @@ export default function LoginPage() {
 
   return (
     <Card>
-      <CardHeader className="space-y-1">
-        <CardTitle className="text-2xl">Login</CardTitle>
-        <CardDescription>Enter your credentials or use a provider to login</CardDescription>
+      <CardHeader className="text-center space-y-2">
+        <CardTitle className="text-2xl">Welcome Back</CardTitle>
+        <CardDescription>Login to your account to continue</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
         <Button variant="outline" onClick={handleGoogleSignIn} disabled={!auth}>
@@ -129,7 +129,10 @@ export default function LoginPage() {
         </div>
         <div className="grid gap-2">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" placeholder="m@example.com" value={email} onChange={e => setEmail(e.target.value)} />
+          <div className="relative">
+            <Mail className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input id="email" type="email" placeholder="m@example.com" value={email} onChange={e => setEmail(e.target.value)} className="pl-8" />
+          </div>
         </div>
         <div className="grid gap-2">
             <div className="flex items-center">
@@ -142,7 +145,8 @@ export default function LoginPage() {
                 </Link>
             </div>
             <div className="relative">
-                <Input id="password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} />
+                <Input id="password" type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} className="pl-8" />
+                 <Icons.logo className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Button
                     type="button"
                     variant="ghost"
