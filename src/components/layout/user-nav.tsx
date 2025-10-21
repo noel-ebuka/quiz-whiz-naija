@@ -1,4 +1,5 @@
 
+
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -13,7 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { CreditCard, LayoutGrid, LogOut, User as UserIcon, Shield } from 'lucide-react';
+import { CreditCard, LayoutGrid, LogOut, User as UserIcon, Shield, Home } from 'lucide-react';
 import type { User } from '@/lib/types';
 import { ThemeToggle } from './theme-toggle';
 
@@ -48,15 +49,15 @@ export function UserNav({ user }: UserNavProps) {
             <Link href="/dashboard">
                 <DropdownMenuItem>
                 <LayoutGrid className="mr-2 h-4 w-4" />
-                <span>View User Dashboard</span>
+                <span>View User Home</span>
                 </DropdownMenuItem>
             </Link>
           ) : (
             <>
                 <Link href="/dashboard">
                     <DropdownMenuItem>
-                    <LayoutGrid className="mr-2 h-4 w-4" />
-                    <span>Dashboard</span>
+                    <Home className="mr-2 h-4 w-4" />
+                    <span>Home</span>
                     </DropdownMenuItem>
                 </Link>
                 <Link href="/dashboard/wallet">

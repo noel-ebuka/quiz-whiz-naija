@@ -50,8 +50,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const navItems = [
     {
       href: '/dashboard',
-      title: 'Dashboard',
-      icon: <LayoutDashboard className="h-5 w-5" />,
+      title: 'Home',
+      icon: <Home className="h-5 w-5" />,
     },
     {
       href: '/dashboard/quizzes',
