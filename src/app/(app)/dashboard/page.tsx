@@ -450,11 +450,31 @@ function SharePostDialog({ post, children, onShare }: SharePostDialogProps) {
     const cardRef = useRef<HTMLDivElement>(null);
     const [isDownloading, setIsDownloading] = useState(false);
     const [open, setOpen] = useState(false);
+    const [avatarDataUrl, setAvatarDataUrl] = useState<string | null>(null);
+
+    const toDataURL = async (url: string) => {
+        const response = await fetch(url);
+        const blob = await response.blob();
+        return new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+        });
+    };
+
+    useEffect(() => {
+        if (open && post.userAvatar) {
+            toDataURL(post.userAvatar)
+                .then(dataUrl => setAvatarDataUrl(dataUrl))
+                .catch(e => console.error("Failed to convert avatar to data URL", e));
+        }
+    }, [open, post.userAvatar]);
 
     const handleDownload = useCallback(() => {
         if (!cardRef.current) return;
         setIsDownloading(true);
-        htmlToImage.toPng(cardRef.current, { cacheBust: true, pixelRatio: 2 })
+        htmlToImage.toPng(cardRef.current, { cacheBust: true, pixelRatio: 2, fetchRequestInit: { mode: 'no-cors' } })
             .then((dataUrl) => {
                 const link = document.createElement('a');
                 link.download = `quizwhiz-post-${post.username}-${post.id}.png`;
@@ -477,7 +497,7 @@ function SharePostDialog({ post, children, onShare }: SharePostDialogProps) {
     return (
         <>
             <div className="fixed -left-[9999px] top-0">
-                <SharePostCard ref={cardRef} post={post} />
+                <SharePostCard ref={cardRef} post={post} avatarDataUrl={avatarDataUrl}/>
             </div>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogTrigger asChild>{children}</DialogTrigger>
@@ -490,7 +510,7 @@ function SharePostDialog({ post, children, onShare }: SharePostDialogProps) {
                     </DialogHeader>
                     <div className="py-4">
                         <div className="border rounded-lg overflow-hidden">
-                            <SharePostCard post={post}/>
+                            <SharePostCard post={post} avatarDataUrl={avatarDataUrl}/>
                         </div>
                     </div>
                     <DialogFooter>
@@ -507,10 +527,11 @@ function SharePostDialog({ post, children, onShare }: SharePostDialogProps) {
 
 interface SharePostCardProps {
     post: Post;
+    avatarDataUrl: string | null;
 }
 
 const SharePostCard = React.forwardRef<HTMLDivElement, SharePostCardProps>(
-  ({ post }, ref) => {
+  ({ post, avatarDataUrl }, ref) => {
 
     return (
       <div 
@@ -525,7 +546,7 @@ const SharePostCard = React.forwardRef<HTMLDivElement, SharePostCardProps>(
         <div className="flex-grow flex flex-col justify-center space-y-4 z-10 bg-background p-4 rounded-lg shadow-inner">
              <div className="flex items-center gap-3">
                 <Avatar className="h-12 w-12 border-2 border-primary">
-                    <AvatarImage src={post.userAvatar} crossOrigin="anonymous" />
+                    <AvatarImage src={avatarDataUrl || undefined} />
                     <AvatarFallback>{post.username.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div>
