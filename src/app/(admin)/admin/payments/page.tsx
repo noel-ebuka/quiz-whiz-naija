@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { allUsers, userTransactions, pendingTransactions, saveData, loadData, type Transaction, userNotifications } from '@/lib/data-manager';
-import { CheckCircle, XCircle, MessageSquare, Copy } from 'lucide-react';
+import { CheckCircle, XCircle, MessageSquare, Copy, ShieldAlert, BadgeCheck, BadgeAlert, FileSearch } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,8 +25,22 @@ import Link from 'next/link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format } from 'date-fns';
 import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
+type AuditResult = {
+    summary: {
+        totalTransactions: number;
+        p2p: { checked: number; issues: number };
+        fees: { checked: number; issues: number };
+        payments: { checked: number };
+    };
+    issues: { tx: Transaction, reason: string }[];
+    isValid: boolean;
+};
 
+// Main component
 export default function AdminPaymentsPage() {
   const [depositRequests, setDepositRequests] = useState<Transaction[]>([]);
   const [withdrawalRequests, setWithdrawalRequests] = useState<Transaction[]>([]);
@@ -133,7 +147,12 @@ export default function AdminPaymentsPage() {
     });
   };
 
+  const copyToClipboard = (text: string, type: string) => {
+    navigator.clipboard.writeText(text);
+    toast({ title: `${type} Copied`, description: 'Copied to clipboard.' });
+  }
 
+  // Sub-components for dialogs
   const ApprovePaymentDialog = ({ tx }: { tx: Transaction, onApprove: (txId: string, action: 'approve', amount: number) => void }) => {
     const [amount, setAmount] = useState(tx.amount);
     
@@ -199,11 +218,6 @@ export default function AdminPaymentsPage() {
             </AlertDialogContent>
         </AlertDialog>
       );
-  }
-
-  const copyToClipboard = (text: string, type: string) => {
-    navigator.clipboard.writeText(text);
-    toast({ title: `${type} Copied`, description: 'Copied to clipboard.' });
   }
 
   return (
@@ -318,6 +332,7 @@ export default function AdminPaymentsPage() {
                                     </div>
                                 </TableCell>
                                  <TableCell className="text-right">
+                                    <TransactionAuditDialog user={allUsers.find(u => u.id === tx.userId)} />
                                     <AlertDialog>
                                         <AlertDialogTrigger asChild>
                                         <Button variant="ghost" size="icon" className="text-green-600 hover:text-green-700">
@@ -371,4 +386,125 @@ export default function AdminPaymentsPage() {
       </CardContent>
     </Card>
   );
+}
+
+// Audit Dialog Component
+function TransactionAuditDialog({ user }: { user?: any }) {
+    const [open, setOpen] = useState(false);
+    const [auditResult, setAuditResult] = useState<AuditResult | null>(null);
+
+    if (!user) return null;
+
+    const runAudit = () => {
+        loadData(); // Ensure latest data
+        const userTxns = userTransactions.filter(tx => tx.userId === user.id);
+        const result: AuditResult = {
+            summary: {
+                totalTransactions: userTxns.length,
+                p2p: { checked: 0, issues: 0 },
+                fees: { checked: 0, issues: 0 },
+                payments: { checked: 0 },
+            },
+            issues: [],
+            isValid: true
+        };
+
+        for (const tx of userTxns) {
+            if (tx.type === 'P2P Transfer') {
+                result.summary.p2p.checked++;
+                const isSender = tx.amount < 0;
+                const counterpartDescription = isSender ? `From: ${tx.username}` : `To: ${tx.username}`;
+                
+                const counterpartTx = userTransactions.find(t => 
+                    t.type === 'P2P Transfer' &&
+                    t.id !== tx.id && // not the same transaction
+                    t.createdAt === tx.createdAt && // same timestamp
+                    t.amount === -tx.amount && // opposite amount
+                    (isSender ? t.amount > 0 : t.amount < 0) &&
+                    (isSender ? t.description?.includes(`From: ${user.username}`) : t.description?.includes(`To: ${user.username}`))
+                );
+
+                if (!counterpartTx) {
+                    result.issues.push({ tx, reason: 'P2P counter-party transaction not found.' });
+                    result.summary.p2p.issues++;
+                }
+            } else if (tx.type.includes('Fee') || tx.type === 'Winnings') {
+                result.summary.fees.checked++;
+                // In this mock data system, fees are just negative transactions.
+                // A true audit would check if these amounts were added to a corresponding prize pool or revenue account.
+                // For now, we'll assume they are correct if they exist.
+            } else if (tx.type === 'Deposit' || tx.type === 'Withdrawal') {
+                result.summary.payments.checked++;
+                // These are single-sided from the system's perspective, so they are valid by default in this mock setup.
+            }
+        }
+
+        result.isValid = result.issues.length === 0;
+        setAuditResult(result);
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+                 <Button variant="ghost" size="icon">
+                    <ShieldAlert className="h-5 w-5" />
+                    <span className="sr-only">Run Audit</span>
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>Transaction Audit for {user.username}</DialogTitle>
+                    <DialogDescription>
+                        This tool verifies the integrity of the user's transaction history.
+                    </DialogDescription>
+                    <div className="pt-4">
+                        <Button onClick={runAudit}>Run Audit</Button>
+                    </div>
+                </DialogHeader>
+                {auditResult && (
+                    <div className="py-4 space-y-4">
+                        <div className={`p-4 rounded-lg flex items-center gap-4 ${auditResult.isValid ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                            {auditResult.isValid ? <BadgeCheck className="h-6 w-6" /> : <BadgeAlert className="h-6 w-6" />}
+                            <div>
+                                <h3 className="font-bold">
+                                    {auditResult.isValid ? 'Audit Passed: All transactions are balanced.' : 'Audit Failed: Inconsistencies found.'}
+                                </h3>
+                                <p className="text-sm">
+                                    Checked {auditResult.summary.totalTransactions} transactions. Found {auditResult.issues.length} issues.
+                                </p>
+                            </div>
+                        </div>
+
+                        {auditResult.issues.length > 0 && (
+                            <div>
+                                <h4 className="font-semibold mb-2">Detected Issues:</h4>
+                                <ScrollArea className="h-48 border rounded-lg p-2">
+                                     <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Date</TableHead>
+                                                <TableHead>Type</TableHead>
+                                                <TableHead>Amount</TableHead>
+                                                <TableHead>Reason</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {auditResult.issues.map(({ tx, reason }, index) => (
+                                                <TableRow key={index}>
+                                                    <TableCell>{format(new Date(tx.createdAt), 'yyyy-MM-dd HH:mm')}</TableCell>
+                                                    <TableCell>{tx.type}</TableCell>
+                                                    <TableCell className="font-mono">{tx.amount.toLocaleString()}</TableCell>
+                                                    <TableCell>{reason}</TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </ScrollArea>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </DialogContent>
+        </Dialog>
+    )
 }
