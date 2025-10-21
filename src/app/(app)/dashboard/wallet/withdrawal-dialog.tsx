@@ -21,6 +21,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { User, Transaction } from '@/lib/types';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
+import { PinSetupDialog } from './pin-setup-dialog';
 
 const comprehensiveBanks = [
     // Traditional Commercial Banks
@@ -46,7 +47,6 @@ const comprehensiveBanks = [
     { code: "032", name: "Union Bank of Nigeria", type: "COMMERCIAL" },
     { code: "033", name: "United Bank For Africa", type: "COMMERCIAL" },
     { code: "215", name: "Unity Bank", type: "COMMERCIAL" },
-    { code: "035", name: "Wema Bank", type: "COMMERCIAL" },
     { code: "057", name: "Zenith Bank", type: "COMMERCIAL" },
 
     // Major Fintechs & Digital Banks
@@ -112,6 +112,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('POPULAR');
+  const [showPinSetup, setShowPinSetup] = useState(false);
   
   const resetState = () => {
     setStep(1);
@@ -161,6 +162,14 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
     setStep(3);
   };
   
+  const handleConfirmAndProceed = () => {
+    if (!user.transferPin) {
+      setShowPinSetup(true);
+    } else {
+      setStep(4);
+    }
+  };
+
   const handleRequestWithdrawal = async () => {
     if (!user.transferPin) {
         toast({ variant: 'destructive', title: 'PIN Not Set', description: 'Please set up a transfer PIN in your settings first.' });
@@ -338,7 +347,7 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
                     </div>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setStep(2)}><ArrowLeft className="mr-2 h-4 w-4"/>Back</Button>
-                        <Button onClick={() => setStep(4)}>Confirm & Proceed</Button>
+                        <Button onClick={handleConfirmAndProceed}>Confirm & Proceed</Button>
                     </DialogFooter>
                 </>
               );
@@ -386,13 +395,28 @@ export function WithdrawalDialog({ user, onWithdrawalRequest, children }: Withdr
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => {setOpen(o); if(!o) resetState()}}>
-      <DialogTrigger asChild>
-        {trigger}
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
-        {renderStepContent()}
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog open={open} onOpenChange={(o) => {setOpen(o); if(!o) resetState()}}>
+        <DialogTrigger asChild>
+          {trigger}
+        </DialogTrigger>
+        <DialogContent className="sm:max-w-md">
+          {renderStepContent()}
+        </DialogContent>
+      </Dialog>
+      <PinSetupDialog
+        user={user}
+        isOpen={showPinSetup}
+        onOpenChange={setShowPinSetup}
+        onSuccess={() => {
+          // After successful PIN setup, refetch the user to get the new PIN info
+          const updatedUser = allUsers.find(u => u.id === user.id);
+          if (updatedUser?.transferPin) {
+            user.transferPin = updatedUser.transferPin;
+            setStep(4); // Move to PIN entry step
+          }
+        }}
+      />
+    </>
   );
 }
