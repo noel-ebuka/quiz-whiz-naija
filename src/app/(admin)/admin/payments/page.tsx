@@ -332,7 +332,6 @@ export default function AdminPaymentsPage() {
                                     </div>
                                 </TableCell>
                                  <TableCell className="text-right">
-                                    <TransactionAuditDialog user={allUsers.find(u => u.id === tx.userId)} />
                                     <AlertDialog>
                                         <AlertDialogTrigger asChild>
                                         <Button variant="ghost" size="icon" className="text-green-600 hover:text-green-700">
@@ -347,6 +346,9 @@ export default function AdminPaymentsPage() {
                                                     Approving this will mark the request as complete. Ensure you have made the bank transfer before confirming. This cannot be undone.
                                                 </AlertDialogDescription>
                                             </AlertDialogHeader>
+                                            <div className="py-4 flex justify-center">
+                                                <TransactionAuditDialog user={allUsers.find(u => u.id === tx.userId)} />
+                                            </div>
                                             <AlertDialogFooter>
                                                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                                                 <AlertDialogAction onClick={() => handleWithdrawalAction(tx.id, 'approve')} className='bg-primary hover:bg-primary/90'>Approve</AlertDialogAction>
@@ -446,19 +448,19 @@ function TransactionAuditDialog({ user }: { user?: any }) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                 <Button variant="ghost" size="icon">
-                    <ShieldAlert className="h-5 w-5" />
-                    <span className="sr-only">Run Audit</span>
+                 <Button variant="outline">
+                    <ShieldAlert className="mr-2 h-4 w-4" />
+                    Run Audit
                 </Button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>Transaction Audit for {user.username}</DialogTitle>
                     <DialogDescription>
-                        This tool verifies the integrity of the user's transaction history.
+                        This tool verifies the integrity of the user's transaction history. Click "Run Audit" to start.
                     </DialogDescription>
                     <div className="pt-4">
-                        <Button onClick={runAudit}>Run Audit</Button>
+                        <Button onClick={runAudit}>Run New Audit</Button>
                     </div>
                 </DialogHeader>
                 {auditResult && (
